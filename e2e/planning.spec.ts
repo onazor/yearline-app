@@ -112,4 +112,10 @@ test("start 2028 with goals from 2027, once", async ({ page }) => {
   await page.getByRole("link", { name: "Bring goals forward from 2027" }).click();
   await expect(page.getByLabel(/^Save money/)).toBeDisabled();
   await expect(page.getByLabel(/^Run/)).toBeEnabled();
+
+  // logging for 2028 is closed until the year starts
+  await page.goto("/2028");
+  await page.getByRole("link", { name: "Play badminton", exact: true }).click();
+  await expect(region(page, "Progress").getByRole("button", { name: "+1" })).toBeDisabled();
+  await expect(region(page, "Progress")).toContainText("Opens on January 1, 2028");
 });

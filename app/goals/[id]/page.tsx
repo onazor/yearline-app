@@ -87,7 +87,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           <Property name="Full year">{resultText(year, unit)} this year{year.target > 0 && <ProgressBar share={year.total / year.target} className="mt-1.5 max-w-60" />}</Property>
           <Property name="Target met">{year.periodsMet} of {year.periods} {period}s</Property>
           {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}
-          <Property name="Log">{now >= range.from ? <div className="-my-1.5 flex *:ml-0 *:min-w-0"><QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /></div> : <span className="text-muted">You can add logs from {fullDate(range.from)}.</span>}</Property>
+          <Property name="Log">{now >= range.from ? <div className="-my-1.5 flex *:ml-0 *:min-w-0"><QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /></div> : <div className="-my-1.5 flex flex-wrap items-center gap-x-3"><button disabled className="button min-w-14 bg-hover">{unit === "PHP" ? "Log" : "+1"}</button><span className="text-muted">Opens on {formatDate(range.from, { month: "long", day: "numeric", year: "numeric" })}</span></div>}</Property>
         </dl>
       </section>
 
