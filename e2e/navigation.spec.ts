@@ -1,0 +1,105 @@
+import { expect, test } from "@playwright/test";
+
+const heading = (page: import("@playwright/test").Page) => page.getByRole("heading", { level: 1 });
+
+test("reach Q3 2028 in two clicks from any page", async ({ page }) => {
+  for (const path of ["/", "/goals/10?q=2", "/2027", "/2027/q1"]) {
+    await page.goto(path);
+    await page.getByRole("button", { name: /Choose a year and quarter/ }).click();
+    await page.getByRole("link", { name: "Go to Q3 2028" }).click();
+    await expect(page).toHaveURL("/2028/q3");
+    await expect(heading(page)).toHaveText("Q3 2028");
+    await expect(page.locator("main")).toContainText("No goals for 2028 yet.");
+    await expect(page.getByRole("link", { name: "Go to Q3 2028" })).toBeHidden();
+  }
+  // the tabs now belong to 2028
+  await page.getByRole("link", { name: "Q1 2028", exact: true }).click();
+  await expect(page).toHaveURL("/2028/q1");
+});
+
+test("12 runs in January show in every view", async ({ page }) => {
+  await page.goto("/goals/10");
+  await page.getByRole("button", { name: "Log with details, Run", exact: true }).click();
+  await page.getByLabel("Amount in runs").fill("12");
+  await page.getByLabel("Note, optional").fill("60 km");
+  await page.getByRole("button", { name: "Save log" }).click();
+  await expect(page.getByRole("status")).toContainText("Logged 12 runs");
+
+  await page.goto("/2027");
+  const row = page.getByRole("region", { name: "Health" }).getByRole("listitem").filter({ has: page.getByRole("link", { name: "Run", exact: true }) });
+  await expect(row).toContainText("12 of 144 runs");
+  await expect(row).toContainText("1 of 12 months met");
+  await expect(row).toContainText("Target 36");
+  await row.getByRole("link", { name: "Q1 12 of 36" }).click();
+  await expect(page).toHaveURL("/goals/10?q=1");
+  await expect(page.getByRole("row", { name: /January/ })).toContainText("Met");
+
+  await page.goto("/2027/q1");
+  const run = page.getByRole("region", { name: "Health" }).getByRole("listitem").filter({ has: page.getByRole("link", { name: "Run", exact: true }) });
+  await expect(run).toContainText("12 of 36 runs, 1 of 3 months met");
+  await expect(run.getByRole("listitem").filter({ hasText: "January" })).toContainText("60 km");
+  await expect(run.getByRole("listitem").filter({ hasText: "February" })).toContainText("Target 12 runs");
+
+  await page.goto("/goals/10");
+  await page.getByRole("button", { name: /Delete log, Run/ }).click();
+  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("No entries yet.");
+});
+
+test("a step moves to the next quarter from the Quarter page without a copy", async ({ page }) => {
+  await page.goto("/2027/q1");
+  const career = page.getByRole("region", { name: "Career" });
+  await career.getByLabel("Planned quarter, Databricks Data Engineer Associate").selectOption("2");
+  await expect(career.getByText("Databricks Data Engineer Associate")).toHaveCount(0);
+  await page.getByRole("link", { name: "Q2 2027", exact: true }).click();
+  await expect(heading(page)).toHaveText("Q2 2027");
+  await expect(career.getByText("Databricks Data Engineer Associate")).toHaveCount(1);
+  await career.getByLabel("Planned quarter, Databricks Data Engineer Associate").selectOption("1");
+  await expect(career.getByText("Databricks Data Engineer Associate")).toHaveCount(0);
+});
+
+test("search jumps to a quarter or a goal", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByRole("combobox", { name: "Search goals or type a quarter" });
+  await page.keyboard.press("Control+k");
+  await input.fill("2028 q3");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/2028/q3");
+
+  await page.keyboard.press("Meta+k");
+  await expect(input).toHaveValue("");
+  await input.fill("buy");
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(heading(page)).toHaveText("Buy a Fujifilm X-M5 as my first photography camera");
+
+  await page.getByRole("button", { name: "Search" }).click();
+  await input.fill("zzz");
+  await expect(page.getByRole("dialog")).toContainText("Nothing found.");
+  await page.keyboard.press("Escape");
+  await expect(input).toBeHidden();
+});
+
+test("filters are kept in the URL", async ({ page }) => {
+  await page.goto("/2027");
+  await page.getByLabel("Category").selectOption("Health");
+  await expect(page).toHaveURL("/2027?category=Health");
+  await expect(page.locator("main section")).toHaveCount(1);
+  await page.getByLabel("Status").selectOption("Paused");
+  await expect(page.locator("main")).toContainText("No goals match these filters.");
+  await page.getByRole("link", { name: "Show all goals" }).click();
+  await expect(page.locator("main section")).toHaveCount(6);
+});
+
+test("a full year fits on two laptop screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/2027");
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1600);
+});
+
+test("wrong addresses show a clear page", async ({ page }) => {
+  for (const path of ["/2027/q5", "/1234", "/goals/999", "/anything"]) {
+    expect((await page.goto(path))!.status()).toBe(404);
+    await expect(heading(page)).toHaveText("This page does not exist");
+  }
+});

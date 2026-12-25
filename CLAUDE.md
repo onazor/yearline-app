@@ -22,6 +22,7 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
 - `lib/goals.ts`: loads goals with their targets, steps, and logs
 - `lib/format.ts`: text for numbers, dates, and results
+- `app/components/Header.tsx`: year picker and quarter tabs, shown on every page
 - `app/actions.ts`: everything that changes data. Check all input here.
 - `e2e`: browser tests
 - `lib/seed.ts`: starting data for 2027
@@ -52,6 +53,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Steps goals are behind only when an unfinished step or sub-step is past its due date or planned quarter.
 - A step belongs to its planned quarter, or else the quarter it was done, or else the quarter it is due.
 - Dropped steps stay in the history but do not count.
+- On the Year and Quarter pages, a month of a weekly goal adds up the weeks whose Monday is in that month. Quarterly goals have no monthly target.
 - A period with no logs shows "No entries", not "0".
 
 ## Design

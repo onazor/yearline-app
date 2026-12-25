@@ -59,11 +59,14 @@ export function logDateRange(year: number, period: Period) {
   return { from: `${year}-01-01`, to: addDays(nextPeriodStart(periodStarts(year, period).at(-1)!, period), -1) };
 }
 
-// the quarter a log is shown in, days before the first counted week are shown in Q1
-export function logQuarter(date: string, year: number, period: Period) {
-  const start = periodStart(date, period);
-  return yearOf(start) < year ? 1 : quarterOf(start);
+// the month a log is shown in, days before the first counted week are shown in January
+export function logMonth(date: string, year: number, period: Period) {
+  if (period !== "week") return monthOf(date);
+  const monday = periodStart(date, "week");
+  return yearOf(monday) < year ? 1 : monthOf(monday);
 }
+
+export const logQuarter = (date: string, year: number, period: Period) => Math.ceil(logMonth(date, year, period) / 3);
 
 // repeating goals
 
@@ -96,6 +99,13 @@ export function addUp(results: PeriodResult[]) {
     periods: withTarget.length,
     logCount: results.reduce((count, r) => count + r.logCount, 0),
   };
+}
+
+// a quarterly goal has no monthly target, so its months only show what was logged
+export function monthSummary(results: PeriodResult[], logs: Log[], period: Period, month: number) {
+  if (period !== "quarter") return addUp(results.filter((r) => r.month === month));
+  const monthLogs = logs.filter((l) => monthOf(l.date) === month);
+  return { total: sum(monthLogs.map((l) => l.amount)), target: 0, periodsMet: 0, periods: 0, logCount: monthLogs.length };
 }
 
 export function repeatingStatus(results: PeriodResult[], today: string): Status {

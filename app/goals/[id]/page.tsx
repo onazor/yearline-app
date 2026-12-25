@@ -7,10 +7,10 @@ import { LogRow } from "@/app/components/LogRow";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
-import { StepRow } from "@/app/components/StepRow";
+import { StepList } from "@/app/components/StepList";
 import { amountText, formatDate, fullDate, periodName, resultText } from "@/lib/format";
-import { findGoals, logGoal, newestLog, type Goal } from "@/lib/goals";
-import { addUp, isStepBehind, logDateRange, logQuarter, periodResults, periodStart, quarterEnd, repeatingStatus, stepDoneDate, stepQuarter, stepsProgress, stepsStatus, subSteps, today, topSteps, yearOf } from "@/lib/progress";
+import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
+import { addUp, logDateRange, logQuarter, periodResults, periodStart, repeatingStatus, stepQuarter, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 async function getGoal(params: Promise<{ id: string }>) {
@@ -30,12 +30,12 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/goa
   const status = goal.status === "active" ? "" : `, ${goal.status}`;
 
   return (
-    <>
+    <div className="max-w-3xl">
       <h1>{goal.title}</h1>
-      <p className="mt-2 text-muted">{goal.category}, {goal.year}{status}</p>
+      <p className="mt-2 text-muted">{goal.category}, <Link href={`/${goal.year}`} className="underline">{goal.year}</Link>{status}</p>
       {goal.notes && <p className="mt-4 max-w-prose whitespace-pre-wrap">{goal.notes}</p>}
       {goal.type === "repeating" ? <Repeating goal={goal} quarter={quarter} /> : <Steps goal={goal} quarter={quarter} />}
-    </>
+    </div>
   );
 }
 
@@ -43,7 +43,7 @@ function QuarterTabs({ goal, quarter }: { goal: Goal; quarter: number | null }) 
   return (
     <nav aria-label="Quarter" className="mt-8 flex border-b border-line">
       {[null, 1, 2, 3, 4].map((q) => (
-        <Link key={q} href={q ? `/goals/${goal.id}?q=${q}` : `/goals/${goal.id}`} scroll={false} aria-current={q === quarter ? "page" : undefined} className={`flex min-h-11 items-center px-3 ${q === quarter ? "border-b-2 border-ink font-semibold" : "text-muted"}`}>{q ? `Q${q}` : "All year"}</Link>
+        <Link key={q} href={q ? `/goals/${goal.id}?q=${q}` : `/goals/${goal.id}`} scroll={false} aria-current={q === quarter ? "page" : undefined} className={`tab ${q === quarter ? "tab-current" : "text-muted"}`}>{q ? `Q${q}` : "All year"}</Link>
       ))}
     </nav>
   );
@@ -120,41 +120,19 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const shown = topSteps(goal.steps).filter((s) => !quarter || stepQuarter(s, goal.steps, goal.year) === quarter);
   const dropped = goal.steps.filter((s) => s.droppedDate);
 
-  function stepInfo(step: Goal["steps"][number]) {
-    const subs = subSteps(goal.steps, step.id);
-    const doneDate = stepDoneDate(step, goal.steps);
-    const pastQuarter = !!step.plannedQuarter && quarterEnd(goal.year, step.plannedQuarter) < now;
-    const info = [
-      subs.length > 0 && `${subs.filter((s) => s.doneDate).length} of ${subs.length} sub-steps`,
-      doneDate ? `done ${formatDate(doneDate)}` : step.dueDate && `due ${formatDate(step.dueDate)}`,
-      isStepBehind(step, goal.steps, goal.year, now) && (pastQuarter ? "past its planned quarter" : "past its due date"),
-    ].filter(Boolean).join(", ");
-    return info.charAt(0).toUpperCase() + info.slice(1);
-  }
-
   return (
     <>
       <section aria-label="Progress" className="mt-6">
         <p className="font-mono">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall</p>
         <ProgressBar share={progress.share} />
-        <p className="mt-2 text-sm text-muted">{stepsStatus(goal.steps, goal.year, now) === "behind" ? "Behind" : "On track"}{unplanned > 0 && `, ${unplanned} not planned yet`}</p>
+        <p className="mt-2 text-sm text-muted">{statusText(goal, now)}{unplanned > 0 && `, ${unplanned} not planned yet`}</p>
       </section>
 
       <QuarterTabs goal={goal} quarter={quarter} />
       <section aria-label="Steps">
         <h2 className="sr-only">Steps</h2>
         {!shown.length && <p className="py-4 text-muted">{quarter ? `No steps planned for Q${quarter}.` : "No steps yet. Add the first one below."}</p>}
-        <ul>
-          {shown.map((step) => {
-            const subs = subSteps(goal.steps, step.id);
-            return (
-              <li key={step.id} className="border-b border-line py-2">
-                <StepRow step={step} subCount={subs.length} info={stepInfo(step)} canReorder={!quarter} />
-                {subs.length > 0 && <ul className="pl-4 sm:pl-8">{subs.map((s) => <li key={s.id}><StepRow step={s} subCount={0} info={stepInfo(s)} canReorder /></li>)}</ul>}
-              </li>
-            );
-          })}
-        </ul>
+        <StepList goal={goal} steps={shown} canReorder={!quarter} now={now} />
         {!quarter && <AddStep goalId={goal.id} />}
       </section>
 

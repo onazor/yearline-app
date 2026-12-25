@@ -1,6 +1,6 @@
 import { asc, desc, type SQL } from "drizzle-orm";
 import { db } from "./db.ts";
-import { logDateRange } from "./progress.ts";
+import { logDateRange, periodResults, repeatingStatus, stepsStatus, yearOf } from "./progress.ts";
 import { goals, logs, steps, targets } from "./schema.ts";
 
 // goals with everything needed to show their progress, newest logs first
@@ -24,3 +24,10 @@ export function logGoal(goal: Goal, now: string) {
 
 // the log that was added last, which can have an older date
 export const newestLog = (goal: Goal) => goal.logs.toSorted((a, b) => b.id - a.id).at(0);
+
+export function statusText(goal: Goal, now: string) {
+  if (goal.status !== "active") return { done: "Done", paused: "Paused", dropped: "Dropped" }[goal.status];
+  if (yearOf(now) < goal.year) return "Not started";
+  const status = goal.type === "steps" ? stepsStatus(goal.steps, goal.year, now) : repeatingStatus(periodResults(goal.year, goal.period!, goal.targets, goal.logs), now);
+  return status === "behind" ? "Behind" : "On track";
+}

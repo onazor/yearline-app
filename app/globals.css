@@ -59,5 +59,9 @@
   .button-primary { @apply border-inverse bg-inverse text-on-inverse hover:border-muted hover:bg-muted disabled:border-line disabled:bg-line; }
   .text-button { @apply min-h-11 cursor-pointer px-2 text-sm text-muted underline hover:text-ink disabled:cursor-default; }
   .field { @apply min-h-11 w-full rounded-sm border border-control-border bg-surface px-3; }
+  .tab { @apply flex min-h-11 items-center px-3; }
+  .tab-current { @apply border-b-2 border-ink font-semibold; }
+  /* one goal on the Year page: a line on a laptop, stacked on a phone */
+  .year-row { @apply grid grid-cols-4 gap-y-1 lg:grid-cols-[minmax(0,1fr)_14rem_repeat(4,7.5rem)]; }
   .label { @apply block text-sm text-muted; }
 }

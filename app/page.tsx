@@ -38,7 +38,7 @@ export default async function Home() {
   const latestLogs = active.flatMap((goal) => goal.logs.map((log) => ({ goal, log }))).sort((a, b) => b.log.id - a.log.id).slice(0, 5);
 
   return (
-    <>
+    <div className="max-w-3xl">
       <h1>{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h1>
       {!thisYear.length && <NoGoals year={year} />}
       {groups.map((group) => (
@@ -75,7 +75,7 @@ export default async function Home() {
           <ul>{latestLogs.map(({ goal, log }) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} showTitle />)}</ul>
         </section>
       )}
-    </>
+    </div>
   );
 }
 

@@ -102,7 +102,7 @@ test("the log form explains wrong input and keeps what I typed", async ({ page }
 
 test("pages fit a 375 px wide phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const path of ["/", "/goals/10", "/goals/6", "/goals/14?q=1"]) {
+  for (const path of ["/", "/goals/10", "/goals/6", "/goals/14?q=1", "/2027", "/2027/q1", "/2028"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   }

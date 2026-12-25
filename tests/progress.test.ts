@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, isDate, isStepUpcoming, logDateRange, logQuarter, nextPeriodStart, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, isDate, isStepUpcoming, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -31,6 +31,12 @@ describe("dates", () => {
     expect(logQuarter("2027-04-01", 2027, "week")).toBe(1);
     expect(logQuarter("2027-04-01", 2027, "month")).toBe(2);
     expect(logQuarter("2028-01-02", 2027, "week")).toBe(4);
+  });
+
+  test("a log is shown in the month of its week", () => {
+    expect(logMonth("2027-01-02", 2027, "week")).toBe(1);
+    expect(logMonth("2027-04-01", 2027, "week")).toBe(3);
+    expect(logMonth("2027-04-01", 2027, "quarter")).toBe(4);
   });
 
   test("weeks start on Monday", () => {
@@ -109,6 +115,15 @@ describe("repeating goals", () => {
     const week = ["2027-12-27", "2027-12-28", "2027-12-29", "2027-12-30", "2027-12-31", "2028-01-01", "2028-01-02"].map((d) => log(d));
     expect(periodResults(2027, "week", [from(7)], week).at(-1)).toMatchObject({ total: 7, met: true });
     for (const period of ["week", "month", "quarter"] as const) expect(addUp(periodResults(2028, period, [from(7)], [log("2027-12-31")])).total).toBe(0);
+  });
+
+  test("months add up their weeks, and months of a quarterly goal have no target", () => {
+    const weekLogs = [log("2027-01-02"), log("2027-01-05"), log("2027-02-01")];
+    const weeks = periodResults(2027, "week", [from(4)], weekLogs);
+    expect(monthSummary(weeks, weekLogs, "week", 1)).toEqual({ total: 1, target: 16, periodsMet: 0, periods: 4, logCount: 1 });
+    const hikes = [log("2027-02-10"), log("2027-02-20"), log("2027-03-05")];
+    const quarters = periodResults(2027, "quarter", [from(2)], hikes);
+    expect(monthSummary(quarters, hikes, "quarter", 2)).toMatchObject({ total: 2, target: 0, logCount: 2 });
   });
 
   test("no entries is different from a total of 0", () => {
