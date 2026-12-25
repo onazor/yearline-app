@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+/* colors and type follow the "chan" design system */
+:root {
+  color-scheme: light dark;
+  --paper: #f1f1ee;
+  --surface: #ffffff;
+  --panel: #f7f7f5;
+  --ink: #1d1d1d;
+  --muted: #666666;
+  --line: #ddddda;
+  --control-border: #8a8a8a;
+  --inverse: #1d1d1d;
+  --on-inverse: #ffffff;
+  --signal-error: #a1281f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141414;
+    --surface: #1d1d1d;
+    --panel: #222222;
+    --ink: #f1f1ee;
+    --muted: #a3a3a3;
+    --line: #343434;
+    --control-border: #707070;
+    --inverse: #f1f1ee;
+    --on-inverse: #1d1d1d;
+    --signal-error: #ff8a7a;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control-border: var(--control-border);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-signal-error: var(--signal-error);
+  --font-sans: var(--font-poppins), Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+  --radius-sm: 0.5rem;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink; }
+  h1 { @apply text-2xl font-bold leading-tight sm:text-3xl; }
+  h2 { @apply text-lg font-semibold; }
+  a:hover { @apply underline; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+}
+
+@layer components {
+  .button { @apply min-h-11 cursor-pointer rounded-sm border border-control-border px-4 text-sm font-semibold transition-colors duration-[120ms] hover:bg-panel disabled:cursor-default disabled:text-muted; }
+  .button-primary { @apply border-inverse bg-inverse text-on-inverse hover:border-muted hover:bg-muted disabled:border-line disabled:bg-line; }
+  .text-button { @apply min-h-11 cursor-pointer px-2 text-sm text-muted underline hover:text-ink disabled:cursor-default; }
+  .field { @apply min-h-11 w-full rounded-sm border border-control-border bg-surface px-3; }
+  .label { @apply block text-sm text-muted; }
+}

@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const goalRow = (page: Page, title: string) => page.getByRole("listitem").filter({ has: page.getByRole("link", { name: title, exact: true }) });
+const latest = (page: Page) => page.getByRole("region", { name: "Latest logs" });
+
+test("log a run in one tap, then undo it", async ({ page }) => {
+  await page.goto("/");
+  const run = goalRow(page, "Run");
+  await page.getByRole("button", { name: "+1, Run", exact: true }).click();
+  await expect(run).toContainText("1 of 12 runs");
+  await expect(run.getByRole("status")).toContainText("Logged 1 run for Fri, Jan 15");
+  await run.getByRole("button", { name: "Undo" }).click();
+  await expect(run).toContainText("0 of 12 runs");
+});
+
+test("log a late run with a note, edit it, then delete it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Log with details, Run", exact: true }).click();
+  await page.getByLabel("Date").fill("2027-01-10");
+  await page.getByLabel("Note, optional").fill("5.2 km");
+  await page.getByRole("button", { name: "Save log" }).click();
+  await expect(latest(page)).toContainText("Sun, Jan 10, 1 run");
+  await expect(latest(page)).toContainText("5.2 km");
+
+  await latest(page).getByRole("button", { name: /Edit log, Run/ }).click();
+  await latest(page).getByLabel("Note, optional").fill("6 km");
+  await latest(page).getByRole("button", { name: "Save changes" }).click();
+  await expect(latest(page)).toContainText("6 km");
+  await latest(page).getByRole("button", { name: /Delete log, Run/ }).click();
+  await expect(goalRow(page, "Run")).toContainText("0 of 12 runs");
+});
+
+test("savings uses an amount and accepts negative numbers", async ({ page }) => {
+  await page.goto("/");
+  const save = page.getByRole("region", { name: "This month" }).getByRole("listitem").filter({ hasText: "Save money" });
+  for (const [amount, total] of [["25000", "25,000 of 20,000 PHP"], ["-7000", "18,000 of 20,000 PHP"]]) {
+    await save.getByLabel("Amount in PHP").fill(amount);
+    await save.getByRole("button", { name: "Log", exact: true }).click();
+    await expect(save).toContainText(total);
+  }
+});
+
+test("a log before the first counted week is shown but not counted", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Eat at least one type of fruit" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Eat at least one type of fruit");
+  await page.getByRole("button", { name: "Log with details, Eat at least one type of fruit" }).click();
+  await page.getByLabel("Date").fill("2027-01-02");
+  await page.getByRole("button", { name: "Save log" }).click();
+  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("before the first counted week");
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("0 of 208 days this year");
+});
+
+test("tick a sub-step on Home and untick it", async ({ page }) => {
+  await page.goto("/");
+  const step = page.getByRole("region", { name: "Steps" }).getByRole("listitem").filter({ hasText: "Databricks Machine Learning Associate" });
+  await step.getByRole("checkbox", { name: "Finish study material" }).check();
+  await expect(step).toContainText("1 of 4 sub-steps");
+  await step.getByRole("checkbox", { name: "Finish study material" }).uncheck();
+  await expect(step).toContainText("0 of 4 sub-steps");
+});
+
+test("add a step, move it up, plan it, move it to the next quarter, and drop it", async ({ page }) => {
+  await page.goto("/goals/21");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Buy a new desktop PC");
+  await page.getByLabel("New step").fill("Sell the old PC");
+  await page.getByRole("button", { name: "Add step" }).click();
+  const steps = page.getByRole("region", { name: "Steps", exact: true });
+  const titles = steps.getByRole("checkbox");
+  await expect(titles).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Edit step, Sell the old PC" }).click();
+  await page.getByRole("button", { name: "Move up" }).click();
+  await expect(steps.getByRole("listitem").nth(3)).toContainText("Sell the old PC");
+
+  await page.getByLabel("Planned quarter, Sell the old PC").selectOption("1");
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("4 not planned yet");
+  await page.getByLabel("Planned quarter, Sell the old PC").selectOption("2");
+  await page.getByRole("link", { name: "Q1", exact: true }).click();
+  await expect(steps).toContainText("No steps planned for Q1.");
+  await page.getByRole("link", { name: "Q2", exact: true }).click();
+  await expect(titles).toHaveCount(1);
+  await page.getByRole("link", { name: "All year" }).click();
+  await expect(titles).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Edit step, Sell the old PC" }).click();
+  await page.getByRole("button", { name: "Drop step" }).click();
+  await expect(titles).toHaveCount(4);
+  await page.getByRole("button", { name: "Restore step, Sell the old PC" }).click();
+  await expect(titles).toHaveCount(5);
+});
+
+test("the log form explains wrong input and keeps what I typed", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Log with details, Play badminton" }).click();
+  await page.getByLabel("Note, optional").fill("doubles");
+  await page.getByLabel("Amount in sessions").fill("0");
+  await page.getByRole("button", { name: "Save log" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Enter an amount other than 0." })).toBeVisible();
+  await expect(page.getByLabel("Note, optional")).toHaveValue("doubles");
+});
+
+test("pages fit a 375 px wide phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const path of ["/", "/goals/10", "/goals/6", "/goals/14?q=1"]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  }
+});

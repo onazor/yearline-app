@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, logDateRange, nextPeriodStart, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, isDate, isStepUpcoming, logDateRange, logQuarter, nextPeriodStart, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -19,6 +19,18 @@ describe("dates", () => {
   test("TODAY replaces the real date", () => {
     vi.stubEnv("TODAY", "2027-01-15");
     expect(today()).toBe("2027-01-15");
+  });
+
+  test("only real dates are accepted", () => {
+    expect(["2027-01-15", "2028-02-29"].every(isDate)).toBe(true);
+    expect(["", "2027-02-29", "2027-13-01", "2027-1-5", "tomorrow"].some(isDate)).toBe(false);
+  });
+
+  test("a log is shown in the quarter of its period", () => {
+    expect(logQuarter("2027-01-02", 2027, "week")).toBe(1);
+    expect(logQuarter("2027-04-01", 2027, "week")).toBe(1);
+    expect(logQuarter("2027-04-01", 2027, "month")).toBe(2);
+    expect(logQuarter("2028-01-02", 2027, "week")).toBe(4);
   });
 
   test("weeks start on Monday", () => {
@@ -167,6 +179,19 @@ describe("steps goals", () => {
     expect(stepsStatus([step(1, { plannedQuarter: 1 })], 2027, "2027-04-01")).toBe("behind");
     expect(stepsStatus([step(1, { plannedQuarter: 1, doneDate: done })], 2027, "2027-04-01")).toBe("on track");
     expect(stepsStatus([step(1)], 2027, "2027-12-31")).toBe("on track");
+  });
+
+  test("Home shows steps that are behind, planned for this quarter, or due within 14 days", () => {
+    const upcoming = (values: Partial<Step>, today = "2027-04-10") => isStepUpcoming(step(1, values), [], 2027, today);
+    expect(upcoming({ plannedQuarter: 2 })).toBe(true);
+    expect(upcoming({ plannedQuarter: 1 })).toBe(true);
+    expect(upcoming({ plannedQuarter: 3 })).toBe(false);
+    expect(upcoming({ dueDate: "2027-04-24" })).toBe(true);
+    expect(upcoming({ dueDate: "2027-04-25" })).toBe(false);
+    expect(upcoming({ plannedQuarter: 2, doneDate: done })).toBe(false);
+    expect(upcoming({ plannedQuarter: 2, droppedDate: done })).toBe(false);
+    expect(upcoming({ plannedQuarter: 4 }, "2026-12-25")).toBe(false);
+    expect(upcoming({})).toBe(false);
   });
 
   test("an overdue sub-step makes the goal behind", () => {

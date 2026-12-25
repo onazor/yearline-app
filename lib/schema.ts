@@ -1,3 +1,4 @@
+import { relations } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, unique, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 export const categories = ["Learning", "Career", "Health", "Finance", "Relationship", "Personal"] as const;
@@ -57,3 +58,8 @@ export const reviews = sqliteTable("reviews", {
   gotInTheWay: text("got_in_the_way").notNull().default(""),
   toChange: text("to_change").notNull().default(""),
 }, (t) => [unique("reviews_year_month").on(t.year, t.month)]);
+
+export const goalRelations = relations(goals, ({ many }) => ({ targets: many(targets), steps: many(steps), logs: many(logs) }));
+export const targetRelations = relations(targets, ({ one }) => ({ goal: one(goals, { fields: [targets.goalId], references: [goals.id] }) }));
+export const stepRelations = relations(steps, ({ one }) => ({ goal: one(goals, { fields: [steps.goalId], references: [goals.id] }) }));
+export const logRelations = relations(logs, ({ one }) => ({ goal: one(goals, { fields: [logs.goalId], references: [goals.id] }) }));

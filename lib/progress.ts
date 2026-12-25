@@ -20,6 +20,8 @@ export function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
+export const isDate = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !isNaN(Date.parse(text)) && addDays(text, 0) === text;
+
 export const yearOf = (date: string) => Number(date.slice(0, 4));
 export const monthOf = (date: string) => Number(date.slice(5, 7));
 export const quarterOf = (date: string) => Math.ceil(monthOf(date) / 3);
@@ -55,6 +57,12 @@ export function periodStarts(year: number, period: Period) {
 // weekly goals accept logs until the Sunday of their last week, which can be in early January
 export function logDateRange(year: number, period: Period) {
   return { from: `${year}-01-01`, to: addDays(nextPeriodStart(periodStarts(year, period).at(-1)!, period), -1) };
+}
+
+// the quarter a log is shown in, days before the first counted week are shown in Q1
+export function logQuarter(date: string, year: number, period: Period) {
+  const start = periodStart(date, period);
+  return yearOf(start) < year ? 1 : quarterOf(start);
 }
 
 // repeating goals
@@ -132,6 +140,13 @@ export function stepsProgress(steps: Step[]) {
 export function isStepBehind(step: Step, steps: Step[], year: number, today: string) {
   if (step.droppedDate || stepShare(step, steps) === 1) return false;
   return (!!step.dueDate && step.dueDate < today) || (!!step.plannedQuarter && quarterEnd(year, step.plannedQuarter) < today);
+}
+
+// steps to show on Home: behind, planned for this quarter, or due within 14 days
+export function isStepUpcoming(step: Step, steps: Step[], year: number, today: string) {
+  if (step.droppedDate || stepShare(step, steps) === 1) return false;
+  const plannedNow = yearOf(today) === year && step.plannedQuarter === quarterOf(today);
+  return plannedNow || isStepBehind(step, steps, year, today) || (!!step.dueDate && step.dueDate <= addDays(today, 14));
 }
 
 export function stepsStatus(steps: Step[], year: number, today: string): Status {

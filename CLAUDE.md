@@ -9,8 +9,9 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 ## Commands
 
 - `npm run dev`: start the app at http://localhost:3000
-- `TODAY=2027-01-15 npm run dev`: start the app on another day
+- `npm run try`: start the app at http://localhost:3001 with January 15, 2027 as today and a separate database, `try.db`
 - `npm test`: run the unit tests
+- `npm run test:e2e`: build the app and run the browser tests on a separate database, with January 15, 2027 as today
 - `npm run typecheck`, `npm run lint`, `npm run build`: other checks, run all of them before a commit
 - `npm run db:generate`: create a migration after changing `lib/schema.ts`
 - `npm run db:setup`: update the database and load the 2027 goals, safe to run again
@@ -19,6 +20,10 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 
 - `lib/schema.ts`: tables. Ask before adding a table.
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
+- `lib/goals.ts`: loads goals with their targets, steps, and logs
+- `lib/format.ts`: text for numbers, dates, and results
+- `app/actions.ts`: everything that changes data. Check all input here.
+- `e2e`: browser tests
 - `lib/seed.ts`: starting data for 2027
 - `yearline.db`: private data. Never commit it, and never delete it or run tests on it.
 
@@ -48,6 +53,15 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - A step belongs to its planned quarter, or else the quarter it was done, or else the quarter it is due.
 - Dropped steps stay in the history but do not count.
 - A period with no logs shows "No entries", not "0".
+
+## Design
+
+Follow the "chan" design system. Its colors are in `app/globals.css`.
+
+- Grayscale only, with hairline rules between rows. No cards, shadows, gradients, animations, or middle dots.
+- Poppins for text, and IBM Plex Mono for numbers and results.
+- Always write the status in words. "Behind" is plain information, not a warning.
+- Buttons and form fields are at least 44 px high.
 
 ## Not in this version
 
