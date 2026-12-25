@@ -86,13 +86,33 @@ test("search jumps to a quarter or a goal", async ({ page }) => {
 
 test("filters are kept in the URL", async ({ page }) => {
   await page.goto("/2027");
-  await page.getByLabel("Category").selectOption("Health");
+  await page.getByRole("button", { name: "Category" }).click();
+  await page.getByRole("checkbox", { name: "Health" }).check();
   await expect(page).toHaveURL("/2027?category=Health");
   await expect(page.locator("main section")).toHaveCount(1);
-  await page.getByLabel("Status").selectOption("Paused");
+  await page.getByRole("checkbox", { name: "Career" }).check();
+  await expect(page.locator("main section")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Category: Health +1" })).toBeFocused();
+  await page.getByRole("button", { name: "Status" }).click();
+  await page.getByRole("checkbox", { name: "Paused" }).check();
   await expect(page.locator("main")).toContainText("No goals match these filters.");
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Show all goals" }).click();
   await expect(page.locator("main section")).toHaveCount(6);
+});
+
+test("a quarter turns green when its target is reached or all its steps are done", async ({ page }) => {
+  const cell = (name: string) => page.getByRole("link", { name, exact: true });
+  await page.goto("/goals/2");
+  await page.getByRole("button", { name: /^\+1,/ }).click();
+  await expect(page.getByRole("status")).toContainText("Logged 1 article");
+  await page.goto("/2027");
+  await expect(cell("Q1 1 of 1 , achieved")).toHaveCSS("background-color", "rgb(219, 237, 219)");
+  await expect(cell("Q1 0 of 36").or(cell("Q1 No entries")).first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.goto("/goals/2");
+  await page.getByRole("button", { name: /Delete log/ }).click();
+  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("No entries yet.");
 });
 
 test("a full year fits on two laptop screens", async ({ page }) => {

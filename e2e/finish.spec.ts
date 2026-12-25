@@ -4,9 +4,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/missing"];
 
-// opens every closed form, and tries again when a click came before the page was ready
+// opens every closed form except the filters, which open one at a time, and tries again when a click came before the page was ready
 async function openAll(page: Page) {
-  const closed = page.locator("main button[aria-expanded=false]");
+  const closed = page.locator("main button[aria-expanded=false]:not([aria-haspopup])");
   while (await closed.count()) await closed.first().click();
 }
 
@@ -22,6 +22,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       found.push(...(await issues(page)).map((issue) => `${path} ${issue}`));
     }
     expect(found).toEqual([]);
+    await page.goto("/2027");
+    await page.getByRole("button", { name: "Category" }).click();
+    expect(await issues(page), "open filter").toEqual([]);
     await page.goto("/goals/15");
     await openAll(page);
     expect(await issues(page), "open forms").toEqual([]);

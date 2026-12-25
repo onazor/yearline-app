@@ -9,7 +9,7 @@ import { LogRow } from "./components/LogRow";
 import { ProgressBar } from "./components/ProgressBar";
 import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
-import { StatusTag } from "./components/Tag";
+import { StatusTag } from "./components/StatusTag";
 
 export default async function Home() {
   await requireLogin();

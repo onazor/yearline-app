@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddStep } from "@/app/components/AddStep";
+import { CategoryName } from "@/app/components/CategoryName";
 import { IdeaRow } from "@/app/components/IdeaRow";
 import { LogRow } from "@/app/components/LogRow";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { StepList } from "@/app/components/StepList";
-import { CategoryTag, StatusTag } from "@/app/components/Tag";
+import { StatusTag } from "@/app/components/StatusTag";
 import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText } from "@/lib/format";
@@ -80,7 +81,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
     <>
       <section aria-label="Progress" className="mt-4">
         <dl>
-          <Property name="Category"><CategoryTag name={goal.category} /></Property>
+          <Property name="Category"><CategoryName name={goal.category} /></Property>
           <Property name="Status"><StatusTag status={statusText(goal, now)} />{finished.length > 0 && <span className="ml-2 text-muted">{behind ? `${formatNumber(behind)} short of` : "The plan was"} {amountText(addUp(finished).target, unit)} by {formatDate(finished.at(-1)!.end)}</span>}</Property>
           {current && <Property name={`This ${period}`}>{resultText(current, unit)} this {period}{current.target > 0 && <ProgressBar share={current.total / current.target} className="mt-1.5 max-w-60" />}</Property>}
           <Property name="Full year">{resultText(year, unit)} this year{year.target > 0 && <ProgressBar share={year.total / year.target} className="mt-1.5 max-w-60" />}</Property>
@@ -143,7 +144,7 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
     <>
       <section aria-label="Progress" className="mt-4">
         <dl>
-          <Property name="Category"><CategoryTag name={goal.category} /></Property>
+          <Property name="Category"><CategoryName name={goal.category} /></Property>
           <Property name="Status"><StatusTag status={statusText(goal, now)} /></Property>
           <Property name="Progress">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall<ProgressBar share={progress.share} className="mt-1.5 max-w-60" /></Property>
           {unplanned > 0 && <Property name="Planning">{unplanned} not planned yet</Property>}

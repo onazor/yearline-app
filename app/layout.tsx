@@ -23,7 +23,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className={loggedIn ? "lg:pl-56" : ""}>
         <a href="#content" className="sr-only focus:not-sr-only focus:block focus:p-3">Skip to content</a>
         {loggedIn && <Header goals={allGoals} now={today()} />}
-        <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-8 lg:pt-8">{children}</main>
+        <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-8 lg:pt-8 lg:pb-4">{children}</main>
         {loggedIn && <footer className="px-4 pb-4 sm:px-8 lg:hidden"><Link href="/settings" className="link">Settings and export</Link></footer>}
       </body>
     </html>

@@ -2,9 +2,10 @@ import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CategoryName } from "@/app/components/CategoryName";
 import { Filters } from "@/app/components/Filters";
 import { ProgressBar } from "@/app/components/ProgressBar";
-import { CategoryTag, StatusTag } from "@/app/components/Tag";
+import { StatusTag } from "@/app/components/StatusTag";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
@@ -20,11 +21,14 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
   await requireLogin();
   const { year } = await params;
   if (!/^20\d\d$/.test(year)) notFound();
-  const { category = "", status = "" } = await searchParams;
+  const query = await searchParams;
+  // "?category=Health,Career" shows the goals of both
+  const category = query.category ? String(query.category).split(",") : [];
+  const status = query.status ? String(query.status).split(",") : [];
   const now = today();
   const allGoals = await findGoals(eq(goals.year, Number(year)));
   const lastYearGoals = await db.$count(goals, eq(goals.year, Number(year) - 1));
-  const shown = allGoals.filter((g) => (!category || g.category === category) && (!status || statusText(g, now) === status));
+  const shown = allGoals.filter((g) => (!category.length || category.includes(g.category)) && (!status.length || status.includes(statusText(g, now))));
 
   return (
     <>
@@ -33,7 +37,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
         <Link href={`/goals/new?year=${year}`} className="button button-primary flex items-center">New goal</Link>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {allGoals.length > 0 && <Filters category={String(category)} status={String(status)} />}
+        {allGoals.length > 0 && <Filters selected={{ category, status }} />}
         {allGoals.length > 0 && lastYearGoals > 0 && <Link href={`/${year}/start`} className="link">Bring goals forward from {Number(year) - 1}</Link>}
       </div>
       {!allGoals.length && <p className="mt-6">No goals for {year} yet. {lastYearGoals > 0 && <Link href={`/${year}/start`} className="underline">Bring some forward from {Number(year) - 1}?</Link>}</p>}
@@ -50,7 +54,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
         const inCategory = shown.filter((g) => g.category === c);
         return (
           <section key={c} aria-label={c} className="mt-8 lg:mt-2">
-            <h2 className="row pb-1 text-sm font-normal text-muted"><CategoryTag name={c} /> {inCategory.length}</h2>
+            <h2 className="row pb-1 text-xl font-bold"><CategoryName name={c} /></h2>
             <ul>{inCategory.map((g) => <GoalRow key={g.id} goal={g} now={now} />)}</ul>
           </section>
         );
@@ -70,11 +74,13 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
         <ProgressBar share={share} className="my-0.5" />
         {detail && <p className="text-xs text-muted">{detail}</p>}
       </div>
-      <div className="max-lg:mt-2 max-lg:grid max-lg:basis-full max-lg:grid-cols-4 lg:contents">
+      <div className="max-lg:mt-1 max-lg:-ml-1.5 max-lg:grid max-lg:w-[calc(100%+0.75rem)] max-lg:flex-none max-lg:grid-cols-4 max-lg:gap-0.5 lg:contents">
         {cells.map((cell, i) => (
-          <Link key={i} href={`/goals/${goal.id}?q=${i + 1}`} prefetch={false} className={`cell min-h-11 pr-1 hover:bg-hover ${cell.muted ? "text-muted" : ""}`}>
-            <span className="block text-xs text-muted lg:sr-only">Q{i + 1} </span>
+          <Link key={i} href={`/goals/${goal.id}?q=${i + 1}`} prefetch={false} className={`cell relative min-h-11 max-lg:rounded-sm max-lg:px-1.5 max-lg:py-1 ${cell.achieved ? "bg-(--tag-green) text-(--tag-green-ink) hover:brightness-95" : `hover:bg-hover ${cell.muted ? "text-muted" : ""}`}`}>
+            <span className={`block text-xs lg:sr-only ${cell.achieved ? "" : "text-muted"}`}>Q{i + 1} </span>
             <span className="text-xs">{cell.text}</span>
+            {/* the color is never the only sign */}
+            {cell.achieved && <><span className="sr-only">, achieved</span><svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" className="absolute top-1.5 right-1.5 size-3 lg:top-2.5"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" /></svg></>}
           </Link>
         ))}
       </div>
@@ -88,9 +94,9 @@ function repeatingCells(goal: Goal, now: string) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = results.filter((r) => r.quarter === q);
     const r = addUp(inQuarter);
-    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false };
-    if (!r.target) return { text: "No target", muted: true };
-    return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true };
+    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, achieved: r.target > 0 && r.total >= r.target };
+    if (!r.target) return { text: "No target", muted: true, achieved: false };
+    return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, achieved: false };
   });
   return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
 }
@@ -100,7 +106,8 @@ function stepsCells(goal: Goal) {
   const progress = stepsProgress(goal.steps);
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = top.filter((s) => stepQuarter(s, goal.steps, goal.year) === q);
-    return inQuarter.length ? { text: `${inQuarter.filter((s) => stepShare(s, goal.steps) === 1).length} of ${amountText(inQuarter.length, "steps")}`, muted: false } : { text: "No steps", muted: true };
+    const done = inQuarter.filter((s) => stepShare(s, goal.steps) === 1).length;
+    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, achieved: done === inQuarter.length } : { text: "No steps", muted: true, achieved: false };
   });
   const unplanned = top.filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
   return { cells, full: `${progress.done} of ${progress.total} steps`, share: progress.share, detail: unplanned ? `${unplanned} not planned` : "" };

@@ -2,9 +2,10 @@ import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CategoryName } from "@/app/components/CategoryName";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { StepList } from "@/app/components/StepList";
-import { CategoryTag, StatusTag } from "@/app/components/Tag";
+import { StatusTag } from "@/app/components/StatusTag";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, resultText } from "@/lib/format";
 import { findGoals, statusText, type Goal } from "@/lib/goals";
@@ -43,7 +44,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
 
       {categories.filter((c) => active.some((g) => g.category === c)).map((c) => (
         <section key={c} aria-label={c} className="mt-8">
-          <h2 className="row pb-1"><CategoryTag name={c} /></h2>
+          <h2 className="row pb-1 text-xl font-bold"><CategoryName name={c} /></h2>
           <ul>
             {active.filter((g) => g.category === c).map((g) => (
               <li key={g.id} className="row gap-x-8 py-3 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]">

@@ -7,6 +7,7 @@
   --sidebar: light-dark(#f8f8f7, #202020);
   --hover: light-dark(#f1f1ef, #2a2a2a);
   --ink: light-dark(#37352f, #e3e2e0);
+  --icon: light-dark(#000000, #ffffff);
   --muted: light-dark(#6b6a66, #a3a29f);
   --line: light-dark(#e9e9e7, #2f2f2f);
   --control-border: light-dark(#d3d2ce, #474747);
@@ -23,12 +24,6 @@
   --tag-green-ink: light-dark(#1c3829, #dff1e6);
   --tag-yellow: light-dark(#fdecc8, #6b4f1d);
   --tag-yellow-ink: light-dark(#402c1b, #fbecd0);
-  --tag-orange: light-dark(#fadec9, #743f1c);
-  --tag-orange-ink: light-dark(#49290e, #fbe3d3);
-  --tag-pink: light-dark(#f5e0e9, #69314c);
-  --tag-pink-ink: light-dark(#4c2337, #f8dfea);
-  --tag-purple: light-dark(#e8deee, #492f64);
-  --tag-purple-ink: light-dark(#412454, #ecdff6);
 }
 
 /* pages are white unless another theme is chosen on the Settings page */
@@ -83,5 +78,8 @@
   .page { @apply mx-auto max-w-4xl; }
   /* one goal on the Year page: a table row on a laptop, stacked on a phone */
   .year-row { @apply lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11.5rem_repeat(4,6.25rem)]; }
+  /* a filter button, blue while the filter is in use */
+  .filter { @apply inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-control-border px-3 text-sm text-muted hover:bg-hover desk:min-h-7; }
+  .filter-on { @apply border-transparent bg-(--tag-blue) text-(--tag-blue-ink) hover:bg-(--tag-blue); }
   .cell { @apply lg:border-l lg:border-line lg:px-2 lg:py-1.5; }
 }
