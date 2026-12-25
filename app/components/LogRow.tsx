@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { deleteLog } from "@/app/actions";
 import { amountText, formatDate } from "@/lib/format";
 import type { Log } from "@/lib/goals";
@@ -9,14 +9,15 @@ import { LogForm, type LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
 
 export function LogRow({ log, goal, showTitle, extra }: { log: Log; goal: LogGoal; showTitle?: boolean; extra?: string }) {
+  const toggle = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const { error, pending, save } = useSave();
 
-  if (editing) return <li className="border-t border-line"><LogForm goal={goal} log={log} onSaved={() => setEditing(false)} onCancel={() => setEditing(false)} /></li>;
+  const close = () => { setEditing(false); toggle.current?.focus(); };
 
   return (
-    <li className="flex items-center justify-between gap-3 border-t border-line py-1">
-      <div className="min-w-0 text-sm wrap-anywhere">
+    <li className="flex flex-wrap items-center justify-between gap-x-3 border-t border-line py-1">
+      <div className="min-w-0 flex-1 text-sm wrap-anywhere">
         {showTitle && <p>{goal.title}</p>}
         <p><span className="font-mono">{formatDate(log.date)}, {amountText(log.amount, goal.unit)}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
         {log.note && <p className="text-muted">{log.note}</p>}
@@ -24,9 +25,10 @@ export function LogRow({ log, goal, showTitle, extra }: { log: Log; goal: LogGoa
         <ErrorText>{error}</ErrorText>
       </div>
       <div className="flex shrink-0">
-        <button onClick={() => setEditing(true)} aria-label={`Edit log, ${goal.title}, ${formatDate(log.date)}`} className="text-button">Edit</button>
+        <button ref={toggle} onClick={() => (editing ? close() : setEditing(true))} aria-expanded={editing} aria-label={`${editing ? "Close" : "Edit"} log, ${goal.title}, ${formatDate(log.date)}`} className="text-button">{editing ? "Close" : "Edit"}</button>
         <button onClick={() => save(() => deleteLog(log.id))} disabled={pending} aria-label={`Delete log, ${goal.title}, ${formatDate(log.date)}`} className="text-button">Delete</button>
       </div>
+      {editing && <LogForm goal={goal} log={log} onSaved={close} onCancel={close} />}
     </li>
   );
 }

@@ -27,7 +27,7 @@ export function Header({ goals, thisYear }: { goals: GoalLink[]; thisYear: numbe
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:px-6">
         <Link href="/" className="flex min-h-11 items-center font-bold">Yearline</Link>
         <nav aria-label="Years and quarters" className="order-last flex basis-full items-center sm:order-none sm:basis-auto">
-          <button popoverTarget="year-picker" aria-label={`Choose a year and quarter, now ${year}`} className="button my-1 mr-2">{year}, change</button>
+          <button popoverTarget="year-picker" className="button my-1 mr-2">{year}, change<span className="sr-only"> year or quarter</span></button>
           {[1, 2, 3, 4].map((q) => {
             const current = first === String(year) && second?.toLowerCase() === `q${q}`;
             return <Link key={q} href={`/${year}/q${q}`} aria-label={`Q${q} ${year}`} aria-current={current ? "page" : undefined} className={`tab ${current ? "tab-current" : "text-muted"}`}>Q{q}</Link>;

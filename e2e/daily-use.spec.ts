@@ -15,7 +15,7 @@ test("log a run in one tap, then undo it", async ({ page }) => {
 
 test("log a late run with a note, edit it, then delete it", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Log with details, Run", exact: true }).click();
+  await page.getByRole("button", { name: "Details, Run", exact: true }).click();
   await page.getByLabel("Date").fill("2027-01-10");
   await page.getByLabel("Note, optional").fill("5.2 km");
   await page.getByRole("button", { name: "Save log" }).click();
@@ -44,7 +44,7 @@ test("a log before the first counted week is shown but not counted", async ({ pa
   await page.goto("/");
   await page.getByRole("link", { name: "Eat at least one type of fruit" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Eat at least one type of fruit");
-  await page.getByRole("button", { name: "Log with details, Eat at least one type of fruit" }).click();
+  await page.getByRole("button", { name: "Details, Eat at least one type of fruit" }).click();
   await page.getByLabel("Date").fill("2027-01-02");
   await page.getByRole("button", { name: "Save log" }).click();
   await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("before the first counted week");
@@ -92,18 +92,10 @@ test("add a step, move it up, plan it, move it to the next quarter, and drop it"
 
 test("the log form explains wrong input and keeps what I typed", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Log with details, Play badminton" }).click();
+  await page.getByRole("button", { name: "Details, Play badminton" }).click();
   await page.getByLabel("Note, optional").fill("doubles");
   await page.getByLabel("Amount in sessions").fill("0");
   await page.getByRole("button", { name: "Save log" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Enter an amount other than 0." })).toBeVisible();
   await expect(page.getByLabel("Note, optional")).toHaveValue("doubles");
-});
-
-test("pages fit a 375 px wide phone", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  for (const path of ["/", "/goals/10", "/goals/6", "/goals/14?q=1", "/2027", "/2027/q1", "/2028", "/2027/01/review", "/2028/start", "/goals/new", "/goals/10/edit", "/goals/15"]) {
-    await page.goto(path);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
-  }
 });

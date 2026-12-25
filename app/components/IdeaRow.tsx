@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { saveStep, setStepDropped } from "@/app/actions";
 import { fullDate } from "@/lib/format";
 import type { Step } from "@/lib/goals";
@@ -11,7 +11,8 @@ import { useSave } from "./useSave";
 export function IdeaRow({ idea, goal, canLog }: { idea: Step; goal: LogGoal; canLog: boolean }) {
   const [open, setOpen] = useState<"" | "log" | "edit">("");
   const { error, pending, save } = useSave();
-  const close = () => setOpen("");
+  const toggle = useRef<HTMLButtonElement>(null);
+  const close = () => { setOpen(""); toggle.current?.focus(); };
 
   function rename(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,12 +24,10 @@ export function IdeaRow({ idea, goal, canLog }: { idea: Step; goal: LogGoal; can
     <li className="border-t border-line py-1">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <p className="min-w-0 wrap-anywhere">{idea.title}{idea.doneDate && <span className="text-sm text-muted">, done {fullDate(idea.doneDate)}</span>}</p>
-        {!open && (
-          <div className="flex shrink-0">
-            {canLog && !idea.doneDate && <button onClick={() => setOpen("log")} aria-label={`Log this, ${idea.title}`} className="text-button">Log this</button>}
-            <button onClick={() => setOpen("edit")} aria-label={`Edit idea, ${idea.title}`} className="text-button">Edit</button>
-          </div>
-        )}
+        <div className="flex shrink-0">
+          {!open && canLog && !idea.doneDate && <button onClick={() => setOpen("log")} aria-label={`Log this, ${idea.title}`} className="text-button">Log this</button>}
+          <button ref={toggle} onClick={() => (open ? close() : setOpen("edit"))} aria-expanded={!!open} aria-label={`${open ? "Close" : "Edit"} idea, ${idea.title}`} className="text-button">{open ? "Close" : "Edit"}</button>
+        </div>
       </div>
       {open === "log" && <LogForm goal={goal} idea={idea} onSaved={close} onCancel={close} />}
       {open === "edit" && (

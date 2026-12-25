@@ -1,6 +1,8 @@
 import { asc, desc } from "drizzle-orm";
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Poppins } from "next/font/google";
+import { cookies } from "next/headers";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { today, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
@@ -17,11 +19,14 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const allGoals = await db.select({ id: goals.id, year: goals.year, title: goals.title }).from(goals).orderBy(desc(goals.year), asc(goals.sortOrder));
+  const theme = (await cookies()).get("theme")?.value;
   return (
-    <html lang="en" className={`${poppins.variable} ${plexMono.variable}`}>
+    <html lang="en" data-theme={theme} className={`${poppins.variable} ${plexMono.variable}`}>
       <body>
+        <a href="#content" className="sr-only focus:not-sr-only focus:block focus:p-3">Skip to content</a>
         <Header goals={allGoals} thisYear={yearOf(today())} />
-        <main className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6">{children}</main>
+        <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6">{children}</main>
+        <footer className="mx-auto max-w-6xl px-4 pb-4 text-sm text-muted sm:px-6"><Link href="/settings" className="inline-flex min-h-11 items-center underline">Settings and export</Link></footer>
       </body>
     </html>
   );

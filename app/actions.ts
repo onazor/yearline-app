@@ -2,6 +2,7 @@
 
 import { and, asc, eq, inArray, isNull, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { fullDate } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
@@ -218,4 +219,11 @@ export async function bringForward(year: number, form: FormData) {
     }
   });
   revalidatePath("/", "layout");
+}
+
+// the theme is saved in a cookie, so each device can have its own
+export async function saveTheme(theme: string) {
+  const store = await cookies();
+  if (theme === "light" || theme === "dark") store.set("theme", theme, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
+  else store.delete("theme");
 }

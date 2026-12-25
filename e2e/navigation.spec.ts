@@ -5,7 +5,7 @@ const heading = (page: import("@playwright/test").Page) => page.getByRole("headi
 test("reach Q3 2028 in two clicks from any page", async ({ page }) => {
   for (const path of ["/", "/goals/10?q=2", "/2027", "/2027/q1"]) {
     await page.goto(path);
-    await page.getByRole("button", { name: /Choose a year and quarter/ }).click();
+    await page.getByRole("button", { name: /change year or quarter/ }).click();
     await page.getByRole("link", { name: "Go to Q3 2028" }).click();
     await expect(page).toHaveURL("/2028/q3");
     await expect(heading(page)).toHaveText("Q3 2028");
@@ -19,7 +19,7 @@ test("reach Q3 2028 in two clicks from any page", async ({ page }) => {
 
 test("12 runs in January show in every view", async ({ page }) => {
   await page.goto("/goals/10");
-  await page.getByRole("button", { name: "Log with details, Run", exact: true }).click();
+  await page.getByRole("button", { name: "Details, Run", exact: true }).click();
   await page.getByLabel("Amount in runs").fill("12");
   await page.getByLabel("Note, optional").fill("60 km");
   await page.getByRole("button", { name: "Save log" }).click();

@@ -45,7 +45,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
               <li key={g.id} className="border-t border-line py-4">
                 <Link href={`/goals/${g.id}?q=${quarter}`} className="font-semibold">{g.title}</Link>
                 <p className="text-sm text-muted">{statusText(g, now)}{g.status === "active" && " for the year"}</p>
-                {g.type === "repeating" ? <Months goal={g} quarter={quarter} months={months} now={now} /> : <div className="mt-2 max-w-3xl pl-4 sm:pl-8"><StepList goal={g} steps={stepsIn(g, quarter)} canReorder={false} now={now} /></div>}
+                {g.type === "repeating" ? <Months goal={g} quarter={quarter} months={months} now={now} /> : <div className="mt-2 max-w-3xl sm:pl-8"><StepList goal={g} steps={stepsIn(g, quarter)} canReorder={false} now={now} /></div>}
               </li>
             ))}
           </ul>

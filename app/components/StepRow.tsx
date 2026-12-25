@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { addStep, moveStep, saveStep, setStepDropped, setStepQuarter } from "@/app/actions";
 import type { Step } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
@@ -11,12 +11,13 @@ import { useSave } from "./useSave";
 export function StepRow({ step, subCount, info, canReorder }: { step: Step; subCount: number; info: string; canReorder: boolean }) {
   const [editing, setEditing] = useState(false);
   const { error, pending, save } = useSave();
+  const toggle = useRef<HTMLButtonElement>(null);
   const isTop = !step.parentId;
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    save(() => saveStep(step.id, form), () => setEditing(false));
+    save(() => saveStep(step.id, form), () => { setEditing(false); toggle.current?.focus(); });
   }
 
   function addSubStep(event: React.SubmitEvent<HTMLFormElement>) {
@@ -34,12 +35,12 @@ export function StepRow({ step, subCount, info, canReorder }: { step: Step; subC
         </div>
         <div className="ml-auto flex items-center">
           {isTop && (
-            <select value={step.plannedQuarter ?? ""} onChange={(e) => { const quarter = Number(e.target.value) || null; save(() => setStepQuarter(step.id, quarter)); }} disabled={pending} aria-label={`Planned quarter, ${step.title}`} className="min-h-11 rounded-sm border border-control-border bg-surface px-2 text-sm">
+            <select value={step.plannedQuarter ?? ""} onChange={(e) => { const quarter = Number(e.target.value) || null; save(() => setStepQuarter(step.id, quarter)); }} disabled={pending} aria-label={`Planned quarter, ${step.title}`} className="min-h-11 rounded-sm border border-control-border bg-surface px-2">
               <option value="">Not planned</option>
               {[1, 2, 3, 4].map((q) => <option key={q} value={q}>Q{q}</option>)}
             </select>
           )}
-          <button onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`${editing ? "Close" : "Edit"} step, ${step.title}`} className="text-button">{editing ? "Close" : "Edit"}</button>
+          <button ref={toggle} onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`${editing ? "Close" : "Edit"} step, ${step.title}`} className="text-button">{editing ? "Close" : "Edit"}</button>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>

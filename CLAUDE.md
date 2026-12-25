@@ -24,7 +24,8 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 - `lib/format.ts`: text for numbers, dates, and results
 - `app/components/Header.tsx`: year picker and quarter tabs, shown on every page
 - `app/actions.ts`: everything that changes data. Check all input here.
-- `e2e`: browser tests
+- `lib/csv.ts` and `app/export`: export of all data to JSON and logs to CSV. Add new tables to the JSON export.
+- `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
 - `lib/seed.ts`: starting data for 2027
 - `yearline.db`: private data. Never commit it, and never delete it or run tests on it.
 
@@ -66,7 +67,9 @@ Follow the "chan" design system. Its colors are in `app/globals.css`.
 - Grayscale only, with hairline rules between rows. No cards, shadows, gradients, animations, or middle dots.
 - Poppins for text, and IBM Plex Mono for numbers and results.
 - Always write the status in words. "Behind" is plain information, not a warning.
-- Buttons and form fields are at least 44 px high.
+- Buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in.
+- The theme follows the device unless one is chosen on the Settings page.
+- When a form closes, the focus goes back to the button that opened it.
 
 ## Not in this version
 

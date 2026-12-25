@@ -13,7 +13,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node scripts/seed.ts",
     "db:setup": "npm run db:migrate && npm run db:seed",
-    "test:e2e": "next build && playwright test",
+    "test:e2e": "next build && (PORT=3418 playwright test finish & a=$!; PORT=3419 playwright test daily-use navigation planning; b=$?; wait $a && exit $b)",
     "try": "export DATABASE_URL=file:try.db TODAY=2027-01-15; npm run db:setup && next build && next start -p 3001"
   },
   "dependencies": {
@@ -24,6 +24,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^26.6.12",
