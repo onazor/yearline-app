@@ -2,14 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
-import { yearOf } from "@/lib/progress";
+import { useEffect, useRef, useState } from "react";
+import { quarterOf, yearOf } from "@/lib/progress";
+import { Icon } from "./Icon";
 import { Search } from "./Search";
 
 export type GoalLink = { id: number; year: number; title: string };
 
+const calendar = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4";
+const checkedCalendar = `${calendar}M9 15.5l2 2 4-4`;
+const upAndDown = "M8 9l4-4 4 4M8 15l4 4 4-4";
+const sliders = "M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z";
+const panel = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16";
+const quarterMonths = ["Jan to Mar", "Apr to Jun", "Jul to Sep", "Oct to Dec"];
+
 // a sidebar on a laptop, and a bar at the top on a phone
-export function Header({ goals, now }: { goals: GoalLink[]; now: string }) {
+export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: string; startsOpen: boolean }) {
   const pathname = usePathname();
   const [, first, second] = pathname.split("/");
   const picker = useRef<HTMLDivElement>(null);
@@ -26,32 +34,60 @@ export function Header({ goals, now }: { goals: GoalLink[]; now: string }) {
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
   const close = () => picker.current?.hidePopover();
 
-  function item(href: string, text: string, label?: string) {
-    const current = pathname.toLowerCase() === href;
-    return <Link key={href} href={href} aria-label={label} aria-current={current ? "page" : undefined} className={`nav-item ${current ? "nav-current" : ""}`}>{text}</Link>;
+  // the choice is kept in a cookie for a year, so the page opens the same way next time
+  const [open, setOpen] = useState(startsOpen);
+  function toggle() {
+    document.cookie = `sidebar=${open ? "closed" : "open"}; path=/; max-age=31536000; samesite=lax`;
+    setOpen(!open);
   }
+  useEffect(() => {
+    function toggleOnShortcut(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== "\\") return;
+      event.preventDefault();
+      toggle();
+    }
+    window.addEventListener("keydown", toggleOnShortcut);
+    return () => window.removeEventListener("keydown", toggleOnShortcut);
+  });
+
+  function item(href: string, content: React.ReactNode) {
+    const current = pathname.toLowerCase() === href;
+    return <Link key={href} href={href} aria-current={current ? "page" : undefined} className={`nav-item ${current ? "nav-current" : ""}`}>{content}</Link>;
+  }
+  const icon = (path: string) => <Icon path={path} className="hidden size-4.5 lg:block" />;
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-sidebar lg:fixed lg:inset-y-0 lg:left-0 lg:w-56 lg:overflow-y-auto lg:border-r lg:border-b-0">
-      <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2">
-        <p className="hidden px-2 py-2 text-sm font-semibold lg:block">Yearline</p>
-        <div className="order-last lg:order-none"><Search goals={goals} year={year} /></div>
-        {item("/", "Today")}
-        <div className="lg:mt-4">{item(`/${year}`, String(year))}</div>
-        <nav aria-label="Quarters" className="order-last flex basis-full lg:order-none lg:basis-auto lg:flex-col lg:gap-0.5 lg:pl-4">{[1, 2, 3, 4].map((q) => <div key={q} className="flex-1 max-lg:text-center max-lg:*:justify-center">{item(`/${year}/q${q}`, `Q${q}`, `Q${q} ${year}`)}</div>)}</nav>
-        <button popoverTarget="year-picker" className="nav-item max-lg:ml-auto">Other years<span className="sr-only">, change year or quarter</span></button>
-        <div className="hidden lg:mt-auto lg:block">{item("/settings", "Settings and export")}</div>
-      </div>
+    <header className="contents">
+      {/* one button that stays in the corner of the sidebar, or of the page when the sidebar is closed */}
+      <button onClick={toggle} aria-label="Sidebar" aria-expanded={open} title={`${open ? "Close" : "Open"} the sidebar (Cmd or Ctrl + \\)`} className={`fixed top-2.5 z-20 hidden size-8 cursor-pointer items-center justify-center rounded-md transition-[left] duration-200 hover:bg-hover motion-reduce:transition-none lg:flex ${open ? "left-50" : "left-2.5"}`}><Icon path={panel} /></button>
 
-      <div ref={picker} id="year-picker" popover="auto" className="fixed top-26 mx-auto max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-line bg-paper p-1.5 text-ink shadow-lg lg:top-20 lg:left-58 lg:mx-0">
-        <ul>
-          {years.map((y) => (
-            <li key={y} className="flex items-center text-center">
-              <Link href={`/${y}`} onClick={close} className={`nav-item ${y === year ? "font-semibold text-ink" : ""}`}>{y}</Link>
-              {[1, 2, 3, 4].map((q) => <Link key={q} href={`/${y}/q${q}`} onClick={close} aria-label={`Go to Q${q} ${y}`} className="nav-item flex-1 justify-center">Q{q}</Link>)}
-            </li>
-          ))}
-        </ul>
+      <div data-open={open} className={`sticky top-0 z-10 border-b border-line bg-sidebar transition-[translate,visibility] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? "" : "lg:invisible lg:-translate-x-full"}`}>
+        <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2.5">
+          <p className="mb-3 hidden h-8 items-center gap-2 px-1.5 text-sm font-semibold lg:flex"><span aria-hidden className="flex size-6 items-center justify-center rounded-sm bg-ink text-xs font-bold text-paper">Y</span>Yearline</p>
+          <div className="order-last lg:order-none"><Search goals={goals} year={year} /></div>
+          {item("/", <>{icon(checkedCalendar)}Today</>)}
+          <div className="lg:mt-5">{item(`/${year}`, <>{icon(calendar)}{year}</>)}</div>
+          <nav aria-label="Quarters" className="order-last flex basis-full lg:order-none lg:ml-4 lg:basis-auto lg:flex-col lg:gap-0.5 lg:border-l lg:border-control-border lg:pl-2.5">
+            {[1, 2, 3, 4].map((q) => (
+              <div key={q} className="flex-1 max-lg:*:justify-center">
+                {item(`/${year}/q${q}`, <>Q{q}<span className="sr-only"> {year}</span><span aria-hidden className="ml-auto hidden text-xs font-normal text-muted lg:inline">{year === thisYear && q === quarterOf(now) ? "Now" : quarterMonths[q - 1]}</span></>)}
+              </div>
+            ))}
+          </nav>
+          <button popoverTarget="year-picker" className="nav-item max-lg:ml-auto">{icon(upAndDown)}Other years<span className="sr-only">, change year or quarter</span></button>
+          <div className="hidden lg:mt-auto lg:block lg:pt-4">{item("/settings", <>{icon(sliders)}Settings and export</>)}</div>
+        </div>
+
+        <div ref={picker} id="year-picker" popover="auto" className="fixed top-26 mx-auto max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-line bg-paper p-1.5 text-ink shadow-lg lg:top-40 lg:left-62 lg:mx-0">
+          <ul>
+            {years.map((y) => (
+              <li key={y} className="flex items-center text-center">
+                <Link href={`/${y}`} onClick={close} className={`nav-item ${y === year ? "font-semibold text-ink" : ""}`}>{y}</Link>
+                {[1, 2, 3, 4].map((q) => <Link key={q} href={`/${y}/q${q}`} onClick={close} aria-label={`Go to Q${q} ${y}`} className="nav-item flex-1 justify-center">Q{q}</Link>)}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </header>
   );

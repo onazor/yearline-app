@@ -127,3 +127,24 @@ test("wrong addresses show a clear page", async ({ page }) => {
     await expect(heading(page)).toHaveText("This page does not exist");
   }
 });
+
+test("the sidebar closes, stays closed after a reload, and search still works", async ({ page }) => {
+  await page.goto("/2027");
+  const today = page.getByRole("link", { name: "Today", exact: true });
+  const button = page.getByRole("button", { name: "Sidebar" });
+  await expect(async () => {
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "false", { timeout: 300 });
+  }).toPass();
+  await expect(today).toBeHidden();
+  await page.reload();
+  await expect(today).toBeHidden();
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("combobox", { name: /Search goals/ })).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+Backslash");
+  await expect(today).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+});

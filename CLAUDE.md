@@ -76,7 +76,8 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 
 The app follows the design principles of Notion: white, plain, and focused on the content. The colors and shared classes are in `app/globals.css`.
 
-- A light gray sidebar holds the navigation on a laptop. On a phone it is a bar at the top.
+- A light gray sidebar holds the navigation on a laptop. It closes with its button or Cmd or Ctrl + \, and a cookie remembers this for each device. On a phone it is a bar at the top.
+- Icons are black lines drawn with `Icon.tsx`. Do not add an icon package.
 - Pages have a large title, then content in simple rows with thin lines. A goal shows its details as properties, and the Year page is a table grouped by category.
 - The device's own font, warm gray text, and one blue for progress and for the main button of a page or form. Buttons that repeat in rows, such as +1, stay white. No gradients, no cards, no middle dots, and shadows only on popups.
 - A category is a bold name with a black icon (`CategoryName.tsx`), without a colored background. A new category needs an icon.

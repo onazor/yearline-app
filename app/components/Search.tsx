@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { GoalLink } from "./Header";
+import { Icon } from "./Icon";
 
 export function Search({ goals, year }: { goals: GoalLink[]; year: number }) {
   const router = useRouter();
@@ -42,8 +43,8 @@ export function Search({ goals, year }: { goals: GoalLink[]; year: number }) {
 
   return (
     <>
-      <button onClick={() => dialog.current?.showModal()} aria-keyshortcuts="Control+K Meta+K" className="nav-item">Search</button>
-      <dialog ref={dialog} aria-label="Search" onClose={() => { setText(""); setSelected(0); }} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }} className="mx-auto mt-24 w-[32rem] max-w-[calc(100vw-2rem)] rounded-md border border-line bg-paper text-ink shadow-lg backdrop:bg-black/30">
+      <button onClick={() => dialog.current?.showModal()} aria-keyshortcuts="Control+K Meta+K" className="nav-item"><Icon path="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20" className="hidden size-4.5 lg:block" />Search<span aria-hidden className="ml-auto hidden text-xs text-muted lg:inline">⌘K</span></button>
+      <dialog ref={dialog} aria-label="Search" onClose={() => { setText(""); setSelected(0); }} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }} className="visible mx-auto mt-24 w-[32rem] max-w-[calc(100vw-2rem)] rounded-md border border-line bg-paper text-ink shadow-lg backdrop:bg-black/30">
         <div className="p-3">
           <div className="flex gap-2">
             <input autoFocus value={text} onChange={(e) => { setText(e.target.value); setSelected(0); }} onKeyDown={handleKey} role="combobox" aria-expanded={results.length > 0} aria-controls="search-results" aria-activedescendant={results[selected] ? `search-${selected}` : undefined} aria-label="Search goals or type a quarter" placeholder="Goal name, or 2028 q3" className="field" />

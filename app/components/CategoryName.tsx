@@ -1,8 +1,9 @@
 import type { categories } from "@/lib/schema";
+import { Icon } from "./Icon";
 
 type Category = (typeof categories)[number];
 
-// drawn on a 24 by 24 grid: a book, a briefcase, a dumbbell, a peso coin, a heart, and a person
+// a book, a briefcase, a dumbbell, a peso coin, a heart, and a person
 const icons: Record<Category, string> = {
   Learning: "M12 6v14M12 6C10 4.5 7 4 3 4v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z",
   Career: "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18",
@@ -12,8 +13,4 @@ const icons: Record<Category, string> = {
   Personal: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
 };
 
-export const CategoryName = ({ name }: { name: Category }) => (
-  <span className="inline-flex items-center gap-2">
-    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-[1.1em] shrink-0 text-(--icon)"><path d={icons[name]} /></svg>{name}
-  </span>
-);
+export const CategoryName = ({ name }: { name: Category }) => <span className="inline-flex items-center gap-2"><Icon path={icons[name]} className="size-[1.1em]" />{name}</span>;

@@ -17,12 +17,13 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const loggedIn = await isLoggedIn();
   const allGoals = !loggedIn ? [] : await db.select({ id: goals.id, year: goals.year, title: goals.title }).from(goals).orderBy(desc(goals.year), asc(goals.sortOrder));
-  const theme = (await cookies()).get("theme")?.value;
+  const store = await cookies();
+  const theme = store.get("theme")?.value;
   return (
     <html lang="en" data-theme={theme}>
-      <body className={loggedIn ? "lg:pl-56" : ""}>
+      <body className={loggedIn ? "transition-[padding] duration-200 motion-reduce:transition-none lg:pl-12 lg:has-[[data-open=true]]:pl-60" : ""}>
         <a href="#content" className="sr-only focus:not-sr-only focus:block focus:p-3">Skip to content</a>
-        {loggedIn && <Header goals={allGoals} now={today()} />}
+        {loggedIn && <Header goals={allGoals} now={today()} startsOpen={store.get("sidebar")?.value !== "closed"} />}
         <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-8 lg:pt-8 lg:pb-4">{children}</main>
         {loggedIn && <footer className="px-4 pb-4 sm:px-8 lg:hidden"><Link href="/settings" className="link">Settings and export</Link></footer>}
       </body>

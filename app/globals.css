@@ -69,7 +69,7 @@
   .label { @apply block text-sm text-muted; }
   .tab { @apply flex min-h-11 items-center px-2.5 text-sm desk:min-h-9; }
   .tab-current { @apply border-b-2 border-ink font-medium text-ink; }
-  .nav-item { @apply flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-muted hover:bg-hover lg:w-full desk:min-h-8; }
+  .nav-item { @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm text-ink hover:bg-hover lg:w-full desk:min-h-8; }
   .nav-current { @apply bg-hover font-medium text-ink; }
   .row { @apply border-b border-line; }
   .toggle { @apply flex min-h-11 w-fit cursor-pointer items-center rounded-md px-1 text-sm text-muted hover:bg-hover desk:min-h-8; }
