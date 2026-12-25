@@ -45,8 +45,8 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
 
       {/* the column names stay visible while scrolling, a phone has quarter labels in each goal instead */}
       {shown.length > 0 && (
-        <div aria-hidden className="year-row sticky top-0 z-1 mt-3 border-y border-line bg-paper text-sm text-muted max-lg:hidden">
-          {["Goal", "Status", "Full year", "Q1", "Q2", "Q3", "Q4"].map((name, i) => <span key={name} className={i ? "cell" : "py-1.5"}>{name}</span>)}
+        <div aria-hidden className="year-row sticky top-0 z-1 mt-3 bg-(--table-head) text-sm font-medium text-white max-lg:hidden">
+          {["Goal", "Status", "Full year", "Q1", "Q2", "Q3", "Q4"].map((name, i) => <span key={name} className={i ? "cell lg:border-white/25" : "px-2 py-1.5"}>{name}</span>)}
         </div>
       )}
 
@@ -54,7 +54,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
         const inCategory = shown.filter((g) => g.category === c);
         return (
           <section key={c} aria-label={c} className="mt-8 lg:mt-2">
-            <h2 className="row pb-1 text-xl font-bold"><CategoryName name={c} /></h2>
+            <h2 className="row pb-1 text-xl font-bold lg:pl-2"><CategoryName name={c} /></h2>
             <ul>{inCategory.map((g) => <GoalRow key={g.id} goal={g} now={now} />)}</ul>
           </section>
         );
@@ -67,7 +67,7 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
   const { cells, full, share, detail } = goal.type === "steps" ? stepsCells(goal) : repeatingCells(goal, now);
   return (
     <li className="year-row row gap-x-3 py-3 text-sm max-lg:flex max-lg:flex-wrap max-lg:items-center lg:gap-x-0 lg:py-0 lg:hover:bg-sidebar">
-      <div className="max-lg:mb-1 max-lg:basis-full lg:py-1.5 lg:pr-3"><Link href={`/goals/${goal.id}`} className="title-link leading-snug max-lg:text-base">{goal.title}</Link></div>
+      <div className="max-lg:mb-1 max-lg:basis-full lg:py-1.5 lg:pr-3 lg:pl-2"><Link href={`/goals/${goal.id}`} className="title-link leading-snug max-lg:text-base">{goal.title}</Link></div>
       <div className="cell"><StatusTag status={statusText(goal, now)} /></div>
       <div className="cell max-lg:flex-1 lg:py-1">
         <p>{full}</p>
