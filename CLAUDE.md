@@ -74,10 +74,13 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 
 ## Design
 
-Follow the "chan" design system. Its colors are in `app/globals.css`.
+The app looks like a paper year planner filled in with petrol ink. The colors are in `app/globals.css`, each with one meaning.
 
-- Grayscale only, with hairline rules between rows. No cards, shadows, gradients, animations, or middle dots.
-- Poppins for text, and IBM Plex Mono for numbers and results.
+- `mark` (petrol) is what was done. `now` (mango) is only for today and for buttons that log for today. Everything else is ink, muted, or a line.
+- The line of quarters in the header and the today line on the Year page show the same thing: how much of the year has passed.
+- `Marks.tsx` draws one block for each week, month, or quarter, and one circle for each step. Always write the result in words next to it.
+- Encode Sans is the only font. Headings use its wide form, and numbers use its narrow form with the `figures` class.
+- No cards, shadows, gradients, or middle dots. Only animate an answer to something the user did.
 - Always write the status in words. "Behind" is plain information, not a warning.
 - Buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in.
 - The theme follows the device unless one is chosen on the Settings page.

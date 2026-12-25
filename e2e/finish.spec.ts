@@ -76,15 +76,15 @@ test("the chosen theme replaces the device theme and stays after a reload", asyn
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/settings");
-  expect(await background()).toBe("rgb(241, 241, 238)");
+  expect(await background()).toBe("rgb(255, 255, 255)");
   await page.getByLabel("Theme on this device").selectOption("dark");
-  await expect.poll(background).toBe("rgb(20, 20, 20)");
+  await expect.poll(background).toBe("rgb(14, 42, 49)");
   await page.reload();
-  expect(await background()).toBe("rgb(20, 20, 20)");
+  expect(await background()).toBe("rgb(14, 42, 49)");
   await page.getByLabel("Theme on this device").selectOption("");
-  await expect.poll(background).toBe("rgb(241, 241, 238)");
+  await expect.poll(background).toBe("rgb(255, 255, 255)");
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await background()).toBe("rgb(20, 20, 20)");
+  expect(await background()).toBe("rgb(14, 42, 49)");
 });
 
 test("export all data and the logs", async ({ page }) => {

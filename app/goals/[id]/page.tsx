@@ -5,15 +5,16 @@ import { notFound } from "next/navigation";
 import { AddStep } from "@/app/components/AddStep";
 import { IdeaRow } from "@/app/components/IdeaRow";
 import { LogRow } from "@/app/components/LogRow";
-import { ProgressBar } from "@/app/components/ProgressBar";
+import { Marks } from "@/app/components/Marks";
+import { PeriodChart } from "@/app/components/PeriodChart";
 import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { StepList } from "@/app/components/StepList";
 import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
-import { amountText, formatDate, fullDate, periodName, resultText } from "@/lib/format";
+import { amountText, formatDate, formatNumber, fullDate, periodName, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { addUp, logDateRange, logQuarter, periodResults, periodStart, repeatingStatus, stepQuarter, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, behindBy, logDateRange, logQuarter, periodResults, periodStart, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -35,18 +36,18 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/goa
   const status = goal.status === "active" ? "" : `, ${goal.status}`;
 
   return (
-    <div className="max-w-3xl">
-      <div className="flex items-start justify-between gap-4"><h1>{goal.title}</h1><Link href={`/goals/${goal.id}/edit`} aria-label="Edit goal" className="text-button flex items-center">Edit</Link></div>
+    <>
+      <div className="flex items-start justify-between gap-4"><h1>{goal.title}</h1><Link href={`/goals/${goal.id}/edit`} aria-label="Edit goal" className="link">Edit</Link></div>
       <p className="mt-2 text-muted">{goal.category}, <Link href={`/${goal.year}`} className="underline">{goal.year}</Link>{status}</p>
       {goal.notes && <p className="mt-4 max-w-prose whitespace-pre-wrap">{goal.notes}</p>}
       {goal.type === "repeating" ? <Repeating goal={goal} quarter={quarter} /> : <Steps goal={goal} quarter={quarter} />}
-    </div>
+    </>
   );
 }
 
 function QuarterTabs({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   return (
-    <nav aria-label="Quarter" className="mt-8 flex border-b border-line">
+    <nav aria-label="Quarter" className="mt-6 flex border-b border-line">
       {[null, 1, 2, 3, 4].map((q) => (
         <Link key={q} href={q ? `/goals/${goal.id}?q=${q}` : `/goals/${goal.id}`} scroll={false} aria-current={q === quarter ? "page" : undefined} className={`tab ${q === quarter ? "tab-current" : "text-muted"}`}>{q ? `Q${q}` : "All year"}</Link>
       ))}
@@ -61,9 +62,12 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const results = periodResults(goal.year, period, goal.targets, goal.logs);
   const year = addUp(results);
   const finished = results.filter((r) => r.end < now);
+  const behind = behindBy(results, now);
   const current = results.find((r) => r.start === periodStart(now, period));
   const range = logDateRange(goal.year, period);
   const logs = goal.logs.filter((l) => !quarter || logQuarter(l.date, goal.year, period) === quarter);
+
+  const logRow = (log: Goal["logs"][number]) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} extra={yearOf(periodStart(log.date, period)) < goal.year ? "before the first counted week" : undefined} />;
 
   // all year shows one row per quarter, and a quarter shows one row per week, month, or quarter
   const rows = quarter ? results.filter((r) => r.quarter === quarter).map((r) => ({ name: periodName(r, period), start: r.start, end: r.end, periodsMet: r.met ? 1 : 0, periods: r.target > 0 ? 1 : 0, total: r.total, target: r.target, logCount: r.logCount }))
@@ -71,18 +75,19 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
 
   return (
     <>
-      <section aria-label="Progress" className="mt-6 flex flex-wrap items-start justify-between gap-4">
+      <section aria-label="Progress" className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex-1 basis-64">
-          {current && <p className="font-mono">{resultText(current, unit)} this {period}</p>}
-          <p className="font-mono">{resultText(year, unit)} this year</p>
-          {year.target > 0 && <ProgressBar share={year.total / year.target} />}
-          <p className="mt-2 text-sm text-muted">Target met in {year.periodsMet} of {year.periods} {period}s</p>
-          {finished.length > 0 && <p className="text-sm text-muted">{repeatingStatus(results, now) === "behind" ? "Behind" : "On track"}: the plan was {amountText(addUp(finished).target, unit)} by {formatDate(finished.at(-1)!.end)}</p>}
+          {current && <p className="figures text-lg font-semibold">{resultText(current, unit)} this {period}</p>}
+          <p className="figures">{resultText(year, unit)} this year</p>
+          <p className="mt-1 text-sm text-muted">Target met in {year.periodsMet} of {year.periods} {period}s</p>
+          {finished.length > 0 && <p className="text-sm text-muted">{behind ? `Behind by ${formatNumber(behind)}` : "On track"}: the plan was {amountText(addUp(finished).target, unit)} by {formatDate(finished.at(-1)!.end)}</p>}
         </div>
-        {now >= range.from ? <QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /> : <p className="text-muted">You can add logs from {fullDate(range.from)}.</p>}
+        {now >= range.from ? <QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} met={current?.met} /> : <p className="text-muted">You can add logs from {fullDate(range.from)}.</p>}
       </section>
 
+      <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]"><div>
       <QuarterTabs goal={goal} quarter={quarter} />
+      <PeriodChart results={results.filter((r) => !quarter || r.quarter === quarter)} period={period} now={now} />
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Results for {quarter ? `Q${quarter}` : "the year"}</caption>
         <thead className="text-muted"><tr><th className="py-2 pr-3 font-normal">{quarter ? "Period" : "Quarter"}</th><th className="pr-3 font-normal">Result</th><th className="font-normal">Target met</th></tr></thead>
@@ -90,7 +95,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           {rows.map((r) => (
             <tr key={r.start} className="border-t border-line">
               <th className="py-2 pr-3 font-normal">{r.name}</th>
-              <td className="pr-3 font-mono">{r.logCount ? resultText(r, unit) : r.start > now ? `Target ${amountText(r.target, unit)}` : "No entries"}</td>
+              <td className="pr-3 figures">{r.logCount ? resultText(r, unit) : r.start > now ? `Target ${amountText(r.target, unit)}` : "No entries"}</td>
               <td>{r.start > now ? "Not started" : !r.periods ? "No target" : !quarter ? `${r.periodsMet} of ${r.periods} ${period}${r.periods === 1 ? "" : "s"}` : r.periodsMet ? "Met" : r.end < now ? "Not met" : "In progress"}</td>
             </tr>
           ))}
@@ -100,8 +105,10 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
       <section aria-label="Logs" className="mt-10">
         <h2 className="mb-2">{quarter ? `Logs in Q${quarter}` : "All logs"}</h2>
         {!logs.length && <p className="text-muted">No entries yet.</p>}
-        <ul>{logs.map((log) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} extra={yearOf(periodStart(log.date, period)) < goal.year ? "before the first counted week" : undefined} />)}</ul>
+        <ul className="divide-y divide-line">{logs.slice(0, 10).map(logRow)}</ul>
+        {logs.length > 10 && <details><summary className="min-h-11 cursor-pointer border-t border-line py-3 text-sm text-muted">Show {logs.length - 10} older {logs.length === 11 ? "log" : "logs"}</summary><ul className="divide-y divide-line">{logs.slice(10).map(logRow)}</ul></details>}
       </section>
+      </div><div>
 
       <section aria-label="Target" className="mt-10">
         <h2 className="mb-2">Target</h2>
@@ -121,6 +128,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         <AddStep goalId={goal.id} noun="idea" />
         <DroppedSteps steps={goal.steps} noun="ideas" />
       </section>
+      </div></div>
     </>
   );
 }
@@ -132,10 +140,10 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const shown = topSteps(goal.steps).filter((s) => !quarter || stepQuarter(s, goal.steps, goal.year) === quarter);
 
   return (
-    <>
-      <section aria-label="Progress" className="mt-6">
-        <p className="font-mono">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall</p>
-        <ProgressBar share={progress.share} />
+    <div className="max-w-3xl">
+      <section aria-label="Progress" className="mt-5">
+        <p className="figures text-lg font-semibold">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall</p>
+        <div className="mt-1.5"><Marks marks={topSteps(goal.steps).map((s) => ({ share: stepShare(s, goal.steps), started: true }))} round /></div>
         <p className="mt-2 text-sm text-muted">{statusText(goal, now)}{unplanned > 0 && `, ${unplanned} not planned yet`}</p>
       </section>
 
@@ -148,7 +156,7 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
       </section>
 
       <DroppedSteps steps={goal.steps} noun="steps" />
-    </>
+    </div>
   );
 }
 

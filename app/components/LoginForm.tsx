@@ -10,7 +10,7 @@ export function LoginForm() {
     <form action={action} className="mt-6">
       <label className="label">Password<input name="password" type="password" required autoComplete="current-password" className="field text-ink" /></label>
       <ErrorText>{error}</ErrorText>
-      <button disabled={pending} className="button button-primary mt-4">Log in</button>
+      <button disabled={pending} className="button button-primary mt-4 w-full">Log in</button>
     </form>
   );
 }

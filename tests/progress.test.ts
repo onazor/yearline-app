@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, isDate, isStepToReview, isStepUpcoming, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, behindBy, isDate, isStepToReview, isStepUpcoming, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, quarterShare, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -51,6 +51,11 @@ describe("dates", () => {
     expect(nextPeriodStart("2027-10-01", "quarter")).toBe("2028-01-01");
     expect(quarterEnd(2027, 1)).toBe("2027-03-31");
     expect(quarterEnd(2027, 4)).toBe("2027-12-31");
+    // Q1 has 90 days, and today counts as half a day
+    expect(quarterShare(2027, 1, "2027-01-01")).toBeCloseTo(0.5 / 90);
+    expect(quarterShare(2027, 1, "2027-03-31")).toBeCloseTo(89.5 / 90);
+    expect(quarterShare(2027, 1, "2027-04-01")).toBe(1);
+    expect(quarterShare(2027, 4, "2027-09-30")).toBe(0);
   });
 
   test("every year has 12 months and 4 quarters, and its weeks start on Mondays of that year", () => {
@@ -159,6 +164,8 @@ describe("repeating goals", () => {
     const results = periodResults(2027, "month", [from(12)], []);
     expect(repeatingStatus(results, "2027-01-31")).toBe("on track");
     expect(repeatingStatus(results, "2027-02-01")).toBe("behind");
+    expect(behindBy(results, "2027-01-31")).toBe(0);
+    expect(behindBy(results, "2027-02-01")).toBe(addUp(results.slice(0, 1)).target - results[0].total);
   });
 
   test("runs this month can make up for last month", () => {

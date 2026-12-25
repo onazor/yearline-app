@@ -52,7 +52,7 @@ export function Search({ goals, year }: { goals: GoalLink[]; year: number }) {
           <ul id="search-results" role="listbox" aria-label="Results" className="mt-2">
             {results.map((r, i) => (
               <li key={r.href} id={`search-${i}`} role="option" aria-selected={i === selected} onClick={() => open(r.href)} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-line px-3 hover:bg-panel ${i === selected ? "bg-panel font-semibold underline" : ""}`}>
-                {r.title}{r.year && <span className="font-mono text-sm text-muted">{r.year}</span>}
+                {r.title}{r.year && <span className="figures text-sm text-muted">{r.year}</span>}
               </li>
             ))}
           </ul>

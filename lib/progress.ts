@@ -32,6 +32,13 @@ export function quarterEnd(year: number, quarter: number) {
   return addDays(quarter === 4 ? firstOfMonth(year + 1, 1) : firstOfMonth(year, quarter * 3 + 1), -1);
 }
 
+// how much of a quarter has passed, from 0 to 1, counted to the middle of today
+export function quarterShare(year: number, quarter: number, today: string) {
+  const first = Date.parse(firstOfMonth(year, quarter * 3 - 2));
+  const length = Date.parse(addDays(quarterEnd(year, quarter), 1)) - first;
+  return Math.min(1, Math.max(0, (Date.parse(today) + 43_200_000 - first) / length));
+}
+
 export function periodStart(date: string, period: Period) {
   if (period === "month") return firstOfMonth(yearOf(date), monthOf(date));
   if (period === "quarter") return firstOfMonth(yearOf(date), quarterOf(date) * 3 - 2);
@@ -129,13 +136,16 @@ export function monthSummary(results: PeriodResult[], logs: Log[], period: Perio
   return { total: sum(monthLogs.map((l) => l.amount)), target: 0, periodsMet: 0, periods: 0, logCount: monthLogs.length };
 }
 
-export function repeatingStatus(results: PeriodResult[], today: string): Status {
+// how much is missing from the target of all finished periods, 0 means on track
+export function behindBy(results: PeriodResult[], today: string) {
   const finished = addUp(results.filter((r) => r.end < today));
-  if (finished.target === 0) return "on track";
+  if (finished.target === 0) return 0;
   // the current period can help, but spending savings now does not count as behind until the period ends
   const current = Math.max(0, addUp(results.filter((r) => r.end >= today)).total);
-  return finished.total + current >= finished.target ? "on track" : "behind";
+  return Math.max(0, sum([finished.target, -finished.total, -current]));
 }
+
+export const repeatingStatus = (results: PeriodResult[], today: string): Status => (behindBy(results, today) ? "behind" : "on track");
 
 // steps goals
 

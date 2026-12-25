@@ -1,18 +1,23 @@
 @import "tailwindcss";
 
-/* colors and type follow the "chan" design system, each color has its light and dark value */
+/* a planner filled in with petrol ink: "mark" is what was done, "now" is today and the buttons that log for today */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f1f1ee, #141414);
-  --surface: light-dark(#ffffff, #1d1d1d);
-  --panel: light-dark(#f7f7f5, #222222);
-  --ink: light-dark(#1d1d1d, #f1f1ee);
-  --muted: light-dark(#666666, #a3a3a3);
-  --line: light-dark(#ddddda, #343434);
-  --control-border: light-dark(#8a8a8a, #707070);
-  --inverse: light-dark(#1d1d1d, #f1f1ee);
-  --on-inverse: light-dark(#ffffff, #1d1d1d);
-  --signal-error: light-dark(#a1281f, #ff8a7a);
+  --paper: light-dark(#ffffff, #0e2a31);
+  --surface: light-dark(#ffffff, #143740);
+  --panel: light-dark(#f1f5f5, #143740);
+  --ink: light-dark(#12292f, #e6f0f1);
+  --muted: light-dark(#4d666c, #a5bfc4);
+  --line: light-dark(#d9e3e4, #28505a);
+  --control-border: light-dark(#768e94, #73959c);
+  --inverse: light-dark(#12292f, #e6f0f1);
+  --on-inverse: light-dark(#ffffff, #0e2a31);
+  --mark: light-dark(#0f6674, #74c8d4);
+  --on-mark: light-dark(#ffffff, #0e2a31);
+  --soft: light-dark(#cfdfe1, #2c5863);
+  --now: #ffc53d;
+  --on-now: #12292f;
+  --signal-error: light-dark(#a1281f, #ffa594);
 }
 
 /* without a choice on the Settings page, the theme follows the device */
@@ -29,18 +34,22 @@
   --color-control-border: var(--control-border);
   --color-inverse: var(--inverse);
   --color-on-inverse: var(--on-inverse);
+  --color-mark: var(--mark);
+  --color-on-mark: var(--on-mark);
+  --color-soft: var(--soft);
+  --color-now: var(--now);
+  --color-on-now: var(--on-now);
   --color-signal-error: var(--signal-error);
-  --font-sans: var(--font-poppins), Arial, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
-  --radius-sm: 0.5rem;
+  --font-sans: var(--font-encode-sans), Arial, sans-serif;
+  --radius-sm: 0.375rem;
 }
 
 @layer base {
   /* keeps the sticky header from covering what has the focus */
-  html { @apply scroll-pt-28 scroll-pb-4 sm:scroll-pt-20; }
+  html { @apply scroll-pt-28 scroll-pb-4 lg:scroll-pt-24; }
   body { @apply bg-paper text-ink; }
-  h1 { @apply text-2xl font-bold leading-tight sm:text-3xl; }
-  h2 { @apply text-lg font-semibold; }
+  h1 { @apply text-2xl leading-tight font-bold text-balance sm:text-3xl; font-stretch: 115%; }
+  h2 { @apply text-lg leading-snug font-bold; }
   a:hover { @apply underline; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 }
@@ -48,12 +57,15 @@
 @layer components {
   .button { @apply min-h-11 cursor-pointer rounded-sm border border-control-border px-4 text-sm font-semibold transition-colors duration-[120ms] hover:bg-panel disabled:cursor-default disabled:text-muted; }
   .button-primary { @apply border-inverse bg-inverse text-on-inverse hover:border-muted hover:bg-muted disabled:border-line disabled:bg-line; }
-  .text-button { @apply min-h-11 cursor-pointer px-2 text-sm text-muted underline hover:text-ink disabled:cursor-default; }
+  .button-now { @apply border-now bg-now text-on-now hover:border-ink hover:bg-now disabled:border-line disabled:bg-line disabled:text-muted; }
+  .text-button { @apply min-h-11 cursor-pointer px-2 text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-current disabled:cursor-default; }
+  .link { @apply inline-flex min-h-11 items-center text-muted underline decoration-control-border underline-offset-4 hover:text-ink; }
   /* text under 16 px makes an iPhone zoom in on the field */
-  .field { @apply min-h-11 w-full text-base rounded-sm border border-control-border bg-surface px-3; }
+  .field { @apply min-h-11 w-full rounded-sm border border-control-border bg-surface px-3 text-base; }
   .tab { @apply flex min-h-11 items-center px-3; }
-  .tab-current { @apply border-b-2 border-ink font-semibold; }
-  /* one goal on the Year page: a line on a laptop, stacked on a phone */
-  .year-row { @apply grid grid-cols-4 gap-y-1 lg:grid-cols-[minmax(0,1fr)_14rem_repeat(4,7.5rem)]; }
+  .tab-current { @apply border-b-3 border-ink font-bold; }
   .label { @apply block text-sm text-muted; }
+  .figures { font-stretch: 87.5%; font-variant-numeric: tabular-nums; }
+  /* one goal on the Year page: a line on a laptop, stacked on a phone */
+  .year-row { @apply lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem_33rem]; }
 }

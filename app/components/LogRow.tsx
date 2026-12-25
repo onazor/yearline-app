@@ -16,10 +16,10 @@ export function LogRow({ log, goal, showTitle, extra }: { log: Log; goal: LogGoa
   const close = () => { setEditing(false); toggle.current?.focus(); };
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 border-t border-line py-1">
+    <li className="flex flex-wrap items-center justify-between gap-x-3 py-1">
       <div className="min-w-0 flex-1 text-sm wrap-anywhere">
-        {showTitle && <p>{goal.title}</p>}
-        <p><span className="font-mono">{formatDate(log.date)}, {amountText(log.amount, goal.unit)}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
+        {showTitle && <p className="font-semibold">{goal.title}</p>}
+        <p><span className="figures">{formatDate(log.date)}, {amountText(log.amount, goal.unit)}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
         {log.note && <p className="text-muted">{log.note}</p>}
         {log.link && <a href={log.link} target="_blank" rel="noreferrer" className="text-muted underline">{log.link} (external)</a>}
         <ErrorText>{error}</ErrorText>
