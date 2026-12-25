@@ -24,11 +24,11 @@ export function LogForm({ goal, log, idea, amountOnly, onSaved, onCancel }: { go
     });
   }
 
-  const amount = <input name="amount" type="number" step="any" required defaultValue={log?.amount ?? (isMoney ? "" : 1)} aria-label={`Amount in ${goal.unit}, ${goal.title}`} placeholder={isMoney ? "Amount" : undefined} className="field figures" />;
+  const amount = <input name="amount" type="number" step="any" required defaultValue={log?.amount ?? (isMoney ? "" : 1)} aria-label={`Amount in ${goal.unit}, ${goal.title}`} placeholder={isMoney ? "Amount" : undefined} className="field " />;
 
   if (amountOnly) return (
     <form onSubmit={submit}>
-      <div className="flex gap-2"><div className="w-32">{amount}</div><button disabled={pending} className="button button-now">Log</button></div>
+      <div className="flex gap-2"><div className="w-28">{amount}</div><button disabled={pending} className="button">Log</button></div>
       <ErrorText>{error}</ErrorText>
     </form>
   );

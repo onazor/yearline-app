@@ -28,19 +28,19 @@ export function StepRow({ step, subCount, info, canReorder }: { step: Step; subC
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <div className="group flex flex-wrap items-center justify-between gap-x-3">
         <div className="min-w-0 flex-1 basis-32">
-          {subCount ? <p className="flex min-h-11 items-center py-1.5 leading-snug font-semibold wrap-anywhere">{step.title}</p> : <StepCheckbox id={step.id} title={step.title} done={!!step.doneDate} />}
-          {info && <p className={`-mt-1.5 mb-1.5 text-sm text-muted ${subCount ? "" : "pl-8"}`}>{info}</p>}
+          {subCount ? <p className="flex min-h-11 items-center py-1 leading-snug font-medium desk:min-h-8 wrap-anywhere">{step.title}</p> : <StepCheckbox id={step.id} title={step.title} done={!!step.doneDate} />}
+          {info && <p className={`-mt-1 mb-1 text-sm text-muted ${subCount ? "" : "pl-7"}`}>{info}</p>}
         </div>
         <div className="ml-auto flex items-center">
           {isTop && (
-            <select value={step.plannedQuarter ?? ""} onChange={(e) => { const quarter = Number(e.target.value) || null; save(() => setStepQuarter(step.id, quarter)); }} disabled={pending} aria-label={`Planned quarter, ${step.title}`} className="field-sizing-content min-h-11 rounded-sm bg-transparent px-1 text-muted hover:text-ink">
+            <select value={step.plannedQuarter ?? ""} onChange={(e) => { const quarter = Number(e.target.value) || null; save(() => setStepQuarter(step.id, quarter)); }} disabled={pending} aria-label={`Planned quarter, ${step.title}`} className="field-sizing-content min-h-11 rounded-md bg-transparent px-1 text-muted hover:bg-hover hover:text-ink desk:min-h-8 desk:text-sm">
               <option value="">Not planned</option>
               {[1, 2, 3, 4].map((q) => <option key={q} value={q}>Q{q}</option>)}
             </select>
           )}
-          <button ref={toggle} onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`${editing ? "Close" : "Edit"} step, ${step.title}`} className="text-button">{editing ? "Close" : "Edit"}</button>
+          <button ref={toggle} onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`${editing ? "Close" : "Edit"} step, ${step.title}`} className="text-button row-actions">{editing ? "Close" : "Edit"}</button>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>

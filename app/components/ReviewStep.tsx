@@ -10,10 +10,10 @@ import { useSave } from "./useSave";
 export function ReviewStep({ step, quarter, goalTitle, info }: { step: Step; quarter: number; goalTitle: string; info: string }) {
   const { error, pending, save } = useSave();
   return (
-    <li className="border-t border-line py-3">
+    <li className="row py-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-56">
-          <p className="font-semibold wrap-anywhere">{step.title}</p>
+          <p className="font-medium wrap-anywhere">{step.title}</p>
           <p className="text-sm text-muted">{info}, <Link href={`/goals/${step.goalId}`} className="underline">{goalTitle}</Link></p>
         </div>
         <div className="flex gap-2">

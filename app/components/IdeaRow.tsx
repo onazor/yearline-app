@@ -21,10 +21,10 @@ export function IdeaRow({ idea, goal, canLog }: { idea: Step; goal: LogGoal; can
   }
 
   return (
-    <li className="border-t border-line py-1">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+    <li className="group row py-0.5">
+      <div className="flex min-h-11 items-center justify-between gap-3 desk:min-h-9">
         <p className="min-w-0 wrap-anywhere">{idea.title}{idea.doneDate && <span className="text-sm text-muted">, done {fullDate(idea.doneDate)}</span>}</p>
-        <div className="flex shrink-0">
+        <div className="row-actions flex shrink-0">
           {!open && canLog && !idea.doneDate && <button onClick={() => setOpen("log")} aria-label={`Log this, ${idea.title}`} className="text-button">Log this</button>}
           <button ref={toggle} onClick={() => (open ? close() : setOpen("edit"))} aria-expanded={!!open} aria-label={`${open ? "Close" : "Edit"} idea, ${idea.title}`} className="text-button">{open ? "Close" : "Edit"}</button>
         </div>

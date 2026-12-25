@@ -21,9 +21,9 @@ export function BringForwardForm({ year, goals }: { year: number; goals: OldGoal
     <form onSubmit={submit} className="mt-6">
       <ul>
         {goals.map((g) => (
-          <li key={g.id} className="border-t border-line">
+          <li key={g.id} className="row">
             <label className="flex min-h-11 items-center gap-3 py-2">
-              <input type="checkbox" name="goal" value={g.id} defaultChecked={g.checked} disabled={g.alreadyThere} className="size-5 shrink-0 accent-mark" />
+              <input type="checkbox" name="goal" value={g.id} defaultChecked={g.checked} disabled={g.alreadyThere} className="size-5 shrink-0 accent-action" />
               <span><span className="font-semibold">{g.title}</span><span className="block text-sm text-muted">{g.alreadyThere ? `Already in ${year}` : g.info}</span></span>
             </label>
           </li>

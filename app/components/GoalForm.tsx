@@ -39,22 +39,22 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
       <div className="grid grid-cols-2 gap-3">
         <label className="label">Category<select name="category" defaultValue={goal?.category} className="field text-ink">{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
         {goal ? <label className="label">Status<select name="status" defaultValue={goal.status} className="field text-ink"><option value="active">Active</option><option value="done">Done</option><option value="paused">Paused</option><option value="dropped">Dropped</option></select></label>
-          : <label className="label">Year<input name="year" type="number" min="2000" max="2099" required value={year || ""} onChange={(e) => setYear(Number(e.target.value))} className="field figures text-ink" /></label>}
+          : <label className="label">Year<input name="year" type="number" min="2000" max="2099" required value={year || ""} onChange={(e) => setYear(Number(e.target.value))} className="field text-ink" /></label>}
       </div>
       {goal?.period && <p className="text-sm text-muted">Pausing removes the target from the next {goal.period} on, including target changes you planned for later. Setting the goal back to Active restores the old target.</p>}
 
       {!goal && (
         <fieldset>
           <legend className="label">Type</legend>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="type" value="repeating" checked={type === "repeating"} onChange={() => setType("repeating")} className="size-5 accent-mark" />Repeating, such as 12 runs a month</label>
-          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="type" value="steps" checked={type === "steps"} onChange={() => setType("steps")} className="size-5 accent-mark" />Steps, such as getting a certification</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="type" value="repeating" checked={type === "repeating"} onChange={() => setType("repeating")} className="size-5 accent-action" />Repeating, such as 12 runs a month</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="type" value="steps" checked={type === "steps"} onChange={() => setType("steps")} className="size-5 accent-action" />Steps, such as getting a certification</label>
         </fieldset>
       )}
 
       {type === "repeating" && <label className="label">Unit, such as runs, books, or PHP<input name="unit" required defaultValue={goal?.unit ?? ""} className="field text-ink" /></label>}
       {type === "repeating" && !goal && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="label">Target<input name="amount" type="number" step="any" min="0" required className="field figures text-ink" /></label>
+          <label className="label">Target<input name="amount" type="number" step="any" min="0" required className="field text-ink" /></label>
           <label className="label">For each<select name="period" value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="field text-ink"><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label>
           <label className="label">Starting from<select key={`${year} ${period}`} name="startDate" defaultValue={currentStart} className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{periodName(o, period)}</option>)}</select></label>
         </div>

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
-import { quarterShare, yearOf } from "@/lib/progress";
+import { yearOf } from "@/lib/progress";
 import { Search } from "./Search";
 
 export type GoalLink = { id: number; year: number; title: string };
 
+// a sidebar on a laptop, and a bar at the top on a phone
 export function Header({ goals, now }: { goals: GoalLink[]; now: string }) {
   const pathname = usePathname();
   const [, first, second] = pathname.split("/");
@@ -24,49 +25,34 @@ export function Header({ goals, now }: { goals: GoalLink[]; now: string }) {
   const lastYear = Math.max(...goalYears, thisYear, year) + 3;
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
   const close = () => picker.current?.hidePopover();
-  const pageLink = (href: string, text: string) => <Link href={href} aria-current={pathname === href ? "page" : undefined} className={`tab px-2 sm:px-3 ${pathname === href ? "tab-current" : ""}`}>{text}</Link>;
+
+  function item(href: string, text: string, label?: string) {
+    const current = pathname.toLowerCase() === href;
+    return <Link key={href} href={href} aria-label={label} aria-current={current ? "page" : undefined} className={`nav-item ${current ? "nav-current" : ""}`}>{text}</Link>;
+  }
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-paper">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center px-2 sm:px-3 lg:flex-nowrap">
-        {pageLink("/", "Today")}
-        {pageLink(`/${year}`, String(year))}
-        <YearLine year={year} now={now} currentQuarter={first === String(year) ? second?.toLowerCase() : ""} />
-        <button popoverTarget="year-picker" className="text-button ml-auto lg:ml-0">Years<span className="sr-only">, change year or quarter</span></button>
-        <Search goals={goals} year={year} />
+    <header className="sticky top-0 z-10 border-b border-line bg-sidebar lg:fixed lg:inset-y-0 lg:left-0 lg:w-56 lg:overflow-y-auto lg:border-r lg:border-b-0">
+      <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2">
+        <p className="hidden px-2 py-2 text-sm font-semibold lg:block">Yearline</p>
+        <div className="order-last lg:order-none"><Search goals={goals} year={year} /></div>
+        {item("/", "Today")}
+        <div className="lg:mt-4">{item(`/${year}`, String(year))}</div>
+        <nav aria-label="Quarters" className="order-last flex basis-full lg:order-none lg:basis-auto lg:flex-col lg:gap-0.5 lg:pl-4">{[1, 2, 3, 4].map((q) => <div key={q} className="flex-1 max-lg:text-center max-lg:*:justify-center">{item(`/${year}/q${q}`, `Q${q}`, `Q${q} ${year}`)}</div>)}</nav>
+        <button popoverTarget="year-picker" className="nav-item max-lg:ml-auto">Other years<span className="sr-only">, change year or quarter</span></button>
+        <div className="hidden lg:mt-auto lg:block">{item("/settings", "Settings and export")}</div>
       </div>
 
-      <div ref={picker} id="year-picker" popover="auto" className="fixed top-28 mx-auto max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-sm border border-control-border bg-surface p-3 text-ink lg:top-16">
+      <div ref={picker} id="year-picker" popover="auto" className="fixed top-26 mx-auto max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-line bg-paper p-1.5 text-ink shadow-lg lg:top-20 lg:left-58 lg:mx-0">
         <ul>
           {years.map((y) => (
-            <li key={y} className="flex items-center justify-between border-t border-line first:border-t-0">
-              <Link href={`/${y}`} onClick={close} className={`tab ${y === year ? "font-bold underline" : ""}`}>{y}</Link>
-              {[1, 2, 3, 4].map((q) => <Link key={q} href={`/${y}/q${q}`} onClick={close} aria-label={`Go to Q${q} ${y}`} className="tab">Q{q}</Link>)}
+            <li key={y} className="flex items-center text-center">
+              <Link href={`/${y}`} onClick={close} className={`nav-item ${y === year ? "font-semibold text-ink" : ""}`}>{y}</Link>
+              {[1, 2, 3, 4].map((q) => <Link key={q} href={`/${y}/q${q}`} onClick={close} aria-label={`Go to Q${q} ${y}`} className="nav-item flex-1 justify-center">Q{q}</Link>)}
             </li>
           ))}
         </ul>
       </div>
     </header>
-  );
-}
-
-// the quarter links form one line for the year, filled up to today
-function YearLine({ year, now, currentQuarter }: { year: number; now: string; currentQuarter?: string }) {
-  return (
-    <nav aria-label="Quarters" className="order-last flex basis-full gap-0.5 px-2 pb-2 lg:order-none lg:mx-6 lg:flex-1 lg:basis-auto lg:px-0 lg:py-1.5">
-      {[1, 2, 3, 4].map((q) => {
-        const share = quarterShare(year, q, now);
-        const current = currentQuarter === `q${q}`;
-        return (
-          <Link key={q} href={`/${year}/q${q}`} aria-label={`Q${q} ${year}`} aria-current={current ? "page" : undefined} className={`flex min-h-11 flex-1 flex-col justify-end gap-1 hover:no-underline ${current ? "font-bold" : "text-muted hover:text-ink"}`}>
-            <span className={`w-fit rounded-[3px] text-sm leading-none ${current ? "-my-0.5 bg-inverse px-1.5 py-0.5 text-on-inverse" : ""}`}>Q{q}</span>
-            <span className="relative mb-1 h-2 bg-soft">
-              <span className="absolute inset-y-0 left-0 bg-muted" style={{ width: `${share * 100}%` }} />
-              {share > 0 && share < 1 && <span className="absolute -inset-y-1 w-2 -translate-x-1/2 rounded-[2px] border border-on-now bg-now" style={{ left: `${share * 100}%` }} />}
-            </span>
-          </Link>
-        );
-      })}
-    </nav>
   );
 }

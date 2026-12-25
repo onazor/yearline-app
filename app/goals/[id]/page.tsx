@@ -5,16 +5,16 @@ import { notFound } from "next/navigation";
 import { AddStep } from "@/app/components/AddStep";
 import { IdeaRow } from "@/app/components/IdeaRow";
 import { LogRow } from "@/app/components/LogRow";
-import { Marks } from "@/app/components/Marks";
-import { PeriodChart } from "@/app/components/PeriodChart";
+import { ProgressBar } from "@/app/components/ProgressBar";
 import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { StepList } from "@/app/components/StepList";
+import { CategoryTag, StatusTag } from "@/app/components/Tag";
 import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { addUp, behindBy, logDateRange, logQuarter, periodResults, periodStart, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, behindBy, logDateRange, logQuarter, periodResults, periodStart, stepQuarter, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -33,16 +33,19 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/goa
   const goal = await getGoal(params);
   const q = Number((await searchParams).q);
   const quarter = [1, 2, 3, 4].includes(q) ? q : null;
-  const status = goal.status === "active" ? "" : `, ${goal.status}`;
 
   return (
-    <>
+    <div className="page">
+      <p className="text-sm text-muted"><Link href={`/${goal.year}`} className="link">{goal.year}</Link></p>
       <div className="flex items-start justify-between gap-4"><h1>{goal.title}</h1><Link href={`/goals/${goal.id}/edit`} aria-label="Edit goal" className="link">Edit</Link></div>
-      <p className="mt-2 text-muted">{goal.category}, <Link href={`/${goal.year}`} className="underline">{goal.year}</Link>{status}</p>
-      {goal.notes && <p className="mt-4 max-w-prose whitespace-pre-wrap">{goal.notes}</p>}
       {goal.type === "repeating" ? <Repeating goal={goal} quarter={quarter} /> : <Steps goal={goal} quarter={quarter} />}
-    </>
+    </div>
   );
+}
+
+// a line with a name on the left and its value on the right
+function Property({ name, children }: { name: string; children: React.ReactNode }) {
+  return <div className="flex gap-3 py-1.5 text-sm"><dt className="w-24 shrink-0 text-muted sm:w-36">{name}</dt><dd className="min-w-0 flex-1">{children}</dd></div>;
 }
 
 function QuarterTabs({ goal, quarter }: { goal: Goal; quarter: number | null }) {
@@ -75,27 +78,27 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
 
   return (
     <>
-      <section aria-label="Progress" className="mt-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex-1 basis-64">
-          {current && <p className="figures text-lg font-semibold">{resultText(current, unit)} this {period}</p>}
-          <p className="figures">{resultText(year, unit)} this year</p>
-          <p className="mt-1 text-sm text-muted">Target met in {year.periodsMet} of {year.periods} {period}s</p>
-          {finished.length > 0 && <p className="text-sm text-muted">{behind ? `Behind by ${formatNumber(behind)}` : "On track"}: the plan was {amountText(addUp(finished).target, unit)} by {formatDate(finished.at(-1)!.end)}</p>}
-        </div>
-        {now >= range.from ? <QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} met={current?.met} /> : <p className="text-muted">You can add logs from {fullDate(range.from)}.</p>}
+      <section aria-label="Progress" className="mt-4">
+        <dl>
+          <Property name="Category"><CategoryTag name={goal.category} /></Property>
+          <Property name="Status"><StatusTag status={statusText(goal, now)} />{finished.length > 0 && <span className="ml-2 text-muted">{behind ? `${formatNumber(behind)} short of` : "The plan was"} {amountText(addUp(finished).target, unit)} by {formatDate(finished.at(-1)!.end)}</span>}</Property>
+          {current && <Property name={`This ${period}`}>{resultText(current, unit)} this {period}{current.target > 0 && <ProgressBar share={current.total / current.target} className="mt-1.5 max-w-60" />}</Property>}
+          <Property name="Full year">{resultText(year, unit)} this year{year.target > 0 && <ProgressBar share={year.total / year.target} className="mt-1.5 max-w-60" />}</Property>
+          <Property name="Target met">{year.periodsMet} of {year.periods} {period}s</Property>
+          {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}
+          <Property name="Log">{now >= range.from ? <div className="-my-1.5 flex *:ml-0 *:min-w-0"><QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /></div> : <span className="text-muted">You can add logs from {fullDate(range.from)}.</span>}</Property>
+        </dl>
       </section>
 
-      <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]"><div>
       <QuarterTabs goal={goal} quarter={quarter} />
-      <PeriodChart results={results.filter((r) => !quarter || r.quarter === quarter)} period={period} now={now} />
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Results for {quarter ? `Q${quarter}` : "the year"}</caption>
         <thead className="text-muted"><tr><th className="py-2 pr-3 font-normal">{quarter ? "Period" : "Quarter"}</th><th className="pr-3 font-normal">Result</th><th className="font-normal">Target met</th></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.start} className="border-t border-line">
+            <tr key={r.start} className="border-t border-line hover:bg-sidebar">
               <th className="py-2 pr-3 font-normal">{r.name}</th>
-              <td className="pr-3 figures">{r.logCount ? resultText(r, unit) : r.start > now ? `Target ${amountText(r.target, unit)}` : "No entries"}</td>
+              <td className="pr-3 ">{r.logCount ? resultText(r, unit) : r.start > now ? `Target ${amountText(r.target, unit)}` : "No entries"}</td>
               <td>{r.start > now ? "Not started" : !r.periods ? "No target" : !quarter ? `${r.periodsMet} of ${r.periods} ${period}${r.periods === 1 ? "" : "s"}` : r.periodsMet ? "Met" : r.end < now ? "Not met" : "In progress"}</td>
             </tr>
           ))}
@@ -105,20 +108,18 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
       <section aria-label="Logs" className="mt-10">
         <h2 className="mb-2">{quarter ? `Logs in Q${quarter}` : "All logs"}</h2>
         {!logs.length && <p className="text-muted">No entries yet.</p>}
-        <ul className="divide-y divide-line">{logs.slice(0, 10).map(logRow)}</ul>
-        {logs.length > 10 && <details><summary className="min-h-11 cursor-pointer border-t border-line py-3 text-sm text-muted">Show {logs.length - 10} older {logs.length === 11 ? "log" : "logs"}</summary><ul className="divide-y divide-line">{logs.slice(10).map(logRow)}</ul></details>}
+        <ul>{logs.slice(0, 10).map(logRow)}</ul>
+        {logs.length > 10 && <details><summary className="toggle list-item content-center">Show {logs.length - 10} older {logs.length === 11 ? "log" : "logs"}</summary><ul>{logs.slice(10).map(logRow)}</ul></details>}
       </section>
-      </div><div>
-
       <section aria-label="Target" className="mt-10">
         <h2 className="mb-2">Target</h2>
         <ul>
           {goal.targets.map((t) => {
             const label = `${t.amount ? `${amountText(t.amount, unit)} per ${period}` : "No target, paused"}, from ${fullDate(t.startDate)}`;
-            return <li key={t.id} className="flex min-h-11 items-center justify-between border-t border-line text-sm">{label}{goal.targets.length > 1 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
+            return <li key={t.id} className="row flex min-h-11 items-center justify-between text-sm desk:min-h-9">{label}{goal.targets.length > 1 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
           })}
         </ul>
-        {goal.status === "paused" ? <p className="border-t border-line pt-3 text-sm text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
+        {goal.status === "paused" ? <p className="pt-3 text-sm text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
           : <TargetForm goalId={goal.id} unit={unit} period={period} options={results.map((r) => ({ start: r.start, name: periodName(r, period) }))} defaultStart={(results.find((r) => r.start > now) ?? results.at(-1)!).start} />}
       </section>
 
@@ -128,7 +129,6 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         <AddStep goalId={goal.id} noun="idea" />
         <DroppedSteps steps={goal.steps} noun="ideas" />
       </section>
-      </div></div>
     </>
   );
 }
@@ -140,11 +140,15 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const shown = topSteps(goal.steps).filter((s) => !quarter || stepQuarter(s, goal.steps, goal.year) === quarter);
 
   return (
-    <div className="max-w-3xl">
-      <section aria-label="Progress" className="mt-5">
-        <p className="figures text-lg font-semibold">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall</p>
-        <div className="mt-1.5"><Marks marks={topSteps(goal.steps).map((s) => ({ share: stepShare(s, goal.steps), started: true }))} round /></div>
-        <p className="mt-2 text-sm text-muted">{statusText(goal, now)}{unplanned > 0 && `, ${unplanned} not planned yet`}</p>
+    <>
+      <section aria-label="Progress" className="mt-4">
+        <dl>
+          <Property name="Category"><CategoryTag name={goal.category} /></Property>
+          <Property name="Status"><StatusTag status={statusText(goal, now)} /></Property>
+          <Property name="Progress">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall<ProgressBar share={progress.share} className="mt-1.5 max-w-60" /></Property>
+          {unplanned > 0 && <Property name="Planning">{unplanned} not planned yet</Property>}
+          {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}
+        </dl>
       </section>
 
       <QuarterTabs goal={goal} quarter={quarter} />
@@ -156,7 +160,7 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
       </section>
 
       <DroppedSteps steps={goal.steps} noun="steps" />
-    </div>
+    </>
   );
 }
 
@@ -166,7 +170,7 @@ function DroppedSteps({ steps, noun }: { steps: Goal["steps"]; noun: string }) {
   return (
     <section aria-label={`Dropped ${noun}`} className="mt-10">
       <h2 className="mb-2">Dropped {noun}</h2>
-      <ul>{dropped.map((s) => <li key={s.id} className="flex items-center justify-between border-t border-line text-muted"><span>{s.title}, dropped {fullDate(s.droppedDate!)}</span><RestoreStep id={s.id} title={s.title} /></li>)}</ul>
+      <ul>{dropped.map((s) => <li key={s.id} className="row flex items-center justify-between text-muted"><span>{s.title}, dropped {fullDate(s.droppedDate!)}</span><RestoreStep id={s.id} title={s.title} /></li>)}</ul>
     </section>
   );
 }

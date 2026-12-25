@@ -237,10 +237,10 @@ export async function bringForward(year: number, form: FormData) {
   revalidatePath("/", "layout");
 }
 
-// the theme is saved in a cookie, so each device can have its own
+// the theme is saved in a cookie, so each device can have its own, and no cookie means light
 export async function saveTheme(theme: string) {
   await requireLogin();
   const store = await cookies();
-  if (theme === "light" || theme === "dark") store.set("theme", theme, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
+  if (theme === "dark" || theme === "device") store.set("theme", theme, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
   else store.delete("theme");
 }

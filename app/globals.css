@@ -1,71 +1,87 @@
 @import "tailwindcss";
 
-/* a planner filled in with petrol ink: "mark" is what was done, "now" is today and the buttons that log for today */
+/* white pages with warm gray text, in the style of Notion, and one blue for buttons and progress */
 :root {
-  color-scheme: light dark;
-  --paper: light-dark(#ffffff, #0e2a31);
-  --surface: light-dark(#ffffff, #143740);
-  --panel: light-dark(#f1f5f5, #143740);
-  --ink: light-dark(#12292f, #e6f0f1);
-  --muted: light-dark(#4d666c, #a5bfc4);
-  --line: light-dark(#d9e3e4, #28505a);
-  --control-border: light-dark(#768e94, #73959c);
-  --inverse: light-dark(#12292f, #e6f0f1);
-  --on-inverse: light-dark(#ffffff, #0e2a31);
-  --mark: light-dark(#0f6674, #74c8d4);
-  --on-mark: light-dark(#ffffff, #0e2a31);
-  --soft: light-dark(#cfdfe1, #2c5863);
-  --now: #ffc53d;
-  --on-now: #12292f;
-  --signal-error: light-dark(#a1281f, #ffa594);
+  color-scheme: light;
+  --paper: light-dark(#ffffff, #191919);
+  --sidebar: light-dark(#f8f8f7, #202020);
+  --hover: light-dark(#f1f1ef, #2a2a2a);
+  --ink: light-dark(#37352f, #e3e2e0);
+  --muted: light-dark(#6b6a66, #a3a29f);
+  --line: light-dark(#e9e9e7, #2f2f2f);
+  --control-border: light-dark(#d3d2ce, #474747);
+  --accent: light-dark(#2383e2, #4a9ae0);
+  --action: #1b6ec2;
+  --signal-error: light-dark(#b3372f, #ff8f84);
+
+  /* background and text of the small colored tags */
+  --tag-gray: light-dark(#ebeae8, #373737);
+  --tag-gray-ink: light-dark(#32302c, #e3e2e0);
+  --tag-blue: light-dark(#d3e5ef, #28456c);
+  --tag-blue-ink: light-dark(#183347, #dcebf7);
+  --tag-green: light-dark(#dbeddb, #2b593f);
+  --tag-green-ink: light-dark(#1c3829, #dff1e6);
+  --tag-yellow: light-dark(#fdecc8, #6b4f1d);
+  --tag-yellow-ink: light-dark(#402c1b, #fbecd0);
+  --tag-orange: light-dark(#fadec9, #743f1c);
+  --tag-orange-ink: light-dark(#49290e, #fbe3d3);
+  --tag-pink: light-dark(#f5e0e9, #69314c);
+  --tag-pink-ink: light-dark(#4c2337, #f8dfea);
+  --tag-purple: light-dark(#e8deee, #492f64);
+  --tag-purple-ink: light-dark(#412454, #ecdff6);
 }
 
-/* without a choice on the Settings page, the theme follows the device */
-[data-theme="light"] { color-scheme: light; }
+/* pages are white unless another theme is chosen on the Settings page */
+[data-theme="device"] { color-scheme: light dark; }
 [data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --color-paper: var(--paper);
-  --color-surface: var(--surface);
-  --color-panel: var(--panel);
+  --color-sidebar: var(--sidebar);
+  --color-hover: var(--hover);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-control-border: var(--control-border);
-  --color-inverse: var(--inverse);
-  --color-on-inverse: var(--on-inverse);
-  --color-mark: var(--mark);
-  --color-on-mark: var(--on-mark);
-  --color-soft: var(--soft);
-  --color-now: var(--now);
-  --color-on-now: var(--on-now);
+  --color-accent: var(--accent);
+  --color-action: var(--action);
   --color-signal-error: var(--signal-error);
-  --font-sans: var(--font-encode-sans), Arial, sans-serif;
-  --radius-sm: 0.375rem;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
 }
 
+/* a wide screen with a mouse, where controls can be smaller than on a phone */
+@custom-variant desk { @media (width >= 64rem) and (pointer: fine) { @slot; } }
+
 @layer base {
-  /* keeps the sticky header from covering what has the focus */
-  html { @apply scroll-pt-28 scroll-pb-4 lg:scroll-pt-24; }
+  /* keeps the top bar of a phone from covering what has the focus */
+  html { @apply scroll-pt-28 scroll-pb-4 lg:scroll-pt-12; }
   body { @apply bg-paper text-ink; }
-  h1 { @apply text-2xl leading-tight font-bold text-balance sm:text-3xl; font-stretch: 115%; }
-  h2 { @apply text-lg leading-snug font-bold; }
-  a:hover { @apply underline; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  h1 { @apply text-[1.75rem] leading-tight font-bold text-balance sm:text-[2.25rem]; }
+  h2 { @apply text-lg leading-snug font-semibold; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 
 @layer components {
-  .button { @apply min-h-11 cursor-pointer rounded-sm border border-control-border px-4 text-sm font-semibold transition-colors duration-[120ms] hover:bg-panel disabled:cursor-default disabled:text-muted; }
-  .button-primary { @apply border-inverse bg-inverse text-on-inverse hover:border-muted hover:bg-muted disabled:border-line disabled:bg-line; }
-  .button-now { @apply border-now bg-now text-on-now hover:border-ink hover:bg-now disabled:border-line disabled:bg-line disabled:text-muted; }
-  .text-button { @apply min-h-11 cursor-pointer px-2 text-sm text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-current disabled:cursor-default; }
-  .link { @apply inline-flex min-h-11 items-center text-muted underline decoration-control-border underline-offset-4 hover:text-ink; }
-  /* text under 16 px makes an iPhone zoom in on the field */
-  .field { @apply min-h-11 w-full rounded-sm border border-control-border bg-surface px-3 text-base; }
-  .tab { @apply flex min-h-11 items-center px-3; }
-  .tab-current { @apply border-b-3 border-ink font-bold; }
+  /* phones need controls that are at least 44 px high, and field text of 16 px or an iPhone zooms in */
+  .button { @apply min-h-11 cursor-pointer rounded-md border border-control-border px-3 text-sm font-medium transition-colors duration-100 hover:bg-hover disabled:cursor-default disabled:text-muted desk:min-h-8; }
+  .button-primary { @apply border-action bg-action text-white hover:bg-action hover:brightness-110 disabled:border-line disabled:bg-hover; }
+  .text-button { @apply min-h-11 cursor-pointer rounded-md px-2 text-sm text-muted hover:bg-hover hover:text-ink disabled:cursor-default desk:min-h-8; }
+  .link { @apply inline-flex min-h-11 items-center rounded-md text-sm text-muted underline decoration-control-border underline-offset-4 hover:text-ink desk:min-h-8; }
+  .title-link { @apply font-medium underline decoration-transparent underline-offset-4 hover:decoration-control-border; }
+  .field { @apply min-h-11 w-full rounded-md border border-control-border bg-paper px-2.5 text-base desk:min-h-8 desk:text-sm; }
   .label { @apply block text-sm text-muted; }
-  .figures { font-stretch: 87.5%; font-variant-numeric: tabular-nums; }
-  /* one goal on the Year page: a line on a laptop, stacked on a phone */
-  .year-row { @apply lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem_33rem]; }
+  .tab { @apply flex min-h-11 items-center px-2.5 text-sm desk:min-h-9; }
+  .tab-current { @apply border-b-2 border-ink font-medium text-ink; }
+  .nav-item { @apply flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-muted hover:bg-hover lg:w-full desk:min-h-8; }
+  .nav-current { @apply bg-hover font-medium text-ink; }
+  .row { @apply border-b border-line; }
+  .toggle { @apply flex min-h-11 w-fit cursor-pointer items-center rounded-md px-1 text-sm text-muted hover:bg-hover desk:min-h-8; }
+  /* on a laptop, the buttons of a row show when the mouse or the focus is on it */
+  .row-actions { @apply desk:opacity-0 desk:group-hover:opacity-100 desk:group-focus-within:opacity-100; }
+  .page { @apply mx-auto max-w-4xl; }
+  /* one goal on the Year page: a table row on a laptop, stacked on a phone */
+  .year-row { @apply lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11.5rem_repeat(4,6.25rem)]; }
+  .cell { @apply lg:border-l lg:border-line lg:px-2 lg:py-1.5; }
 }

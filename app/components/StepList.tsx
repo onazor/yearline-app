@@ -21,9 +21,9 @@ export function StepList({ goal, steps, canReorder, now }: { goal: Goal; steps: 
       {steps.map((step) => {
         const subs = subSteps(goal.steps, step.id);
         return (
-          <li key={step.id} className="border-line not-last:border-b">
+          <li key={step.id} className="row py-0.5 last:border-b-0">
             <StepRow step={step} subCount={subs.length} info={stepInfo(step)} canReorder={canReorder} />
-            {subs.length > 0 && <ul className="pl-4 sm:pl-8">{subs.map((s) => <li key={s.id}><StepRow step={s} subCount={0} info={stepInfo(s)} canReorder /></li>)}</ul>}
+            {subs.length > 0 && <ul className="pl-7">{subs.map((s) => <li key={s.id}><StepRow step={s} subCount={0} info={stepInfo(s)} canReorder /></li>)}</ul>}
           </li>
         );
       })}

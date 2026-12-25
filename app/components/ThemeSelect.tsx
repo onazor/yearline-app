@@ -14,7 +14,7 @@ export function ThemeSelect({ theme }: { theme: string }) {
 
   return (
     <div className="max-w-64">
-      <label className="label">Theme on this device<select key={theme} defaultValue={theme} onChange={change} disabled={pending} className="field text-ink"><option value="">Same as the device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label className="label">Theme on this device<select key={theme} defaultValue={theme} onChange={change} disabled={pending} className="field text-ink"><option value="">Light</option><option value="dark">Dark</option><option value="device">Same as the device</option></select></label>
       <ErrorText>{error}</ErrorText>
     </div>
   );

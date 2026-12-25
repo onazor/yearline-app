@@ -42,8 +42,8 @@ export function Search({ goals, year }: { goals: GoalLink[]; year: number }) {
 
   return (
     <>
-      <button onClick={() => dialog.current?.showModal()} aria-keyshortcuts="Control+K Meta+K" className="text-button">Search</button>
-      <dialog ref={dialog} aria-label="Search" onClose={() => { setText(""); setSelected(0); }} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }} className="mx-auto mt-24 w-[32rem] max-w-[calc(100vw-2rem)] rounded-sm border border-control-border bg-surface text-ink backdrop:bg-black/40">
+      <button onClick={() => dialog.current?.showModal()} aria-keyshortcuts="Control+K Meta+K" className="nav-item">Search</button>
+      <dialog ref={dialog} aria-label="Search" onClose={() => { setText(""); setSelected(0); }} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }} className="mx-auto mt-24 w-[32rem] max-w-[calc(100vw-2rem)] rounded-md border border-line bg-paper text-ink shadow-lg backdrop:bg-black/30">
         <div className="p-3">
           <div className="flex gap-2">
             <input autoFocus value={text} onChange={(e) => { setText(e.target.value); setSelected(0); }} onKeyDown={handleKey} role="combobox" aria-expanded={results.length > 0} aria-controls="search-results" aria-activedescendant={results[selected] ? `search-${selected}` : undefined} aria-label="Search goals or type a quarter" placeholder="Goal name, or 2028 q3" className="field" />
@@ -51,8 +51,8 @@ export function Search({ goals, year }: { goals: GoalLink[]; year: number }) {
           </div>
           <ul id="search-results" role="listbox" aria-label="Results" className="mt-2">
             {results.map((r, i) => (
-              <li key={r.href} id={`search-${i}`} role="option" aria-selected={i === selected} onClick={() => open(r.href)} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-line px-3 hover:bg-panel ${i === selected ? "bg-panel font-semibold underline" : ""}`}>
-                {r.title}{r.year && <span className="figures text-sm text-muted">{r.year}</span>}
+              <li key={r.href} id={`search-${i}`} role="option" aria-selected={i === selected} onClick={() => open(r.href)} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md px-3 hover:bg-hover ${i === selected ? "bg-hover font-medium" : ""}`}>
+                {r.title}{r.year && <span className="text-sm text-muted">{r.year}</span>}
               </li>
             ))}
           </ul>

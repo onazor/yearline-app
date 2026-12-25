@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "New goal" };
 export default async function NewGoalPage({ searchParams }: PageProps<"/goals/new">) {
   await requireLogin();
   const now = today();
-  return <><h1>New goal</h1><GoalForm year={Number((await searchParams).year) || yearOf(now)} now={now} /></>;
+  return <div className="page"><h1>New goal</h1><GoalForm year={Number((await searchParams).year) || yearOf(now)} now={now} /></div>;
 }

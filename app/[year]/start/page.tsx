@@ -30,7 +30,7 @@ export default async function StartYearPage({ params }: PageProps<"/[year]/start
   });
 
   return (
-    <div className="max-w-3xl">
+    <div className="page">
       <h1>Bring goals from {year - 1} to {year}</h1>
       {!list.length ? <p className="mt-6">There are no goals in {year - 1}. <Link href={`/goals/new?year=${year}`} className="underline">Create a goal for {year}</Link></p> : <>
         <p className="mt-4 text-muted">Each goal is copied with its last target and unfinished steps or ideas. Logs, planned quarters, and due dates stay in {year - 1}.</p>

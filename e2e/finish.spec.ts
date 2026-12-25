@@ -13,9 +13,9 @@ async function openAll(page: Page) {
 const issues = async (page: Page) => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html} ${v.nodes[0].failureSummary}`);
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`every page passes the accessibility check in ${colorScheme} mode`, async ({ page }) => {
+  test(`every page passes the accessibility check in ${colorScheme} mode`, async ({ page, baseURL }) => {
     test.setTimeout(45_000);
-    await page.emulateMedia({ colorScheme });
+    if (colorScheme === "dark") await page.context().addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
     const found = [];
     for (const path of paths) {
       await page.goto(path);
@@ -72,19 +72,21 @@ test("log a run with only the keyboard, and keep the focus", async ({ page }) =>
   await expect(details).toBeFocused();
 });
 
-test("the chosen theme replaces the device theme and stays after a reload", async ({ page }) => {
+test("pages are white until another theme is chosen, and the choice stays after a reload", async ({ page }) => {
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/settings");
   expect(await background()).toBe("rgb(255, 255, 255)");
   await page.getByLabel("Theme on this device").selectOption("dark");
-  await expect.poll(background).toBe("rgb(14, 42, 49)");
+  await expect.poll(background).toBe("rgb(25, 25, 25)");
   await page.reload();
-  expect(await background()).toBe("rgb(14, 42, 49)");
+  expect(await background()).toBe("rgb(25, 25, 25)");
   await page.getByLabel("Theme on this device").selectOption("");
   await expect.poll(background).toBe("rgb(255, 255, 255)");
-  await page.emulateMedia({ colorScheme: "dark" });
-  expect(await background()).toBe("rgb(14, 42, 49)");
+  await page.getByLabel("Theme on this device").selectOption("device");
+  await expect.poll(background).toBe("rgb(25, 25, 25)");
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await background()).toBe("rgb(255, 255, 255)");
 });
 
 test("export all data and the logs", async ({ page }) => {

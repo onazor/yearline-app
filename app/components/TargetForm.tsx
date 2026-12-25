@@ -16,9 +16,9 @@ export function TargetForm({ goalId, unit, period, options, defaultStart }: { go
   }
 
   return (
-    <form onSubmit={submit} className="border-t border-line pt-4">
+    <form onSubmit={submit} className="pt-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="label">New target, {unit} per {period}<input name="amount" type="number" step="any" min="0" required className="field figures text-ink" /></label>
+        <label className="label">New target, {unit} per {period}<input name="amount" type="number" step="any" min="0" required className="field text-ink" /></label>
         <label className="label">Starting from<select name="startDate" defaultValue={defaultStart} className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{o.name}</option>)}</select></label>
         <button disabled={pending} className="button">Change target</button>
       </div>

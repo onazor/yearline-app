@@ -32,13 +32,6 @@ export function quarterEnd(year: number, quarter: number) {
   return addDays(quarter === 4 ? firstOfMonth(year + 1, 1) : firstOfMonth(year, quarter * 3 + 1), -1);
 }
 
-// how much of a quarter has passed, from 0 to 1, counted to the middle of today
-export function quarterShare(year: number, quarter: number, today: string) {
-  const first = Date.parse(firstOfMonth(year, quarter * 3 - 2));
-  const length = Date.parse(addDays(quarterEnd(year, quarter), 1)) - first;
-  return Math.min(1, Math.max(0, (Date.parse(today) + 43_200_000 - first) / length));
-}
-
 export function periodStart(date: string, period: Period) {
   if (period === "month") return firstOfMonth(yearOf(date), monthOf(date));
   if (period === "quarter") return firstOfMonth(yearOf(date), quarterOf(date) * 3 - 2);
