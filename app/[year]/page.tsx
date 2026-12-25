@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Filters } from "@/app/components/Filters";
+import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, statusText, type Goal } from "@/lib/goals";
 import { addUp, periodResults, stepQuarter, stepShare, stepsProgress, today, topSteps } from "@/lib/progress";
@@ -18,15 +19,20 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
   const { category = "", status = "" } = await searchParams;
   const now = today();
   const allGoals = await findGoals(eq(goals.year, Number(year)));
+  const lastYearGoals = await db.$count(goals, eq(goals.year, Number(year) - 1));
   const shown = allGoals.filter((g) => (!category || g.category === category) && (!status || statusText(g, now) === status));
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1>{year}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <h1 className="lg:pb-1">{year}</h1>
+        <div className="flex flex-1 flex-wrap gap-x-4 text-muted">
+          <Link href={`/goals/new?year=${year}`} className="flex min-h-11 items-center underline">New goal</Link>
+          {allGoals.length > 0 && lastYearGoals > 0 && <Link href={`/${year}/start`} className="flex min-h-11 items-center underline">Bring goals forward from {Number(year) - 1}</Link>}
+        </div>
         {allGoals.length > 0 && <Filters category={String(category)} status={String(status)} />}
       </div>
-      {!allGoals.length && <p className="mt-6">No goals for {year} yet.</p>}
+      {!allGoals.length && <p className="mt-6">No goals for {year} yet. {lastYearGoals > 0 && <Link href={`/${year}/start`} className="underline">Bring some forward from {Number(year) - 1}?</Link>}</p>}
       {allGoals.length > 0 && !shown.length && <p className="mt-6">No goals match these filters. <Link href={`/${year}`} className="underline">Show all goals</Link></p>}
 
       {categories.filter((c) => shown.some((g) => g.category === c)).map((c) => (

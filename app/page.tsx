@@ -40,6 +40,7 @@ export default async function Home() {
   return (
     <div className="max-w-3xl">
       <h1>{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h1>
+      {thisYear.length > 0 && <p><Link href={`/${year}/${now.slice(5, 7)}/review`} className="inline-flex min-h-11 items-center text-muted underline">Review {formatDate(now, { month: "long" })}</Link></p>}
       {!thisYear.length && <NoGoals year={year} />}
       {groups.map((group) => (
         <section key={group.title} aria-label={group.title} className="mt-10">
@@ -108,7 +109,7 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
 async function NoGoals({ year }: { year: number }) {
   const later = await db.select().from(goals).where(gt(goals.year, year)).orderBy(asc(goals.year), asc(goals.sortOrder));
   const next = later.filter((g) => g.year === later[0].year);
-  if (!next.length) return <p className="mt-6">No active goals for {year}.</p>;
+  if (!next.length) return <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>;
   return (
     <section className="mt-6">
       <p>No active goals for {year}. Your {next[0].year} goals start on January 1, and you can plan their steps now.</p>

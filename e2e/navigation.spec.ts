@@ -60,7 +60,11 @@ test("a step moves to the next quarter from the Quarter page without a copy", as
 test("search jumps to a quarter or a goal", async ({ page }) => {
   await page.goto("/");
   const input = page.getByRole("combobox", { name: "Search goals or type a quarter" });
-  await page.keyboard.press("Control+k");
+  // the shortcut works once the page has loaded its code, so try again until it does
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(input).toBeVisible({ timeout: 300 });
+  }).toPass();
   await input.fill("2028 q3");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/2028/q3");
@@ -98,7 +102,7 @@ test("a full year fits on two laptop screens", async ({ page }) => {
 });
 
 test("wrong addresses show a clear page", async ({ page }) => {
-  for (const path of ["/2027/q5", "/1234", "/goals/999", "/anything"]) {
+  for (const path of ["/2027/q5", "/2027/13/review", "/1234", "/goals/999", "/anything"]) {
     expect((await page.goto(path))!.status()).toBe(404);
     await expect(heading(page)).toHaveText("This page does not exist");
   }

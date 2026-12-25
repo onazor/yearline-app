@@ -1,11 +1,12 @@
 "use server";
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { fullDate } from "@/lib/format";
-import { isDate, logDateRange, today } from "@/lib/progress";
-import { goals, logs, steps } from "@/lib/schema";
+import { findGoals } from "@/lib/goals";
+import { isDate, lastTarget, logDateRange, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
+import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
 
 // each action returns a message when something is wrong with the input
 
@@ -26,15 +27,27 @@ export async function saveLog(goalId: number, logId: number | null, form: FormDa
   if (!amount || !Number.isFinite(amount)) return { error: "Enter an amount other than 0." };
   if (link && !/^https?:\/\//i.test(link)) return { error: "The link must start with http:// or https://." };
 
-  const values = { goalId, date, amount, note: text(form, "note"), link };
-  const [saved] = logId ? await db.update(logs).set(values).where(and(eq(logs.id, logId), eq(logs.goalId, goalId))).returning() : await db.insert(logs).values(values).returning();
+  // "Log this" on an idea sends its id
+  const ideaId = Number(form.get("stepId")) || null;
+  if (ideaId && !(await db.$count(steps, and(eq(steps.id, ideaId), eq(steps.goalId, goalId), isNull(steps.doneDate))))) return { error: "This idea was already logged or deleted." };
+
+  const values = { date, amount, note: text(form, "note"), link };
+  const saved = await db.transaction(async (tx) => {
+    const [log] = logId ? await tx.update(logs).set(values).where(and(eq(logs.id, logId), eq(logs.goalId, goalId))).returning() : await tx.insert(logs).values({ ...values, goalId, stepId: ideaId }).returning();
+    if (log?.stepId) await tx.update(steps).set({ doneDate: date }).where(eq(steps.id, log.stepId));
+    return log;
+  });
   if (!saved) return { error: "This log was already deleted." };
   revalidatePath("/", "layout");
   return { id: saved.id };
 }
 
+// deleting the log of an idea makes the idea open again
 export async function deleteLog(id: number) {
-  await db.delete(logs).where(eq(logs.id, id));
+  await db.transaction(async (tx) => {
+    const [log] = await tx.delete(logs).where(eq(logs.id, id)).returning();
+    if (log?.stepId) await tx.update(steps).set({ doneDate: null }).where(eq(steps.id, log.stepId));
+  });
   revalidatePath("/", "layout");
 }
 
@@ -89,5 +102,120 @@ export async function moveStep(id: number, by: -1 | 1) {
   if (from < 0 || !list[from + by]) return;
   [list[from], list[from + by]] = [list[from + by], list[from]];
   await db.transaction(async (tx) => { for (const [i, s] of list.entries()) await tx.update(steps).set({ sortOrder: i }).where(eq(steps.id, s.id)); });
+  revalidatePath("/", "layout");
+}
+
+const isCategory = (value: string): value is (typeof categories)[number] => categories.some((c) => c === value);
+const isPeriod = (value: string): value is Period => ["week", "month", "quarter"].includes(value);
+
+export async function createGoal(form: FormData): Promise<{ id: number } | { error: string }> {
+  const year = Number(text(form, "year"));
+  const title = text(form, "title");
+  const category = text(form, "category");
+  const type = text(form, "type");
+  const unit = text(form, "unit");
+  const period = text(form, "period");
+  const amount = Number(text(form, "amount"));
+  const startDate = text(form, "startDate");
+  if (!Number.isInteger(year) || year < 2000 || year > 2099) return { error: "Enter a year from 2000 to 2099." };
+  if (!title) return { error: "Enter a title." };
+  if (!isCategory(category)) return { error: "Choose a category." };
+  if (type !== "repeating" && type !== "steps") return { error: "Choose a type." };
+  if (type === "repeating" && !unit) return { error: "Enter a unit, such as runs." };
+  if (type === "repeating" && !(amount > 0 && Number.isFinite(amount))) return { error: "Enter a target above 0." };
+  if (type === "repeating" && (!isPeriod(period) || !periodStarts(year, period).includes(startDate))) return { error: "Choose when the target starts." };
+
+  const id = await db.transaction(async (tx) => {
+    const [last] = await tx.select({ sortOrder: max(goals.sortOrder) }).from(goals).where(eq(goals.year, year));
+    const [goal] = await tx.insert(goals).values({ year, title, category, type, notes: text(form, "notes"), sortOrder: (last.sortOrder ?? -1) + 1, ...(type === "repeating" && { unit, period: period as Period }) }).returning();
+    if (type === "repeating") await tx.insert(targets).values({ goalId: goal.id, startDate, amount });
+    return goal.id;
+  });
+  revalidatePath("/", "layout");
+  return { id };
+}
+
+export async function updateGoal(id: number, form: FormData) {
+  const [goal] = await findGoals(eq(goals.id, id));
+  if (!goal) return "This goal was already deleted.";
+  const title = text(form, "title");
+  const category = text(form, "category");
+  const status = text(form, "status") as typeof goal.status;
+  const unit = goal.period ? text(form, "unit") : null;
+  if (!title) return "Enter a title.";
+  if (!isCategory(category)) return "Choose a category.";
+  if (!["active", "done", "paused", "dropped"].includes(status)) return "Choose a status.";
+  if (goal.period && !unit) return "Enter a unit, such as runs.";
+
+  const rows = goal.targets.map(({ startDate, amount }) => ({ startDate, amount }));
+  let newTargets: typeof rows | null = rows;
+  if (goal.period && status === "paused" && goal.status !== "paused") newTargets = pauseTargets(goal.year, goal.period, rows, today());
+  if (goal.period && status === "active" && goal.status === "paused") newTargets = resumeTargets(goal.year, goal.period, rows, today());
+  if (!newTargets) return "This goal has not started yet, so it cannot be paused. You can drop it, or change when its target starts.";
+
+  await db.transaction(async (tx) => {
+    await tx.update(goals).set({ title, category, status, unit, notes: text(form, "notes") }).where(eq(goals.id, id));
+    if (newTargets === rows) return;
+    await tx.delete(targets).where(eq(targets.goalId, id));
+    await tx.insert(targets).values(newTargets.map((t) => ({ ...t, goalId: id })));
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteGoal(id: number) {
+  if (await db.$count(logs, eq(logs.goalId, id))) return "This goal has logs. Set its status to Dropped instead, so you keep them.";
+  await db.delete(goals).where(eq(goals.id, id));
+  revalidatePath("/", "layout");
+}
+
+// a new target on the same start date replaces the old one
+export async function saveTarget(goalId: number, form: FormData) {
+  const [goal] = await db.select().from(goals).where(eq(goals.id, goalId));
+  const amount = Number(text(form, "amount"));
+  const startDate = text(form, "startDate");
+  if (!goal?.period) return "This goal does not use targets.";
+  if (!(amount > 0 && Number.isFinite(amount))) return "Enter a target above 0.";
+  if (!periodStarts(goal.year, goal.period).includes(startDate)) return "Choose when the target starts.";
+  await db.insert(targets).values({ goalId, startDate, amount }).onConflictDoUpdate({ target: [targets.goalId, targets.startDate], set: { amount } });
+  revalidatePath("/", "layout");
+}
+
+export async function deleteTarget(id: number) {
+  const [target] = await db.select().from(targets).where(eq(targets.id, id));
+  if (!target) return;
+  if ((await db.$count(targets, eq(targets.goalId, target.goalId))) === 1) return "A goal needs at least one target.";
+  await db.delete(targets).where(eq(targets.id, id));
+  revalidatePath("/", "layout");
+}
+
+export async function saveReview(year: number, month: number, form: FormData) {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return "This month does not exist.";
+  const values = { wentWell: text(form, "wentWell"), gotInTheWay: text(form, "gotInTheWay"), toChange: text(form, "toChange") };
+  await db.insert(reviews).values({ year, month, ...values }).onConflictDoUpdate({ target: [reviews.year, reviews.month], set: values });
+  revalidatePath("/", "layout");
+}
+
+// copies the chosen goals from the year before, with their last target and unfinished steps, but not their logs
+export async function bringForward(year: number, form: FormData) {
+  const ids = form.getAll("goal").map(Number);
+  if (!ids.length) return "Choose at least one goal.";
+  const chosen = await findGoals(and(eq(goals.year, year - 1), inArray(goals.id, ids))!);
+
+  await db.transaction(async (tx) => {
+    const existing = await tx.select().from(goals).where(eq(goals.year, year));
+    let sortOrder = Math.max(-1, ...existing.map((g) => g.sortOrder));
+    for (const goal of chosen.filter((g) => !existing.some((e) => e.title === g.title))) {
+      const { category, title, type, unit, period, notes } = goal;
+      const [copy] = await tx.insert(goals).values({ year, category, title, type, unit, period, notes, sortOrder: ++sortOrder }).returning();
+      const target = lastTarget(goal.targets);
+      if (target) await tx.insert(targets).values({ goalId: copy.id, startDate: `${year}-01-01`, amount: target.amount });
+      // planned quarters and due dates belong to the old year, so they are left empty
+      for (const [i, step] of topSteps(goal.steps).filter((s) => stepShare(s, goal.steps) < 1).entries()) {
+        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, sortOrder: i }).returning();
+        const subs = subSteps(goal.steps, step.id).filter((s) => !s.doneDate);
+        if (subs.length) await tx.insert(steps).values(subs.map((s, j) => ({ goalId: copy.id, parentId: stepCopy.id, title: s.title, sortOrder: j })));
+      }
+    }
+  });
   revalidatePath("/", "layout");
 }

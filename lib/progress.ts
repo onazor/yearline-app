@@ -78,6 +78,27 @@ export function targetOn(targets: Target[], date: string) {
   return started.at(-1)?.amount ?? 0;
 }
 
+// the newest target that is not 0, used when a goal is resumed or brought to a new year
+export const lastTarget = (targets: Target[]) => targets.filter((t) => t.amount > 0).sort((a, b) => a.startDate.localeCompare(b.startDate)).at(-1);
+
+// pausing sets the target to 0 from the next period, or returns null when no period with a target has started
+export function pauseTargets(year: number, period: Period, targets: Target[], today: string) {
+  const next = periodStarts(year, period).find((start) => start > today);
+  if (!next) return targets;
+  const started = targets.filter((t) => t.startDate < next);
+  return lastTarget(started) ? [...started, { startDate: next, amount: 0 }] : null;
+}
+
+// resuming brings the old target back from the current period
+export function resumeTargets(year: number, period: Period, targets: Target[], today: string) {
+  if (today > logDateRange(year, period).to) return targets;
+  const starts = periodStarts(year, period);
+  const current = starts.findLast((start) => start <= today) ?? starts[0];
+  const kept = targets.filter((t) => t.amount > 0 || t.startDate < current);
+  const old = lastTarget(kept.filter((t) => t.startDate < current));
+  return old && targetOn(kept, current) === 0 ? [...kept, { startDate: current, amount: old.amount }] : kept;
+}
+
 // one result for each period of the year, logs outside those periods are not counted
 export function periodResults(year: number, period: Period, targets: Target[], logs: Log[]): PeriodResult[] {
   return periodStarts(year, period).map((start) => {
@@ -157,6 +178,13 @@ export function isStepUpcoming(step: Step, steps: Step[], year: number, today: s
   if (step.droppedDate || stepShare(step, steps) === 1) return false;
   const plannedNow = yearOf(today) === year && step.plannedQuarter === quarterOf(today);
   return plannedNow || isStepBehind(step, steps, year, today) || (!!step.dueDate && step.dueDate <= addDays(today, 14));
+}
+
+// unfinished steps to look at in a monthly review: planned for or due by that quarter, or already behind
+export function isStepToReview(step: Step, steps: Step[], year: number, quarter: number, today: string) {
+  if (step.droppedDate || stepShare(step, steps) === 1) return false;
+  const planned = stepQuarter(step, steps, year);
+  return (!!planned && planned <= quarter) || isStepBehind(step, steps, year, today);
 }
 
 export function stepsStatus(steps: Step[], year: number, today: string): Status {

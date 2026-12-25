@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddStep } from "@/app/components/AddStep";
+import { IdeaRow } from "@/app/components/IdeaRow";
 import { LogRow } from "@/app/components/LogRow";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { StepList } from "@/app/components/StepList";
+import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
 import { amountText, formatDate, fullDate, periodName, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
 import { addUp, logDateRange, logQuarter, periodResults, periodStart, repeatingStatus, stepQuarter, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
@@ -31,7 +33,7 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/goa
 
   return (
     <div className="max-w-3xl">
-      <h1>{goal.title}</h1>
+      <div className="flex items-start justify-between gap-4"><h1>{goal.title}</h1><Link href={`/goals/${goal.id}/edit`} aria-label="Edit goal" className="text-button flex items-center">Edit</Link></div>
       <p className="mt-2 text-muted">{goal.category}, <Link href={`/${goal.year}`} className="underline">{goal.year}</Link>{status}</p>
       {goal.notes && <p className="mt-4 max-w-prose whitespace-pre-wrap">{goal.notes}</p>}
       {goal.type === "repeating" ? <Repeating goal={goal} quarter={quarter} /> : <Steps goal={goal} quarter={quarter} />}
@@ -86,7 +88,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
             <tr key={r.start} className="border-t border-line">
               <th className="py-2 pr-3 font-normal">{r.name}</th>
               <td className="pr-3 font-mono">{r.logCount ? resultText(r, unit) : r.start > now ? `Target ${amountText(r.target, unit)}` : "No entries"}</td>
-              <td>{r.start > now ? "Not started" : !r.periods ? "No target" : !quarter ? `${r.periodsMet} of ${r.periods} ${period}s` : r.periodsMet ? "Met" : r.end < now ? "Not met" : "In progress"}</td>
+              <td>{r.start > now ? "Not started" : !r.periods ? "No target" : !quarter ? `${r.periodsMet} of ${r.periods} ${period}${r.periods === 1 ? "" : "s"}` : r.periodsMet ? "Met" : r.end < now ? "Not met" : "In progress"}</td>
             </tr>
           ))}
         </tbody>
@@ -100,15 +102,22 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
 
       <section aria-label="Target" className="mt-10">
         <h2 className="mb-2">Target</h2>
-        <ul>{goal.targets.map((t) => <li key={t.id} className="border-t border-line py-2 text-sm">{t.amount ? `${amountText(t.amount, unit)} per ${period}` : "No target"}, from {fullDate(t.startDate)}</li>)}</ul>
+        <ul>
+          {goal.targets.map((t) => {
+            const label = `${t.amount ? `${amountText(t.amount, unit)} per ${period}` : "No target, paused"}, from ${fullDate(t.startDate)}`;
+            return <li key={t.id} className="flex min-h-11 items-center justify-between border-t border-line text-sm">{label}{goal.targets.length > 1 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
+          })}
+        </ul>
+        {goal.status === "paused" ? <p className="border-t border-line pt-3 text-sm text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
+          : <TargetForm goalId={goal.id} unit={unit} period={period} options={results.map((r) => ({ start: r.start, name: periodName(r, period) }))} defaultStart={(results.find((r) => r.start > now) ?? results.at(-1)!).start} />}
       </section>
 
-      {goal.steps.length > 0 && (
-        <section aria-label="Ideas" className="mt-10">
-          <h2 className="mb-2">Ideas</h2>
-          <ul>{goal.steps.filter((s) => !s.droppedDate).map((s) => <li key={s.id} className="border-t border-line py-2">{s.title}{s.doneDate && <span className="text-sm text-muted">, done {fullDate(s.doneDate)}</span>}</li>)}</ul>
-        </section>
-      )}
+      <section aria-label="Ideas" className="mt-10">
+        <h2 className="mb-2">Ideas</h2>
+        <ul>{topSteps(goal.steps).map((s) => <IdeaRow key={s.id} idea={s} goal={logGoal(goal, now)} canLog={now >= range.from} />)}</ul>
+        <AddStep goalId={goal.id} noun="idea" />
+        <DroppedSteps steps={goal.steps} noun="ideas" />
+      </section>
     </>
   );
 }
@@ -118,7 +127,6 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const progress = stepsProgress(goal.steps);
   const unplanned = topSteps(goal.steps).filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
   const shown = topSteps(goal.steps).filter((s) => !quarter || stepQuarter(s, goal.steps, goal.year) === quarter);
-  const dropped = goal.steps.filter((s) => s.droppedDate);
 
   return (
     <>
@@ -136,12 +144,18 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         {!quarter && <AddStep goalId={goal.id} />}
       </section>
 
-      {dropped.length > 0 && (
-        <section aria-label="Dropped steps" className="mt-10">
-          <h2 className="mb-2">Dropped steps</h2>
-          <ul>{dropped.map((s) => <li key={s.id} className="flex items-center justify-between border-t border-line text-muted"><span>{s.title}, dropped {fullDate(s.droppedDate!)}</span><RestoreStep id={s.id} title={s.title} /></li>)}</ul>
-        </section>
-      )}
+      <DroppedSteps steps={goal.steps} noun="steps" />
     </>
+  );
+}
+
+function DroppedSteps({ steps, noun }: { steps: Goal["steps"]; noun: string }) {
+  const dropped = steps.filter((s) => s.droppedDate);
+  if (!dropped.length) return null;
+  return (
+    <section aria-label={`Dropped ${noun}`} className="mt-10">
+      <h2 className="mb-2">Dropped {noun}</h2>
+      <ul>{dropped.map((s) => <li key={s.id} className="flex items-center justify-between border-t border-line text-muted"><span>{s.title}, dropped {fullDate(s.droppedDate!)}</span><RestoreStep id={s.id} title={s.title} /></li>)}</ul>
+    </section>
   );
 }

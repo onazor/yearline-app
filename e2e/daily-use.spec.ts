@@ -86,7 +86,7 @@ test("add a step, move it up, plan it, move it to the next quarter, and drop it"
   await page.getByRole("button", { name: "Edit step, Sell the old PC" }).click();
   await page.getByRole("button", { name: "Drop step" }).click();
   await expect(titles).toHaveCount(4);
-  await page.getByRole("button", { name: "Restore step, Sell the old PC" }).click();
+  await page.getByRole("button", { name: "Restore, Sell the old PC" }).click();
   await expect(titles).toHaveCount(5);
 });
 
@@ -102,7 +102,7 @@ test("the log form explains wrong input and keeps what I typed", async ({ page }
 
 test("pages fit a 375 px wide phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const path of ["/", "/goals/10", "/goals/6", "/goals/14?q=1", "/2027", "/2027/q1", "/2028"]) {
+  for (const path of ["/", "/goals/10", "/goals/6", "/goals/14?q=1", "/2027", "/2027/q1", "/2028", "/2027/01/review", "/2028/start", "/goals/new", "/goals/10/edit", "/goals/15"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   }

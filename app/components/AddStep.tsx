@@ -1,34 +1,25 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import { addStep } from "@/app/actions";
-import { connectionError } from "./LogForm";
+import { ErrorText } from "./ErrorText";
+import { useSave } from "./useSave";
 
-export function AddStep({ goalId }: { goalId: number }) {
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
+export function AddStep({ goalId, noun = "step" }: { goalId: number; noun?: "step" | "idea" }) {
+  const { error, pending, save } = useSave();
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    startTransition(async () => {
-      try {
-        const message = await addStep(goalId, null, new FormData(form));
-        setError(message ?? "");
-        if (!message) form.reset();
-      } catch {
-        setError(connectionError);
-      }
-    });
+    save(() => addStep(goalId, null, new FormData(form)), () => form.reset());
   }
 
   return (
     <form onSubmit={submit} className="border-t border-line pt-4">
       <div className="flex items-end gap-2">
-        <label className="label flex-1">New step<input name="title" required className="field text-ink" /></label>
-        <button disabled={pending} className="button">Add step</button>
+        <label className="label flex-1">New {noun}<input name="title" required className="field text-ink" /></label>
+        <button disabled={pending} className="button">Add {noun}</button>
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-signal-error">{error}</p>}
+      <ErrorText>{error}</ErrorText>
     </form>
   );
 }

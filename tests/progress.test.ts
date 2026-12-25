@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, isDate, isStepUpcoming, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, isDate, isStepToReview, isStepUpcoming, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -101,6 +101,25 @@ describe("repeating goals", () => {
     const results = periodResults(2027, "month", [from(12), from(0, "2027-02-01"), from(12, "2027-04-01")], januaryRuns);
     expect(inQuarter(results, 1)).toMatchObject({ target: 12, periodsMet: 1, periods: 1 });
     expect(repeatingStatus(results, "2027-04-10")).toBe("on track");
+  });
+
+  test("pausing removes the target from the next period, and resuming brings it back", () => {
+    const paused = pauseTargets(2027, "month", [from(12), from(15, "2027-09-01")], "2027-03-10")!;
+    expect(paused).toEqual([from(12), from(0, "2027-04-01")]);
+    const resumed = resumeTargets(2027, "month", paused, "2027-06-20");
+    expect(resumed).toEqual([from(12), from(0, "2027-04-01"), from(12, "2027-06-01")]);
+    expect(addUp(periodResults(2027, "month", resumed, []))).toMatchObject({ target: 120, periods: 10 });
+  });
+
+  test("resuming in the same period undoes the pause", () => {
+    const paused = pauseTargets(2027, "week", [from(4)], "2027-03-10")!;
+    expect(resumeTargets(2027, "week", paused, "2027-03-11")).toEqual([from(4)]);
+  });
+
+  test("a goal that has not started cannot be paused, and a past year does not change", () => {
+    expect(pauseTargets(2027, "month", [from(12)], "2026-12-25")).toBe(null);
+    expect(pauseTargets(2027, "month", [from(12)], "2028-02-01")).toEqual([from(12)]);
+    expect(resumeTargets(2027, "month", [from(12), from(0, "2027-05-01")], "2028-02-01")).toEqual([from(12), from(0, "2027-05-01")]);
   });
 
   test("weekly logs count in the week, month, and quarter of the Monday", () => {
@@ -207,6 +226,16 @@ describe("steps goals", () => {
     expect(upcoming({ plannedQuarter: 2, droppedDate: done })).toBe(false);
     expect(upcoming({ plannedQuarter: 4 }, "2026-12-25")).toBe(false);
     expect(upcoming({})).toBe(false);
+  });
+
+  test("a review lists unfinished steps up to its quarter", () => {
+    const review = (values: Partial<Step>) => isStepToReview(step(1, values), [], 2027, 2, "2027-06-30");
+    expect(review({ plannedQuarter: 1 })).toBe(true);
+    expect(review({ plannedQuarter: 2 })).toBe(true);
+    expect(review({ dueDate: "2027-05-05" })).toBe(true);
+    expect(review({ plannedQuarter: 3 })).toBe(false);
+    expect(review({ plannedQuarter: 1, doneDate: done })).toBe(false);
+    expect(review({})).toBe(false);
   });
 
   test("an overdue sub-step makes the goal behind", () => {

@@ -34,6 +34,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
     <>
       <h1>Q{quarter} {year}</h1>
       <p className="mt-2 text-muted">{monthName(months[0])} to {monthName(months[2])}, part of <Link href={`/${year}`} className="underline">{year}</Link></p>
+      <nav aria-label="Monthly reviews" className="flex flex-wrap gap-x-4 text-muted">{months.map((m) => <Link key={m} href={`/${year}/${String(m).padStart(2, "0")}/review`} className="flex min-h-11 items-center underline">Review {monthName(m)}</Link>)}</nav>
       {!allGoals.length && <p className="mt-6">No goals for {year} yet.</p>}
 
       {categories.filter((c) => active.some((g) => g.category === c)).map((c) => (
