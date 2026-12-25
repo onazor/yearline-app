@@ -25,6 +25,7 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 - `app/components/Header.tsx`: year picker and quarter tabs, shown on every page
 - `app/actions.ts`: everything that changes data. Check all input here.
 - `lib/csv.ts` and `app/export`: export of all data to JSON and logs to CSV. Add new tables to the JSON export.
+- `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login
 - `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
 - `lib/seed.ts`: starting data for 2027
 - `yearline.db`: private data. Never commit it, and never delete it or run tests on it.
@@ -59,6 +60,13 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Dropped steps stay in the history but do not count.
 - On the Year and Quarter pages, a month of a weekly goal adds up the weeks whose Monday is in that month. Quarterly goals have no monthly target.
 - A period with no logs shows "No entries", not "0".
+
+## Login
+
+- One password for the whole app. Only its hash is stored, in the `PASSWORD_HASH` setting, which also signs the session cookie.
+- Start every page, save action, and export with `await requireLogin();`. `proxy.ts` alone is not enough, because save actions can be called through the open login page.
+- `NO_LOGIN=1` is only for tests and `npm run try`. Never set it on a real server.
+- Never print, log, or commit `PASSWORD_HASH`.
 
 ## Design
 

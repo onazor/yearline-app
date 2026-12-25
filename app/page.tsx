@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import Link from "next/link";
+import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatNumber, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, type Goal } from "@/lib/goals";
@@ -11,6 +12,7 @@ import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
 
 export default async function Home() {
+  await requireLogin();
   const now = today();
   const year = yearOf(now);
   const weekYear = yearOf(periodStart(now, "week"));

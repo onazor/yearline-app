@@ -13,8 +13,9 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node scripts/seed.ts",
     "db:setup": "npm run db:migrate && npm run db:seed",
-    "test:e2e": "next build && (PORT=3418 playwright test finish & a=$!; PORT=3419 playwright test daily-use navigation planning; b=$?; wait $a && exit $b)",
-    "try": "export DATABASE_URL=file:try.db TODAY=2027-01-15; npm run db:setup && next build && next start -p 3001"
+    "test:e2e": "sh scripts/e2e.sh",
+    "try": "export DATABASE_URL=file:try.db TODAY=2027-01-15 NO_LOGIN=1; npm run db:setup && next build && next start -p 3001",
+    "password": "node scripts/password.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

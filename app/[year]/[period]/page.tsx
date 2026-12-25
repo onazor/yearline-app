@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StepList } from "@/app/components/StepList";
+import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, resultText } from "@/lib/format";
 import { findGoals, statusText, type Goal } from "@/lib/goals";
 import { addUp, logMonth, monthSummary, periodResults, stepQuarter, today, topSteps } from "@/lib/progress";
@@ -14,6 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/[year]/[period]">
 }
 
 export default async function QuarterPage({ params }: PageProps<"/[year]/[period]">) {
+  await requireLogin();
   const { year, period } = await params;
   if (!/^20\d\d$/.test(year) || !/^q[1-4]$/i.test(period)) notFound();
   const quarter = Number(period[1]);

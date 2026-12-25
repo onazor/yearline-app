@@ -3,6 +3,7 @@
 import { and, asc, eq, inArray, isNull, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fullDate } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
@@ -15,6 +16,7 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 
 // the +1 button sends an empty form, so the amount defaults to 1 and the date to today
 export async function saveLog(goalId: number, logId: number | null, form: FormData): Promise<{ id: number } | { error: string }> {
+  await requireLogin();
   const [goal] = await db.select().from(goals).where(eq(goals.id, goalId));
   if (!goal?.period) return { error: "This goal does not use logs." };
 
@@ -45,6 +47,7 @@ export async function saveLog(goalId: number, logId: number | null, form: FormDa
 
 // deleting the log of an idea makes the idea open again
 export async function deleteLog(id: number) {
+  await requireLogin();
   await db.transaction(async (tx) => {
     const [log] = await tx.delete(logs).where(eq(logs.id, id)).returning();
     if (log?.stepId) await tx.update(steps).set({ doneDate: null }).where(eq(steps.id, log.stepId));
@@ -53,6 +56,7 @@ export async function deleteLog(id: number) {
 }
 
 export async function addStep(goalId: number, parentId: number | null, form: FormData) {
+  await requireLogin();
   const title = text(form, "title");
   if (!title) return "Enter a title.";
   if (parentId) {
@@ -65,6 +69,7 @@ export async function addStep(goalId: number, parentId: number | null, form: For
 }
 
 export async function saveStep(id: number, form: FormData) {
+  await requireLogin();
   const title = text(form, "title");
   const dueDate = text(form, "dueDate") || null;
   const doneDate = text(form, "doneDate") || null;
@@ -77,24 +82,28 @@ export async function saveStep(id: number, form: FormData) {
 }
 
 export async function setStepDone(id: number, done: boolean) {
+  await requireLogin();
   if (await db.$count(steps, and(eq(steps.parentId, id), isNull(steps.droppedDate)))) return "Tick the sub-steps instead.";
   await db.update(steps).set({ doneDate: done ? today() : null }).where(eq(steps.id, id));
   revalidatePath("/", "layout");
 }
 
 export async function setStepQuarter(id: number, quarter: number | null) {
+  await requireLogin();
   if (quarter && ![1, 2, 3, 4].includes(quarter)) return "Choose Q1 to Q4.";
   await db.update(steps).set({ plannedQuarter: quarter }).where(eq(steps.id, id));
   revalidatePath("/", "layout");
 }
 
 export async function setStepDropped(id: number, dropped: boolean) {
+  await requireLogin();
   await db.update(steps).set({ droppedDate: dropped ? today() : null }).where(eq(steps.id, id));
   revalidatePath("/", "layout");
 }
 
 // swaps a step with the one above or below it
 export async function moveStep(id: number, by: -1 | 1) {
+  await requireLogin();
   const [step] = await db.select().from(steps).where(eq(steps.id, id));
   if (!step) return;
   const sameParent = step.parentId ? eq(steps.parentId, step.parentId) : isNull(steps.parentId);
@@ -110,6 +119,7 @@ const isCategory = (value: string): value is (typeof categories)[number] => cate
 const isPeriod = (value: string): value is Period => ["week", "month", "quarter"].includes(value);
 
 export async function createGoal(form: FormData): Promise<{ id: number } | { error: string }> {
+  await requireLogin();
   const year = Number(text(form, "year"));
   const title = text(form, "title");
   const category = text(form, "category");
@@ -137,6 +147,7 @@ export async function createGoal(form: FormData): Promise<{ id: number } | { err
 }
 
 export async function updateGoal(id: number, form: FormData) {
+  await requireLogin();
   const [goal] = await findGoals(eq(goals.id, id));
   if (!goal) return "This goal was already deleted.";
   const title = text(form, "title");
@@ -164,6 +175,7 @@ export async function updateGoal(id: number, form: FormData) {
 }
 
 export async function deleteGoal(id: number) {
+  await requireLogin();
   if (await db.$count(logs, eq(logs.goalId, id))) return "This goal has logs. Set its status to Dropped instead, so you keep them.";
   await db.delete(goals).where(eq(goals.id, id));
   revalidatePath("/", "layout");
@@ -171,6 +183,7 @@ export async function deleteGoal(id: number) {
 
 // a new target on the same start date replaces the old one
 export async function saveTarget(goalId: number, form: FormData) {
+  await requireLogin();
   const [goal] = await db.select().from(goals).where(eq(goals.id, goalId));
   const amount = Number(text(form, "amount"));
   const startDate = text(form, "startDate");
@@ -182,6 +195,7 @@ export async function saveTarget(goalId: number, form: FormData) {
 }
 
 export async function deleteTarget(id: number) {
+  await requireLogin();
   const [target] = await db.select().from(targets).where(eq(targets.id, id));
   if (!target) return;
   if ((await db.$count(targets, eq(targets.goalId, target.goalId))) === 1) return "A goal needs at least one target.";
@@ -190,6 +204,7 @@ export async function deleteTarget(id: number) {
 }
 
 export async function saveReview(year: number, month: number, form: FormData) {
+  await requireLogin();
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return "This month does not exist.";
   const values = { wentWell: text(form, "wentWell"), gotInTheWay: text(form, "gotInTheWay"), toChange: text(form, "toChange") };
   await db.insert(reviews).values({ year, month, ...values }).onConflictDoUpdate({ target: [reviews.year, reviews.month], set: values });
@@ -198,6 +213,7 @@ export async function saveReview(year: number, month: number, form: FormData) {
 
 // copies the chosen goals from the year before, with their last target and unfinished steps, but not their logs
 export async function bringForward(year: number, form: FormData) {
+  await requireLogin();
   const ids = form.getAll("goal").map(Number);
   if (!ids.length) return "Choose at least one goal.";
   const chosen = await findGoals(and(eq(goals.year, year - 1), inArray(goals.id, ids))!);
@@ -223,6 +239,7 @@ export async function bringForward(year: number, form: FormData) {
 
 // the theme is saved in a cookie, so each device can have its own
 export async function saveTheme(theme: string) {
+  await requireLogin();
   const store = await cookies();
   if (theme === "light" || theme === "dark") store.set("theme", theme, { maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
   else store.delete("theme");

@@ -12,7 +12,7 @@ export function useSave() {
         setError(message ?? "");
         if (!message) onDone?.();
       } catch {
-        setError("Could not save. Check your connection and try again.");
+        setError("Could not save. Check your connection, or reload the page in case you were logged out.");
       }
     });
   }

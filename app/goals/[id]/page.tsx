@@ -10,12 +10,15 @@ import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { StepList } from "@/app/components/StepList";
 import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
+import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, fullDate, periodName, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
 import { addUp, logDateRange, logQuarter, periodResults, periodStart, repeatingStatus, stepQuarter, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
+// used by the page and its title, so both check the login
 async function getGoal(params: Promise<{ id: string }>) {
+  await requireLogin();
   const [goal] = await findGoals(eq(goals.id, Number((await params).id) || 0));
   if (!goal) notFound();
   return goal;

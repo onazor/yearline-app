@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BringForwardForm } from "@/app/components/BringForwardForm";
+import { requireLogin } from "@/lib/auth";
 import { amountText } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
 import { lastTarget, stepShare, topSteps } from "@/lib/progress";
@@ -11,6 +12,7 @@ import { goals } from "@/lib/schema";
 export const metadata: Metadata = { title: "Bring goals forward" };
 
 export default async function StartYearPage({ params }: PageProps<"/[year]/start">) {
+  await requireLogin();
   const { year: yearText } = await params;
   if (!/^20\d\d$/.test(yearText)) notFound();
   const year = Number(yearText);

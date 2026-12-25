@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Filters } from "@/app/components/Filters";
+import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, statusText, type Goal } from "@/lib/goals";
@@ -14,6 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/[year]">): Promis
 }
 
 export default async function YearPage({ params, searchParams }: PageProps<"/[year]">) {
+  await requireLogin();
   const { year } = await params;
   if (!/^20\d\d$/.test(year)) notFound();
   const { category = "", status = "" } = await searchParams;

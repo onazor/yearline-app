@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { ReviewForm } from "@/app/components/ReviewForm";
 import { ReviewStep } from "@/app/components/ReviewStep";
+import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, fullDate, resultText } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/[year]/[period]/r
 }
 
 export default async function ReviewPage({ params }: PageProps<"/[year]/[period]/review">) {
+  await requireLogin();
   const { year: yearText, period: monthText } = await params;
   if (!/^20\d\d$/.test(yearText) || !/^(0[1-9]|1[0-2])$/.test(monthText)) notFound();
   const year = Number(yearText);
