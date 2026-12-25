@@ -1,0 +1,59 @@
+import { index, integer, real, sqliteTable, text, unique, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+
+export const categories = ["Learning", "Career", "Health", "Finance", "Relationship", "Personal"] as const;
+
+// all dates are plain YYYY-MM-DD text in Asia/Manila time
+
+export const goals = sqliteTable("goals", {
+  id: integer("id").primaryKey(),
+  year: integer("year").notNull(),
+  category: text("category", { enum: categories }).notNull(),
+  title: text("title").notNull(),
+  type: text("type", { enum: ["repeating", "steps"] }).notNull(),
+  // unit and period are only used by repeating goals
+  unit: text("unit"),
+  period: text("period", { enum: ["week", "month", "quarter"] }),
+  status: text("status", { enum: ["active", "done", "paused", "dropped"] }).notNull().default("active"),
+  notes: text("notes").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [index("goals_year").on(t.year)]);
+
+// the newest row on or before a period's first day is that period's target, and 0 means no target
+export const targets = sqliteTable("targets", {
+  id: integer("id").primaryKey(),
+  goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
+  startDate: text("start_date").notNull(),
+  amount: real("amount").notNull(),
+}, (t) => [unique("targets_goal_start").on(t.goalId, t.startDate)]);
+
+// steps of a steps goal, or ideas of a repeating goal
+export const steps = sqliteTable("steps", {
+  id: integer("id").primaryKey(),
+  goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
+  parentId: integer("parent_id").references((): AnySQLiteColumn => steps.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  plannedQuarter: integer("planned_quarter"),
+  dueDate: text("due_date"),
+  doneDate: text("done_date"),
+  droppedDate: text("dropped_date"),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [index("steps_goal").on(t.goalId)]);
+
+export const logs = sqliteTable("logs", {
+  id: integer("id").primaryKey(),
+  goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
+  stepId: integer("step_id").references(() => steps.id, { onDelete: "set null" }),
+  date: text("date").notNull(),
+  amount: real("amount").notNull(),
+  note: text("note").notNull().default(""),
+  link: text("link").notNull().default(""),
+}, (t) => [index("logs_goal_date").on(t.goalId, t.date)]);
+
+export const reviews = sqliteTable("reviews", {
+  id: integer("id").primaryKey(),
+  year: integer("year").notNull(),
+  month: integer("month").notNull(),
+  wentWell: text("went_well").notNull().default(""),
+  gotInTheWay: text("got_in_the_way").notNull().default(""),
+  toChange: text("to_change").notNull().default(""),
+}, (t) => [unique("reviews_year_month").on(t.year, t.month)]);

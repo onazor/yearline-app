@@ -1,0 +1,54 @@
+@AGENTS.md
+
+# Yearline
+
+A yearly goal tracking app for one user. Used on a laptop for planning and on a phone for quick logging.
+
+A goal is created once per year. Quarter and month pages are filtered views of it. Never copy a goal for each quarter.
+
+## Commands
+
+- `npm run dev`: start the app at http://localhost:3000
+- `TODAY=2027-01-15 npm run dev`: start the app on another day
+- `npm test`: run the unit tests
+- `npm run typecheck`, `npm run lint`, `npm run build`: other checks, run all of them before a commit
+- `npm run db:generate`: create a migration after changing `lib/schema.ts`
+- `npm run db:setup`: update the database and load the 2027 goals, safe to run again
+
+## Files
+
+- `lib/schema.ts`: tables. Ask before adding a table.
+- `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
+- `lib/seed.ts`: starting data for 2027
+- `yearline.db`: private data. Never commit it, and never delete it or run tests on it.
+
+## Code style
+
+- Write simple and direct code. Avoid extra layers, clever syntax, and helper functions that are used only once.
+- Keep connected code on one line when it is still easy to read. Do not split short calls or conditions across many lines.
+- Start code comments with a lowercase letter, unless the first word is a proper noun, acronym, or code name.
+- Do not add a package when a few lines of code will do.
+- Do not use em dashes anywhere, including interface text.
+- Files in `lib` import each other with the `.ts` ending, because Node runs the scripts directly.
+
+## Progress rules
+
+Totals, yearly and quarterly targets, and status are always calculated, never stored.
+
+- Dates are plain `YYYY-MM-DD` text in Asia/Manila time.
+- Repeating goals add up log amounts against the target per week, month, or quarter. Negative amounts are allowed.
+- Show the yearly total and the number of periods met together.
+- A target row applies from its start date. The target on a period's first day is used for the whole period, so new targets must start on the first day of a period.
+- A target of 0 means no target. Pausing a goal adds a 0 target from the next period, and resuming adds the old target back. These periods are not counted as missed.
+- Weeks start on Monday and belong to the month, quarter, and year of that Monday. Logs from January 1 to 3, 2027 are shown but not counted for weekly goals.
+- Weekly goals accept logs until the Sunday of their last week. For 2027 this is January 2, 2028, and those logs show only in 2027.
+- Repeating goals are behind when the total so far is less than the target of all finished periods. Logs in the current period can help, but never make a goal behind.
+- Each top-level step counts equally. A step with sub-steps counts by the share of its sub-steps that are done, and it is done when they all are. Sub-steps are one level deep only.
+- Steps goals are behind only when an unfinished step or sub-step is past its due date or planned quarter.
+- A step belongs to its planned quarter, or else the quarter it was done, or else the quarter it is due.
+- Dropped steps stay in the history but do not count.
+- A period with no logs shows "No entries", not "0".
+
+## Not in this version
+
+Multiple users, sharing, notifications, AI features, calendar sync, a native mobile app, and importing 2026 data from Notion.

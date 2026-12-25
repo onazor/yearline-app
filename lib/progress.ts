@@ -1,0 +1,140 @@
+// all progress rules live here as plain functions, with no database or screen code
+
+export type Period = "week" | "month" | "quarter";
+export type Target = { startDate: string; amount: number };
+export type Log = { date: string; amount: number };
+export type Step = { id: number; parentId: number | null; plannedQuarter: number | null; dueDate: string | null; doneDate: string | null; droppedDate: string | null };
+export type PeriodResult = { start: string; end: string; month: number; quarter: number; total: number; target: number; met: boolean; logCount: number };
+export type Status = "on track" | "behind";
+
+// dates
+
+// set TODAY=2027-01-15 to try the app on another day
+export function today(now = new Date()) {
+  return process.env.TODAY || new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Manila" }).format(now);
+}
+
+export function addDays(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export const yearOf = (date: string) => Number(date.slice(0, 4));
+export const monthOf = (date: string) => Number(date.slice(5, 7));
+export const quarterOf = (date: string) => Math.ceil(monthOf(date) / 3);
+
+const firstOfMonth = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}-01`;
+
+export function quarterEnd(year: number, quarter: number) {
+  return addDays(quarter === 4 ? firstOfMonth(year + 1, 1) : firstOfMonth(year, quarter * 3 + 1), -1);
+}
+
+export function periodStart(date: string, period: Period) {
+  if (period === "month") return firstOfMonth(yearOf(date), monthOf(date));
+  if (period === "quarter") return firstOfMonth(yearOf(date), quarterOf(date) * 3 - 2);
+  // getUTCDay is 0 on Sunday, so shift it to make Monday 0
+  const daysSinceMonday = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+  return addDays(date, -daysSinceMonday);
+}
+
+// 31 days after the first of a month is always in the next month, and 100 days does the same for quarters
+export function nextPeriodStart(start: string, period: Period) {
+  return periodStart(addDays(start, { week: 7, month: 31, quarter: 100 }[period]), period);
+}
+
+// a period belongs to the year of its first day, so a week belongs to the year of its Monday
+export function periodStarts(year: number, period: Period) {
+  let start = periodStart(`${year}-01-01`, period);
+  if (yearOf(start) < year) start = nextPeriodStart(start, period);
+  const starts = [];
+  for (; yearOf(start) === year; start = nextPeriodStart(start, period)) starts.push(start);
+  return starts;
+}
+
+// weekly goals accept logs until the Sunday of their last week, which can be in early January
+export function logDateRange(year: number, period: Period) {
+  return { from: `${year}-01-01`, to: addDays(nextPeriodStart(periodStarts(year, period).at(-1)!, period), -1) };
+}
+
+// repeating goals
+
+// rounding to 2 decimals keeps centavos exact when amounts are added
+const sum = (amounts: number[]) => Math.round(amounts.reduce((a, b) => a + b, 0) * 100) / 100;
+
+export function targetOn(targets: Target[], date: string) {
+  const started = targets.filter((t) => t.startDate <= date).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return started.at(-1)?.amount ?? 0;
+}
+
+// one result for each period of the year, logs outside those periods are not counted
+export function periodResults(year: number, period: Period, targets: Target[], logs: Log[]): PeriodResult[] {
+  return periodStarts(year, period).map((start) => {
+    const end = addDays(nextPeriodStart(start, period), -1);
+    const periodLogs = logs.filter((l) => l.date >= start && l.date <= end);
+    const total = sum(periodLogs.map((l) => l.amount));
+    const target = targetOn(targets, start);
+    return { start, end, month: monthOf(start), quarter: quarterOf(start), total, target, met: target > 0 && total >= target, logCount: periodLogs.length };
+  });
+}
+
+// works for a month, a quarter, or the full year: filter the results first, then add them up
+export function addUp(results: PeriodResult[]) {
+  const withTarget = results.filter((r) => r.target > 0);
+  return {
+    total: sum(results.map((r) => r.total)),
+    target: sum(results.map((r) => r.target)),
+    periodsMet: withTarget.filter((r) => r.met).length,
+    periods: withTarget.length,
+    logCount: results.reduce((count, r) => count + r.logCount, 0),
+  };
+}
+
+export function repeatingStatus(results: PeriodResult[], today: string): Status {
+  const finished = addUp(results.filter((r) => r.end < today));
+  if (finished.target === 0) return "on track";
+  // the current period can help, but spending savings now does not count as behind until the period ends
+  const current = Math.max(0, addUp(results.filter((r) => r.end >= today)).total);
+  return finished.total + current >= finished.target ? "on track" : "behind";
+}
+
+// steps goals
+
+// dropped steps do not count
+export const topSteps = <T extends Step>(steps: T[]) => steps.filter((s) => !s.parentId && !s.droppedDate);
+export const subSteps = <T extends Step>(steps: T[], parentId: number) => steps.filter((s) => s.parentId === parentId && !s.droppedDate);
+
+// 0 to 1, a step with sub-steps counts by the share of its sub-steps that are done
+export function stepShare(step: Step, steps: Step[]) {
+  const subs = subSteps(steps, step.id);
+  return subs.length ? subs.filter((s) => s.doneDate).length / subs.length : step.doneDate ? 1 : 0;
+}
+
+// a step with sub-steps is done on the day its last sub-step was done
+export function stepDoneDate(step: Step, steps: Step[]) {
+  if (stepShare(step, steps) < 1) return null;
+  const subs = subSteps(steps, step.id);
+  return subs.length ? subs.map((s) => s.doneDate!).sort().at(-1)! : step.doneDate;
+}
+
+// the planned quarter, or else the quarter it was done or is due, or null when there is no plan yet
+export function stepQuarter(step: Step, steps: Step[], year: number) {
+  if (step.plannedQuarter) return step.plannedQuarter;
+  const date = stepDoneDate(step, steps) ?? step.dueDate;
+  return date && yearOf(date) === year ? quarterOf(date) : null;
+}
+
+export function stepsProgress(steps: Step[]) {
+  const shares = topSteps(steps).map((s) => stepShare(s, steps));
+  return { done: shares.filter((s) => s === 1).length, total: shares.length, share: shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : 0 };
+}
+
+export function isStepBehind(step: Step, steps: Step[], year: number, today: string) {
+  if (step.droppedDate || stepShare(step, steps) === 1) return false;
+  return (!!step.dueDate && step.dueDate < today) || (!!step.plannedQuarter && quarterEnd(year, step.plannedQuarter) < today);
+}
+
+export function stepsStatus(steps: Step[], year: number, today: string): Status {
+  const counted = topSteps(steps).flatMap((s) => [s, ...subSteps(steps, s.id)]);
+  return counted.some((s) => isStepBehind(s, steps, year, today)) ? "behind" : "on track";
+}
