@@ -80,7 +80,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - Icons are black lines drawn with `Icon.tsx`. Do not add an icon package.
 - Pages have a large title, then content in simple rows with thin lines. A goal shows its details as properties, and the Year page is a table grouped by category.
 - The device's own font, warm gray text, and one blue for progress and for the main button of a page or form. Buttons that repeat in rows, such as +1, stay white. No gradients, no cards, no middle dots, and shadows only on popups.
-- A category is a bold name with a black icon (`CategoryName.tsx`), without a colored background. A new category needs an icon.
+- A category is a name with a black icon (`CategoryName.tsx`). On the Year and Quarter pages it is bold and white on a gray row (`category-row`), to stand out from its goals. A new category needs an icon.
 - The column names of the Year table are white on a color near black (`--table-head`).
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.

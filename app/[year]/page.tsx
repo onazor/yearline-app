@@ -53,8 +53,8 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
       {categories.filter((c) => shown.some((g) => g.category === c)).map((c) => {
         const inCategory = shown.filter((g) => g.category === c);
         return (
-          <section key={c} aria-label={c} className="mt-8 lg:mt-2">
-            <h2 className="row pb-1 text-xl font-bold lg:pl-2"><CategoryName name={c} /></h2>
+          <section key={c} aria-label={c} className="mt-8 lg:mt-0">
+            <h2 className="category-row lg:mx-0"><CategoryName name={c} /></h2>
             <ul>{inCategory.map((g) => <GoalRow key={g.id} goal={g} now={now} />)}</ul>
           </section>
         );
