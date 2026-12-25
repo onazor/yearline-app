@@ -22,3 +22,19 @@ To use it on a phone on the same Wi-Fi, run `npm run build` and `npm start`, the
 A new password logs out every device. Never set `NO_LOGIN` on a real server, because it turns the login off.
 
 All data is in `yearline.db`. Git ignores this file, so back it up yourself. You can also export everything from the Settings page.
+
+## Online version
+
+The app runs on Vercel, and the database is on Turso. Both are in Tokyo (`hnd1` in `vercel.json`), because the app should be close to its database.
+
+Vercel needs three settings, for Production only, saved as Secrets:
+
+- `DATABASE_URL`: from `turso db show yearline --url`
+- `DATABASE_AUTH_TOKEN`: from `turso db tokens create yearline`
+- `PASSWORD_HASH`: from `npm run password`
+
+`npm run db:upload-copy` makes `upload.db`, a copy of the local database that Turso can import. It does not change `yearline.db`.
+
+The local and online databases are separate and do not sync. After going online, use only the online app for goals and logs.
+
+When a migration is added, put `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in `.env.turso` and run `npm run db:migrate:online` before pushing the code.

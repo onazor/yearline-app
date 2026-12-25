@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createSession, isPassword } from "@/lib/session";
 
 // after 10 wrong passwords, nobody can log in for 15 minutes. Devices that are already logged in keep working.
+// Vercel can run more than one copy of the app, and each copy counts on its own, so the password must also be long.
 const maxFailures = 10;
 const waitTime = 15 * 60 * 1000;
 let failures: number[] = [];

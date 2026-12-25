@@ -16,6 +16,10 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 - `npm run db:generate`: create a migration after changing `lib/schema.ts`
 - `npm run db:setup`: update the database and load the 2027 goals, safe to run again
 
+## Online version
+
+Vercel runs the app and Turso holds the database. Every push to `main` goes online. The steps and settings are in `README.md`. Run `npm run db:migrate:online` before pushing a new migration, and ask first, because it changes the real data.
+
 ## Files
 
 - `lib/schema.ts`: tables. Ask before adding a table.

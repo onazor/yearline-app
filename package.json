@@ -15,7 +15,9 @@
     "db:setup": "npm run db:migrate && npm run db:seed",
     "test:e2e": "sh scripts/e2e.sh",
     "try": "export DATABASE_URL=file:try.db TODAY=2027-01-15 NO_LOGIN=1; npm run db:setup && next build && next start -p 3001",
-    "password": "node scripts/password.ts"
+    "password": "node scripts/password.ts",
+    "db:upload-copy": "rm -f upload.db upload.db-* ; sqlite3 yearline.db \"VACUUM INTO 'upload.db'\" && sqlite3 upload.db 'PRAGMA journal_mode=wal; PRAGMA wal_checkpoint(truncate);'",
+    "db:migrate:online": "set -a; . ./.env.turso; set +a; npm run db:migrate"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
