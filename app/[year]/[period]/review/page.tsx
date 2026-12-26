@@ -9,7 +9,7 @@ import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, fullDate, resultText } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
-import { addUp, isStepToReview, monthOf, monthSummary, nextPeriodStart, periodResults, stepDoneDate, stepQuarter, subSteps, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, isStepToReview, isYearly, monthOf, monthSummary, nextPeriodStart, periodResults, stepDoneDate, stepQuarter, subSteps, today, topSteps, yearOf } from "@/lib/progress";
 import { goals, reviews } from "@/lib/schema";
 
 const monthPath = (year: number, month: number) => `/${year}/${String(month).padStart(2, "0")}/review`;
@@ -39,10 +39,12 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
     const periods = periodResults(year, goal.period!, goal.targets, goal.logs);
     const summary = monthSummary(periods, goal.logs, goal.period!, month);
     const inQuarter = addUp(periods.filter((r) => r.quarter === quarter));
-    const hasTarget = goal.period === "quarter" ? inQuarter.target > 0 : summary.target > 0;
+    // quarterly goals and goals for the whole year are compared with the quarter
+    const byQuarter = goal.period === "quarter" || isYearly(goal.targets);
+    const hasTarget = byQuarter ? inQuarter.target > 0 : summary.target > 0;
     if (!summary.logCount && (!hasTarget || goal.status === "dropped")) return [];
-    const detail = goal.period === "quarter" ? `${resultText(inQuarter, goal.unit!)} for Q${quarter}` : goal.period === "week" ? `${summary.periodsMet} of ${summary.periods} weeks met` : !summary.target ? "No target" : summary.periodsMet ? "Target met" : isOver ? "Target not met" : "In progress";
-    return { goal, detail: summary.logCount || goal.period === "quarter" ? detail : "Check if you forgot to log", text: summary.logCount ? resultText(summary, goal.unit!) : "No entries" };
+    const detail = byQuarter ? `${resultText(inQuarter, goal.unit!)} for Q${quarter}` : goal.period === "week" ? `${summary.periodsMet} of ${summary.periods} weeks met` : !summary.target ? "No target" : summary.periodsMet ? "Target met" : isOver ? "Target not met" : "In progress";
+    return { goal, detail: summary.logCount || byQuarter ? detail : "Check if you forgot to log", text: summary.logCount ? resultText(byQuarter ? { ...summary, target: 0 } : summary, goal.unit!) : "No entries" };
   });
 
   const stepGoals = allGoals.filter((g) => g.type === "steps");

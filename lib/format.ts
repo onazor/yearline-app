@@ -1,4 +1,4 @@
-import type { Period, PeriodResult } from "./progress.ts";
+import { periodStarts, type Period, type PeriodResult } from "./progress.ts";
 
 export const formatNumber = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -6,6 +6,14 @@ export const formatNumber = (n: number) => n.toLocaleString("en-US", { maximumFr
 export const unitFor = (amount: number, unit: string) => (Math.abs(amount) === 1 ? unit.replace(/s$/, "") : unit);
 
 export const amountText = (amount: number, unit: string) => `${formatNumber(amount)} ${unitFor(amount, unit)}`;
+
+// "12 runs per month", or "6 books per year" when the share of a month is not a whole number
+export function targetText(amount: number, unit: string, period: Period, year: number) {
+  return Number.isInteger(amount) ? `${amountText(amount, unit)} per ${period}` : `${amountText(amount * periodStarts(year, period).length, unit)} per year`;
+}
+
+// reads "20,000" as 20000, and "0,5" as 0.5 because some countries write decimals with a comma
+export const parseAmount = (text: string) => Number(/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(text) ? text.replaceAll(",", "") : text.replace(",", "."));
 
 // "7 of 12 runs", or just "7 runs" when there is no target
 export const resultText = (r: { total: number; target: number }, unit: string) => (r.target ? `${formatNumber(r.total)} of ${amountText(r.target, unit)}` : amountText(r.total, unit));

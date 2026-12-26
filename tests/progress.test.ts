@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, behindBy, isDate, isStepToReview, isStepUpcoming, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, behindBy, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -161,6 +161,16 @@ describe("repeating goals", () => {
     expect(repeatingStatus(results, "2027-02-01")).toBe("behind");
     expect(behindBy(results, "2027-01-31")).toBe(0);
     expect(behindBy(results, "2027-02-01")).toBe(addUp(results.slice(0, 1)).target - results[0].total);
+  });
+
+  test("6 books a year needs one book after every two months", () => {
+    const results = periodResults(2027, "month", [from(0.5)], []);
+    expect(addUp(results).target).toBe(6);
+    expect(isYearly([from(0.5)])).toBe(true);
+    expect(isYearly([from(12)])).toBe(false);
+    expect(behindBy(results, "2027-02-10")).toBe(0);
+    expect(behindBy(results, "2027-03-01")).toBe(1);
+    expect(behindBy(results, "2027-04-01")).toBe(1);
   });
 
   test("runs this month can make up for last month", () => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { amountText, formatDate } from "@/lib/format";
+import { amountText, formatDate, targetText } from "@/lib/format";
 import type { Goal } from "@/lib/goals";
 import { lastTarget, quarterMonths, stepQuarter, topSteps } from "@/lib/progress";
 import { CategoryIcon } from "./CategoryName";
@@ -75,7 +75,7 @@ export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; no
               {repeating.map((g) => (
                 <li key={g.id} className="row flex gap-2.5 py-2">
                   <CategoryIcon name={g.category} className="mt-0.5 size-4.5" />
-                  <div className="min-w-0"><Link href={`/goals/${g.id}`} className="title-link leading-snug">{g.title}</Link><p className="text-sm text-muted">{amountText(lastTarget(g.targets)?.amount ?? 0, g.unit!)} per {g.period}</p></div>
+                  <div className="min-w-0"><Link href={`/goals/${g.id}`} className="title-link leading-snug">{g.title}</Link><p className="text-sm text-muted">{targetText(lastTarget(g.targets)?.amount ?? 0, g.unit!, g.period!, g.year)}</p></div>
                 </li>
               ))}
             </ul>

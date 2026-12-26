@@ -9,7 +9,7 @@ import { StatusTag } from "@/app/components/StatusTag";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, resultText } from "@/lib/format";
 import { findGoals, statusText, type Goal } from "@/lib/goals";
-import { addUp, logMonth, monthOf, monthSummary, periodResults, stepQuarter, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, isYearly, logMonth, monthOf, monthSummary, periodResults, stepQuarter, today, topSteps, yearOf } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
 
 export async function generateMetadata({ params }: PageProps<"/[year]/[period]">): Promise<Metadata> {
@@ -74,7 +74,7 @@ const monthName = (month: number) => formatDate(`2027-${String(month).padStart(2
 
 function QuarterTotal({ goal, quarter }: { goal: Goal; quarter: number }) {
   const total = addUp(periodResults(goal.year, goal.period!, goal.targets, goal.logs).filter((r) => r.quarter === quarter));
-  return <p className="text-sm text-muted">{resultText(total, goal.unit!)}, {total.periodsMet} of {total.periods} {goal.period}{total.periods === 1 ? "" : "s"} met</p>;
+  return <p className="text-sm text-muted">{resultText(total, goal.unit!)}{!isYearly(goal.targets) && `, ${total.periodsMet} of ${total.periods} ${goal.period}${total.periods === 1 ? "" : "s"} met`}</p>;
 }
 
 function Months({ goal, months, now }: { goal: Goal; months: number[]; now: string }) {
@@ -85,7 +85,8 @@ function Months({ goal, months, now }: { goal: Goal; months: number[]; now: stri
   return (
       <ol className="mt-3 grid grid-cols-3 gap-x-3 sm:gap-x-6 lg:mt-0">
         {months.map((month) => {
-          const summary = monthSummary(results, goal.logs, period, month);
+          // a target for the whole year has no target for one month
+          const summary = { ...monthSummary(results, goal.logs, period, month), ...(isYearly(goal.targets) && { target: 0 }) };
           const logs = goal.logs.filter((l) => logMonth(l.date, goal.year, period) === month).toReversed();
           const isFuture = `${goal.year}-${String(month).padStart(2, "0")}-01` > now;
           const isNow = yearOf(now) === goal.year && monthOf(now) === month;
@@ -94,7 +95,7 @@ function Months({ goal, months, now }: { goal: Goal; months: number[]; now: stri
               <p className={`mb-1 ${isNow ? "font-medium" : "text-muted"}`}>{monthName(month)}</p>
               {summary.target > 0 && <ProgressBar share={summary.total / summary.target} />}
               <p className="mt-1">{summary.logCount ? resultText(summary, unit) : isFuture && summary.target ? `Target ${amountText(summary.target, unit)}` : isFuture ? "Not started" : "No entries"}</p>
-              {period === "week" && summary.logCount > 0 && <p className="text-muted">{summary.periodsMet} of {summary.periods} weeks met</p>}
+              {period === "week" && !isYearly(goal.targets) && summary.logCount > 0 && <p className="text-muted">{summary.periodsMet} of {summary.periods} weeks met</p>}
               {logs.length > 0 && (
                 // the lists start closed, so the page stays short
                 <details>

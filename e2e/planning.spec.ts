@@ -38,6 +38,28 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
   await expect(page.getByRole("link", { name: "Swim", exact: true })).toHaveCount(0);
 });
 
+test("read 6 books for the whole year instead of one each month", async ({ page }) => {
+  await page.goto("/goals/4");
+  await page.getByText("1 book per month").first().click();
+  await page.getByLabel(/^New target/).fill("6");
+  await page.getByLabel("For each").selectOption("year");
+  await page.getByLabel("Starting from").selectOption("2027-01-01");
+  await page.getByRole("button", { name: "Change target" }).click();
+  await expect(region(page, "Progress")).toContainText("0 of 6 books this year");
+  await expect(region(page, "Progress")).toContainText("6 books per year");
+  await expect(region(page, "Progress")).not.toContainText("months met");
+  await page.goto("/");
+  await expect(page.getByRole("listitem").filter({ hasText: "Read one book each month" })).toContainText("0 of 6 books this year");
+
+  await page.goto("/goals/4");
+  await page.getByText("6 books per year").first().click();
+  await page.getByLabel(/^New target/).fill("1");
+  await page.getByLabel("For each").selectOption("month");
+  await page.getByLabel("Starting from").selectOption("2027-01-01");
+  await page.getByRole("button", { name: "Change target" }).click();
+  await expect(region(page, "Progress")).toContainText("0 of 12 books this year, 0 of 12 months met");
+});
+
 test("create a steps goal, and keep a goal that has logs", async ({ page }) => {
   await page.goto("/goals/new?year=2027");
   await page.getByLabel("Title").fill("Learn to cook");

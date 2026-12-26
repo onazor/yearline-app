@@ -82,6 +82,9 @@ export function targetOn(targets: Target[], date: string) {
 // the newest target that is not 0, used when a goal is resumed or brought to a new year
 export const lastTarget = (targets: Target[]) => targets.filter((t) => t.amount > 0).sort((a, b) => a.startDate.localeCompare(b.startDate)).at(-1);
 
+// a target for the whole year is saved as an even share for each period, so 6 books a year is 0.5 a month
+export const isYearly = (targets: Target[]) => !Number.isInteger(lastTarget(targets)?.amount ?? 0);
+
 // pausing sets the target to 0 from the next period, or returns null when no period with a target has started
 export function pauseTargets(year: number, period: Period, targets: Target[], today: string) {
   const next = periodStarts(year, period).find((start) => start > today);
@@ -134,9 +137,11 @@ export function monthSummary(results: PeriodResult[], logs: Log[], period: Perio
 export function behindBy(results: PeriodResult[], today: string) {
   const finished = addUp(results.filter((r) => r.end < today));
   if (finished.target === 0) return 0;
+  // half a book cannot be missing, so 6 books a year needs the first one after two months
+  const needed = Math.floor(finished.target);
   // the current period can help, but spending savings now does not count as behind until the period ends
   const current = Math.max(0, addUp(results.filter((r) => r.end >= today)).total);
-  return Math.max(0, sum([finished.target, -finished.total, -current]));
+  return Math.max(0, sum([needed, -finished.total, -current]));
 }
 
 export const repeatingStatus = (results: PeriodResult[], today: string): Status => (behindBy(results, today) ? "behind" : "on track");

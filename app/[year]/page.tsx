@@ -10,7 +10,7 @@ import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, statusText, type Goal } from "@/lib/goals";
-import { addUp, periodResults, stepQuarter, stepShare, stepsProgress, today, topSteps } from "@/lib/progress";
+import { addUp, isYearly, periodResults, stepQuarter, stepShare, stepsProgress, today, topSteps } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
 
 export async function generateMetadata({ params }: PageProps<"/[year]">): Promise<Metadata> {
@@ -98,7 +98,7 @@ function repeatingCells(goal: Goal, now: string) {
     if (!r.target) return { text: "No target", muted: true, achieved: false };
     return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, achieved: false };
   });
-  return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
+  return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: isYearly(goal.targets) ? "" : `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
 }
 
 function stepsCells(goal: Goal) {

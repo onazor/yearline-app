@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BringForwardForm } from "@/app/components/BringForwardForm";
 import { requireLogin } from "@/lib/auth";
-import { amountText } from "@/lib/format";
+import { targetText } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
 import { lastTarget, stepShare, topSteps } from "@/lib/progress";
 import { goals } from "@/lib/schema";
@@ -22,7 +22,7 @@ export default async function StartYearPage({ params }: PageProps<"/[year]/start
     const target = lastTarget(g.targets);
     const left = topSteps(g.steps).filter((s) => stepShare(s, g.steps) < 1).length;
     const noun = g.type === "steps" ? "unfinished step" : "open idea";
-    const info = [target && `${amountText(target.amount, g.unit!)} per ${g.period}`, (g.type === "steps" || left > 0) && `${left} ${noun}${left === 1 ? "" : "s"}`, g.status !== "active" && g.status].filter(Boolean).join(", ");
+    const info = [target && targetText(target.amount, g.unit!, g.period!, g.year), (g.type === "steps" || left > 0) && `${left} ${noun}${left === 1 ? "" : "s"}`, g.status !== "active" && g.status].filter(Boolean).join(", ");
     const alreadyThere = newGoals.some((n) => n.title === g.title);
     // finished goals start unticked
     const finished = g.status === "done" || g.status === "dropped" || (g.type === "steps" && g.steps.length > 0 && left === 0);

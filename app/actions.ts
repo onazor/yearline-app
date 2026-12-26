@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { fullDate } from "@/lib/format";
+import { fullDate, parseAmount } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
 import { isDate, lastTarget, logDateRange, logQuarter, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
 import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
@@ -149,8 +149,10 @@ export async function createGoal(form: FormData): Promise<{ id: number } | { err
   const category = text(form, "category");
   const type = text(form, "type");
   const unit = text(form, "unit");
-  const period = text(form, "period");
-  const amount = Number(text(form, "amount"));
+  // a goal for the whole year is counted by month
+  const forYear = text(form, "period") === "year";
+  const period = forYear ? "month" : text(form, "period");
+  const amount = parseAmount(text(form, "amount")) / (forYear ? 12 : 1);
   const startDate = text(form, "startDate");
   if (!Number.isInteger(year) || year < 2000 || year > 2099) return { error: "Enter a year from 2000 to 2099." };
   if (!title) return { error: "Enter a title." };
@@ -209,9 +211,9 @@ export async function deleteGoal(id: number) {
 export async function saveTarget(goalId: number, form: FormData) {
   await requireLogin();
   const [goal] = await db.select().from(goals).where(eq(goals.id, goalId));
-  const amount = Number(text(form, "amount"));
-  const startDate = text(form, "startDate");
   if (!goal?.period) return "This goal does not use targets.";
+  const amount = parseAmount(text(form, "amount")) / (text(form, "per") === "year" ? periodStarts(goal.year, goal.period).length : 1);
+  const startDate = text(form, "startDate");
   if (!(amount > 0 && Number.isFinite(amount))) return "Enter a target above 0.";
   if (!periodStarts(goal.year, goal.period).includes(startDate)) return "Choose when the target starts.";
   await db.insert(targets).values({ goalId, startDate, amount }).onConflictDoUpdate({ target: [targets.goalId, targets.startDate], set: { amount } });

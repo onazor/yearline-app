@@ -16,7 +16,9 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
   const { error, pending, save } = useSave();
   const [year, setYear] = useState(firstYear);
   const [type, setType] = useState<Goal["type"]>(goal?.type ?? "repeating");
-  const [period, setPeriod] = useState<Period>(goal?.period ?? "month");
+  const [per, setPer] = useState<Period | "year">(goal?.period ?? "month");
+  // a goal for the whole year is counted by month
+  const period = per === "year" ? "month" : per;
   const [confirming, setConfirming] = useState(false);
 
   const options = year >= 2000 && year <= 2099 ? periodResults(year, period, [], []) : [];
@@ -54,8 +56,8 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
       {type === "repeating" && <label className="label">Unit, such as runs, books, or PHP<input name="unit" required defaultValue={goal?.unit ?? ""} className="field text-ink" /></label>}
       {type === "repeating" && !goal && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="label">Target<input name="amount" type="number" step="any" min="0" required className="field text-ink" /></label>
-          <label className="label">For each<select name="period" value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="field text-ink"><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option></select></label>
+          <label className="label">Target<input name="amount" inputMode="decimal" autoComplete="off" required className="field text-ink" /></label>
+          <label className="label">For each<select name="period" value={per} onChange={(e) => setPer(e.target.value as Period | "year")} className="field text-ink"><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select></label>
           <label className="label">Starting from<select key={`${year} ${period}`} name="startDate" defaultValue={currentStart} className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{periodName(o, period)}</option>)}</select></label>
         </div>
       )}

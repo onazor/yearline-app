@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireLogin } from "@/lib/auth";
 import { formatDate, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { isStepBehind, isStepUpcoming, nextPeriodStart, periodResults, periodStart, periodStarts, quarterOf, subSteps, today, topSteps, yearOf, type Period } from "@/lib/progress";
+import { addUp, isStepBehind, isStepUpcoming, isYearly, nextPeriodStart, periodResults, periodStart, periodStarts, quarterOf, subSteps, today, topSteps, yearOf, type Period } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 import { CategoryIcon } from "./components/CategoryName";
 import { LogRow } from "./components/LogRow";
@@ -120,6 +120,9 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
   const period = goal.period as Period;
   const results = periodResults(goal.year, period, goal.targets, goal.logs);
   const current = results.find((r) => r.start === periodStart(now, period));
+  // a target for the whole year shows the progress of the year
+  const yearly = isYearly(goal.targets);
+  const shown = yearly ? addUp(results) : current;
   const loggedToday = goal.logs.filter((l) => l.date === now).length;
 
   return (
@@ -129,10 +132,10 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
         <div className="min-w-0 flex-1">
           <Link href={`/goals/${goal.id}`} className="title-link leading-snug">{goal.title}</Link>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm">
-            <p>{current ? resultText(current, goal.unit!) : `The first counted week starts ${formatDate(periodStarts(goal.year, period)[0])}`}{loggedToday > 0 && <span className="text-muted">, {loggedToday} today</span>}</p>
+            <p>{shown ? `${resultText(shown, goal.unit!)}${yearly ? " this year" : ""}` : `The first counted week starts ${formatDate(periodStarts(goal.year, period)[0])}`}{loggedToday > 0 && <span className="text-muted">, {loggedToday} today</span>}</p>
             {statusText(goal, now) === "Behind" && <StatusTag status="Behind" />}
           </div>
-          {current && current.target > 0 && <ProgressBar share={current.total / current.target} className="mt-1.5 max-w-60" />}
+          {shown && shown.target > 0 && <ProgressBar share={shown.total / shown.target} className="mt-1.5 max-w-60" />}
         </div>
       </div>
       <QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday />
