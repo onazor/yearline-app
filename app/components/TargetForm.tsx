@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteTarget, saveTarget } from "@/app/actions";
+import { deleteTarget, saveTarget, saveYearTarget } from "@/app/actions";
 import { ErrorText } from "./ErrorText";
 import { useSave } from "./useSave";
 
@@ -24,6 +24,28 @@ export function TargetForm({ goalId, unit, period, options, defaultStart, yearly
         <button disabled={pending} className="button">Change target</button>
       </div>
       <p className="mt-2 text-sm text-muted">Results before this date stay the same. A target for the year is spread evenly over its months, so you can still see if you are behind.</p>
+      <ErrorText>{error}</ErrorText>
+    </form>
+  );
+}
+
+// for books and other things that are counted for the year
+export function YearTargetForm({ goalId, unit, year, total }: { goalId: number; unit: string; year: number; total: number }) {
+  const { error, pending, save } = useSave();
+
+  function submit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    save(() => saveYearTarget(goalId, form));
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label htmlFor="year-target" className="label">How many {unit} in {year}?</label>
+      <div className="mt-1 flex gap-2">
+        <input id="year-target" name="total" inputMode="numeric" autoComplete="off" required defaultValue={total} className="field max-w-24 text-ink" />
+        <button disabled={pending} className="button button-primary">Save target</button>
+      </div>
       <ErrorText>{error}</ErrorText>
     </form>
   );

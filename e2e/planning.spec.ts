@@ -38,25 +38,26 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
   await expect(page.getByRole("link", { name: "Swim", exact: true })).toHaveCount(0);
 });
 
-test("read 6 books for the whole year instead of one each month", async ({ page }) => {
+test("choose how many books to read in the year", async ({ page }) => {
   await page.goto("/goals/4");
-  await page.getByText("1 book per month").first().click();
-  await page.getByLabel(/^New target/).fill("6");
-  await page.getByLabel("For each").selectOption("year");
-  await page.getByLabel("Starting from").selectOption("2027-01-01");
-  await page.getByRole("button", { name: "Change target" }).click();
-  await expect(region(page, "Progress")).toContainText("0 of 6 books this year");
-  await expect(region(page, "Progress")).toContainText("6 books per year");
-  await expect(region(page, "Progress")).not.toContainText("months met");
+  await page.getByText("12 books per year, 1 per month").click();
+  const field = page.getByLabel("How many books in 2027?");
+  const setTotal = async (total: string) => { await field.fill(total); await page.getByRole("button", { name: "Save target" }).click(); };
+  await expect(field).toHaveValue("12");
+  await setTotal("6.5");
+  await expect(page.getByRole("alert").filter({ hasText: "Enter a whole number, such as 6." })).toBeVisible();
+
+  for (const [total, quarters] of [["6", [1, 2, 1, 2]], ["7", [1, 2, 2, 2]]] as const) {
+    await setTotal(total);
+    await expect(region(page, "Progress")).toContainText(`0 of ${total} books this year`);
+    for (const [i, target] of quarters.entries()) await expect(region(page, `Q${i + 1}`)).toContainText(`0 of ${target} book`);
+  }
   await page.goto("/");
-  await expect(page.getByRole("listitem").filter({ hasText: "Read one book each month" })).toContainText("0 of 6 books this year");
+  await expect(page.getByRole("listitem").filter({ hasText: "Read one book each month" })).toContainText("0 of 7 books this year");
 
   await page.goto("/goals/4");
-  await page.getByText("6 books per year").first().click();
-  await page.getByLabel(/^New target/).fill("1");
-  await page.getByLabel("For each").selectOption("month");
-  await page.getByLabel("Starting from").selectOption("2027-01-01");
-  await page.getByRole("button", { name: "Change target" }).click();
+  await page.getByText("7 books per year").click();
+  await setTotal("12");
   await expect(region(page, "Progress")).toContainText("0 of 12 books this year, 0 of 12 months met");
 });
 

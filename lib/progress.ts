@@ -103,13 +103,20 @@ export function resumeTargets(year: number, period: Period, targets: Target[], t
   return old && targetOn(kept, current) === 0 ? [...kept, { startDate: current, amount: old.amount }] : kept;
 }
 
+// 12 times 1/12 can be 0.9999999 on a computer, so add a little before rounding down
+export const wholePart = (n: number) => Math.floor(n + 1e-6);
+
 // one result for each period of the year, logs outside those periods are not counted
 export function periodResults(year: number, period: Period, targets: Target[], logs: Log[]): PeriodResult[] {
+  let planned = 0;
   return periodStarts(year, period).map((start) => {
     const end = addDays(nextPeriodStart(start, period), -1);
     const periodLogs = logs.filter((l) => l.date >= start && l.date <= end);
     const total = sum(periodLogs.map((l) => l.amount));
-    const target = targetOn(targets, start);
+    // nobody reads half a book, so 0.5 a month becomes 0, 1, 0, 1, and the year still adds up to 6
+    const before = wholePart(planned);
+    planned += targetOn(targets, start);
+    const target = wholePart(planned) - before;
     return { start, end, month: monthOf(start), quarter: quarterOf(start), total, target, met: target > 0 && total >= target, logCount: periodLogs.length };
   });
 }
@@ -137,11 +144,9 @@ export function monthSummary(results: PeriodResult[], logs: Log[], period: Perio
 export function behindBy(results: PeriodResult[], today: string) {
   const finished = addUp(results.filter((r) => r.end < today));
   if (finished.target === 0) return 0;
-  // half a book cannot be missing, so 6 books a year needs the first one after two months
-  const needed = Math.floor(finished.target);
   // the current period can help, but spending savings now does not count as behind until the period ends
   const current = Math.max(0, addUp(results.filter((r) => r.end >= today)).total);
-  return Math.max(0, sum([needed, -finished.total, -current]));
+  return Math.max(0, sum([finished.target, -finished.total, -current]));
 }
 
 export const repeatingStatus = (results: PeriodResult[], today: string): Status => (behindBy(results, today) ? "behind" : "on track");

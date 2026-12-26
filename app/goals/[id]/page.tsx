@@ -11,11 +11,11 @@ import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
 import { StepList } from "@/app/components/StepList";
 import { StatusTag } from "@/app/components/StatusTag";
-import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
+import { DeleteTarget, TargetForm, YearTargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, targetText, unitFor } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { addUp, behindBy, isYearly, lastTarget, logDateRange, logQuarter, periodResults, periodStart, quarterMonths, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, behindBy, isYearly, lastTarget, logDateRange, logQuarter, periodResults, periodStart, quarterMonths, stepQuarter, stepsProgress, targetOn, today, topSteps, wholePart, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -65,13 +65,14 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const unit = goal.unit!;
   const results = periodResults(goal.year, period, goal.targets, goal.logs);
   const year = addUp(results);
-  // a goal of up to 24 a year, such as books or hikes, is shown as a list of named things for each quarter
-  const isList = unit !== "PHP" && (lastTarget(goal.targets)?.amount ?? Infinity) * results.length <= 24;
+  const yearTotal = wholePart((lastTarget(goal.targets)?.amount ?? 0) * results.length);
+  // a goal of up to 50 a year, such as books or hikes, is shown as a list of named things for each quarter
+  const isList = unit !== "PHP" && yearTotal > 0 && yearTotal <= 50;
   const yearly = isYearly(goal.targets);
   const target = targetOn(goal.targets, now > results[0].start ? now : results[0].start);
   const finished = results.filter((r) => r.end < now);
   const behind = behindBy(results, now);
-  const planned = Math.floor(addUp(finished).target);
+  const planned = addUp(finished).target;
   const current = results.find((r) => r.start === periodStart(now, period));
   const range = logDateRange(goal.year, period);
   const logs = goal.logs.filter((l) => !quarter || logQuarter(l.date, goal.year, period) === quarter);
@@ -92,15 +93,16 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           <Property name="Full year">{resultText(year, unit)} this year{!yearly && `, ${year.periodsMet} of ${year.periods} ${period}s met`}{year.target > 0 && <ProgressBar share={year.total / year.target} className="mt-1.5 max-w-60" />}</Property>
           <Property name="Target">
             <details>
-              <summary className="toggle -my-1.5 -ml-1 list-none gap-2 text-ink [&::-webkit-details-marker]:hidden">{target ? targetText(target, unit, period, goal.year) : "No target now"}<span className="text-muted underline decoration-control-border underline-offset-4">Change</span></summary>
+              <summary className="toggle -my-1.5 -ml-1 list-none gap-2 text-ink [&::-webkit-details-marker]:hidden">{target ? (isList ? `${amountText(yearTotal, unit)} per year${yearly || goal.targets.length > 1 ? "" : `, ${formatNumber(target)} per ${period}`}` : targetText(target, unit, period, goal.year)) : "No target now"}<span className="text-muted underline decoration-control-border underline-offset-4">Change</span></summary>
               <div className="mt-3 rounded-md bg-sidebar p-3">
-                <ul>
+                {!isList && <ul>
                   {goal.targets.map((t) => {
                     const label = `${t.amount ? targetText(t.amount, unit, period, goal.year) : "No target, paused"}, from ${fullDate(t.startDate)}`;
                     return <li key={t.id} className="flex items-center justify-between">{label}{goal.targets.length > 1 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
                   })}
-                </ul>
+                </ul>}
                 {goal.status === "paused" ? <p className="pt-3 text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
+                  : isList ? <YearTargetForm key={yearTotal} goalId={goal.id} unit={unit} year={goal.year} total={yearTotal} />
                   : <TargetForm goalId={goal.id} unit={unit} period={period} yearly={yearly} options={results.map((r) => ({ start: r.start, name: periodName(r, period) }))} defaultStart={(results.find((r) => r.start > now) ?? results.at(-1)!).start} />}
               </div>
             </details>

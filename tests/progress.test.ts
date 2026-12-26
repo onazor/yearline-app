@@ -152,7 +152,7 @@ describe("repeating goals", () => {
   });
 
   test("centavos add up exactly", () => {
-    expect(periodResults(2027, "month", [from(0.3)], [log("2027-01-05", 0.1), log("2027-01-06", 0.2)])[0]).toMatchObject({ total: 0.3, met: true });
+    expect(periodResults(2027, "month", [from(1)], [log("2027-01-05", 0.1), log("2027-01-06", 0.7), log("2027-01-07", 0.2)])[0]).toMatchObject({ total: 1, met: true });
   });
 
   test("the current period is not behind until it ends", () => {
@@ -166,6 +166,8 @@ describe("repeating goals", () => {
   test("6 books a year needs one book after every two months", () => {
     const results = periodResults(2027, "month", [from(0.5)], []);
     expect(addUp(results).target).toBe(6);
+    expect([1, 2, 3, 4].map((q) => addUp(results.filter((r) => r.quarter === q)).target)).toEqual([1, 2, 1, 2]);
+    for (let total = 1; total <= 50; total++) for (const [period, count] of [["month", 12], ["quarter", 4], ["week", 52]] as const) expect(addUp(periodResults(2027, period, [from(total / count)], [])).target).toBe(total);
     expect(isYearly([from(0.5)])).toBe(true);
     expect(isYearly([from(12)])).toBe(false);
     expect(behindBy(results, "2027-02-10")).toBe(0);

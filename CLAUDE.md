@@ -51,7 +51,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Repeating goals add up log amounts against the target per week, month, or quarter. Negative amounts are allowed.
 - Show the yearly total and the number of periods met together.
 - A target row applies from its start date. The target on a period's first day is used for the whole period, so new targets must start on the first day of a period.
-- A target for the whole year is saved as an even share for each period, so 6 books a year is 0.5 a month (`isYearly`). It is shown as "6 books per year", without months met, and the plan so far is rounded down to whole things.
+- A target for the whole year is saved as an even share for each period, so 6 books a year is 0.5 a month (`isYearly`). It is shown as "6 books per year", without months met. `periodResults` turns the shares into whole numbers (0, 1, 0, 1), so no target has decimals and the year always adds up. For goals shown as a list, the form asks only for the total of the year (`YearTargetForm`).
 - A target of 0 means no target. Pausing a goal adds a 0 target from the next period, and resuming adds the old target back. These periods are not counted as missed.
 - Weeks start on Monday and belong to the month, quarter, and year of that Monday. Logs from January 1 to 3, 2027 are shown but not counted for weekly goals.
 - Weekly goals accept logs until the Sunday of their last week. For 2027 this is January 2, 2028, and those logs show only in 2027.
@@ -85,7 +85,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - The column names of the Year table are white on a color near black (`--table-head`).
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
 - On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
-- A repeating goal of up to 24 a year, such as books or hikes, shows its things as a list for each quarter (`NamedList`). Other repeating goals show a table of results and their logs. The target is a property that opens with "Change".
+- A repeating goal of up to 50 a year, such as books or hikes, shows its things as a list for each quarter (`NamedList`). Other repeating goals show a table of results and their logs. The target is a property that opens with "Change".
 - Home has two forms. During the year, logging and the latest logs are on the left, and steps are on the right. Before the first goals start (`NextYear.tsx`), it shows the plan for each quarter, and steps without a quarter get one with a single click.
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.
 - Edit and Delete buttons of a row show on hover or focus on a laptop, and always on a phone.

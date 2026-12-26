@@ -220,6 +220,22 @@ export async function saveTarget(goalId: number, form: FormData) {
   revalidatePath("/", "layout");
 }
 
+// one number for the whole year replaces all targets of the goal
+export async function saveYearTarget(goalId: number, form: FormData) {
+  await requireLogin();
+  const [goal] = await db.select().from(goals).where(eq(goals.id, goalId));
+  const total = parseAmount(text(form, "total"));
+  if (!goal?.period) return "This goal does not use targets.";
+  if (goal.status === "paused") return "This goal is paused. Set it to Active first.";
+  if (!(Number.isInteger(total) && total > 0)) return "Enter a whole number, such as 6.";
+  const starts = periodStarts(goal.year, goal.period);
+  await db.transaction(async (tx) => {
+    await tx.delete(targets).where(eq(targets.goalId, goalId));
+    await tx.insert(targets).values({ goalId, startDate: starts[0], amount: total / starts.length });
+  });
+  revalidatePath("/", "layout");
+}
+
 export async function deleteTarget(id: number) {
   await requireLogin();
   const [target] = await db.select().from(targets).where(eq(targets.id, id));

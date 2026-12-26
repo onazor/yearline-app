@@ -1,4 +1,4 @@
-import { periodStarts, type Period, type PeriodResult } from "./progress.ts";
+import { periodStarts, wholePart, type Period, type PeriodResult } from "./progress.ts";
 
 export const formatNumber = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
@@ -9,7 +9,7 @@ export const amountText = (amount: number, unit: string) => `${formatNumber(amou
 
 // "12 runs per month", or "6 books per year" when the share of a month is not a whole number
 export function targetText(amount: number, unit: string, period: Period, year: number) {
-  return Number.isInteger(amount) ? `${amountText(amount, unit)} per ${period}` : `${amountText(amount * periodStarts(year, period).length, unit)} per year`;
+  return Number.isInteger(amount) ? `${amountText(amount, unit)} per ${period}` : `${amountText(wholePart(amount * periodStarts(year, period).length), unit)} per year`;
 }
 
 // reads "20,000" as 20000, and "0,5" as 0.5 because some countries write decimals with a comma
