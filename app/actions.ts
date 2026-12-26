@@ -7,7 +7,7 @@ import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fullDate } from "@/lib/format";
 import { findGoals } from "@/lib/goals";
-import { isDate, lastTarget, logDateRange, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
+import { isDate, lastTarget, logDateRange, logQuarter, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
 import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
 
 // each action returns a message when something is wrong with the input
@@ -53,9 +53,23 @@ export async function deleteLog(id: number) {
   await requireLogin();
   await db.transaction(async (tx) => {
     const [log] = await tx.delete(logs).where(eq(logs.id, id)).returning();
-    if (log?.stepId) await tx.update(steps).set({ doneDate: null }).where(eq(steps.id, log.stepId));
+    if (log?.stepId) await tx.update(steps).set({ doneDate: null, link: log.link }).where(eq(steps.id, log.stepId));
   });
   revalidatePath("/", "layout");
+}
+
+// unticking a finished thing deletes its log and puts it back on the list, also when it was logged without an idea
+export async function reopenLog(id: number) {
+  await requireLogin();
+  const [row] = await db.select().from(logs).innerJoin(goals, eq(logs.goalId, goals.id)).leftJoin(steps, eq(logs.stepId, steps.id)).where(eq(logs.id, id));
+  if (!row) return;
+  const { logs: log, goals: goal, steps: idea } = row;
+  if (idea && log.note && log.note !== idea.title) return "This has a note that would be lost. Use Delete if you do not need the note.";
+  if (!idea && log.note) {
+    const sortOrder = await db.$count(steps, eq(steps.goalId, goal.id));
+    await db.insert(steps).values({ goalId: goal.id, title: log.note, link: log.link, plannedQuarter: logQuarter(log.date, goal.year, goal.period!), sortOrder });
+  }
+  await deleteLog(id);
 }
 
 export async function addStep(goalId: number, parentId: number | null, form: FormData) {

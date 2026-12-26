@@ -62,7 +62,7 @@ test("ticking a hike logs it in its quarter, and deleting the log opens it again
   await page.getByLabel("Planned quarter, Mt. Ulap").selectOption("1");
   const first = region(page, "Q1");
   await first.getByRole("checkbox", { name: "Mt. Ulap" }).click();
-  await expect(first).toContainText("Done, Mt. Ulap");
+  await expect(first.getByRole("checkbox", { name: "Mt. Ulap" })).toBeChecked();
   await expect(first).toContainText("Fri, Jan 15");
   await expect(region(page, "Progress")).toContainText("1 of 2 hikes this quarter");
   await first.getByRole("button", { name: /Delete log/ }).click();
@@ -90,10 +90,39 @@ test("an article keeps its link when it is ticked", async ({ page }) => {
   await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762v7");
 
   await first.getByRole("checkbox", { name: "Attention Is All You Need" }).click();
-  await expect(first).toContainText("Done, Attention Is All You Need");
+  await expect(first.getByRole("checkbox", { name: "Attention Is All You Need" })).toBeChecked();
   await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762v7");
-  await first.getByRole("button", { name: /Delete log/ }).click();
+  await first.getByRole("checkbox", { name: "Attention Is All You Need" }).click();
+  await expect(first.getByRole("checkbox", { name: "Attention Is All You Need" })).not.toBeChecked();
+  await expect(first).toContainText("0 of 1 article");
+  await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762v7");
   await page.getByRole("button", { name: "Edit article, Attention Is All You Need" }).click();
+  await page.getByRole("button", { name: "Drop article" }).click();
+  await expect(first.getByRole("checkbox")).toHaveCount(0);
+});
+
+test("unticking keeps a title that was only logged, and never loses a note", async ({ page }) => {
+  await page.goto("/goals/2");
+  const first = region(page, "Q1");
+  await page.getByRole("button", { name: /^Details/ }).click();
+  await page.getByLabel("Note, optional").fill("Random Forests");
+  await page.getByRole("button", { name: "Save log" }).click();
+  const box = first.getByRole("checkbox", { name: "Random Forests" });
+  await box.click();
+  await expect(first).toContainText("0 of 1 article");
+  await expect(box).not.toBeChecked();
+
+  await box.click();
+  await expect(box).toBeChecked();
+  await first.getByRole("button", { name: /Edit log/ }).click();
+  await page.getByLabel("Note, optional").fill("Read it twice");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(first).toContainText("Read it twice");
+  await box.click();
+  await expect(first.getByRole("alert")).toContainText("This has a note that would be lost.");
+  await expect(box).toBeChecked();
+  await first.getByRole("button", { name: /Delete log/ }).click();
+  await page.getByRole("button", { name: "Edit article, Random Forests" }).click();
   await page.getByRole("button", { name: "Drop article" }).click();
   await expect(first.getByRole("checkbox")).toHaveCount(0);
 });

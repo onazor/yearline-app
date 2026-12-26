@@ -171,7 +171,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
               <p className={`text-sm ${met ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{resultText(total, unit)}{met && ", achieved"}</p>
             </div>
             <ul>
-              {logs.map((log) => <LogRow key={log.id} log={log} goal={form} name={log.note || goal.steps.find((s) => s.id === log.stepId)?.title || `${heading.replace(/s$/, "")} without a title`} />)}
+              {logs.map((log) => <LogRow key={log.id} log={log} goal={form} name={goal.steps.find((s) => s.id === log.stepId)?.title || log.note || `${heading.replace(/s$/, "")} without a title`} />)}
               {open.filter((s) => s.plannedQuarter === q).map(ideaRow)}
             </ul>
             <AddStep goalId={goal.id} quarter={q} noun={noun} quiet hasLink />

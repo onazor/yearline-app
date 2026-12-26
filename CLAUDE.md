@@ -58,7 +58,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Each top-level step counts equally. A step with sub-steps counts by the share of its sub-steps that are done, and it is done when they all are. Sub-steps are one level deep only.
 - Steps goals are behind only when an unfinished step or sub-step is past its due date or planned quarter.
 - A step belongs to its planned quarter, or else the quarter it was done, or else the quarter it is due.
-- Ideas are the steps of a repeating goal, such as the books to read. An idea can have a link. Ticking one logs it for today with its title and link. Logging an idea sets its done date, and deleting that log opens it again.
+- Ideas are the steps of a repeating goal, such as the books to read. An idea can have a link. Ticking one logs it for today with its title and link. Logging an idea sets its done date, and deleting that log opens it again. Unticking does the same (`reopenLog`), but it refuses when the log has its own note.
 - Bringing a goal to a new year copies its last target and unfinished steps. It does not copy logs, planned quarters, or due dates, and it skips goals with the same title.
 - Type and period cannot change after a goal is created, because old targets and logs would lose their meaning.
 - Dropped steps stay in the history but do not count.
