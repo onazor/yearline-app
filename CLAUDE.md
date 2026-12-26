@@ -58,7 +58,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Each top-level step counts equally. A step with sub-steps counts by the share of its sub-steps that are done, and it is done when they all are. Sub-steps are one level deep only.
 - Steps goals are behind only when an unfinished step or sub-step is past its due date or planned quarter.
 - A step belongs to its planned quarter, or else the quarter it was done, or else the quarter it is due.
-- Ideas are the steps of a repeating goal. Logging an idea sets its done date, and deleting that log opens it again.
+- Ideas are the steps of a repeating goal, such as the books to read. Ticking one logs it for today. Logging an idea sets its done date, and deleting that log opens it again.
 - Bringing a goal to a new year copies its last target and unfinished steps. It does not copy logs, planned quarters, or due dates, and it skips goals with the same title.
 - Type and period cannot change after a goal is created, because old targets and logs would lose their meaning.
 - Dropped steps stay in the history but do not count.
@@ -84,6 +84,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - The column names of the Year table are white on a color near black (`--table-head`).
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
 - On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
+- A repeating goal of up to 24 a year, such as books or hikes, shows its things as a list for each quarter (`NamedList`). Other repeating goals show a table of results and their logs. The target is a property that opens with "Change".
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.
 - Edit and Delete buttons of a row show on hover or focus on a laptop, and always on a phone.
 - On a phone, buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in. The `desk:` variant makes them smaller for a mouse.

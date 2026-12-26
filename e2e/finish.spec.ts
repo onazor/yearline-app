@@ -8,6 +8,7 @@ const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/star
 async function openAll(page: Page) {
   const closed = page.locator("main button[aria-expanded=false]:not([aria-haspopup])");
   while (await closed.count()) await closed.first().click();
+  await page.evaluate(() => document.querySelectorAll("main details").forEach((d) => d.setAttribute("open", "")));
 }
 
 const issues = async (page: Page) => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html} ${v.nodes[0].failureSummary}`);
@@ -118,5 +119,5 @@ test("export all data and the logs", async ({ page }) => {
 
   await page.goto("/goals/4");
   await page.getByRole("button", { name: /Delete log/ }).click();
-  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("No entries yet.");
+  await expect(page.getByRole("button", { name: /Delete log/ })).toHaveCount(0);
 });

@@ -5,10 +5,12 @@ import { deleteLog } from "@/app/actions";
 import { amountText, formatDate } from "@/lib/format";
 import type { Log } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
+import { Icon } from "./Icon";
 import { LogForm, type LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
 
-export function LogRow({ log, goal, showTitle, extra }: { log: Log; goal: LogGoal; showTitle?: boolean; extra?: string }) {
+// name shows the log as a finished thing with a tick, such as a book
+export function LogRow({ log, goal, showTitle, name, extra }: { log: Log; goal: LogGoal; showTitle?: boolean; name?: string; extra?: string }) {
   const toggle = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const { error, pending, save } = useSave();
@@ -16,11 +18,12 @@ export function LogRow({ log, goal, showTitle, extra }: { log: Log; goal: LogGoa
   const close = () => { setEditing(false); toggle.current?.focus(); };
 
   return (
-    <li className="group row flex flex-wrap items-center justify-between gap-x-3 py-1.5">
-      <div className="min-w-0 flex-1 text-sm wrap-anywhere">
+    <li className={`group flex flex-wrap items-center justify-between gap-x-3 ${name ? "py-0.5" : "row py-1.5"}`}>
+      <div className={`min-w-0 flex-1 text-sm wrap-anywhere ${name ? "relative pl-7" : ""}`}>
+        {name && <p className="text-base leading-snug"><Icon path="M4 12.5l5.5 5.5L20 7" className="absolute top-0.5 left-0 size-4.5" /><span className="sr-only">Done, </span>{name}</p>}
         {showTitle && <p className="font-medium">{goal.title}</p>}
-        <p><span>{formatDate(log.date)}, {amountText(log.amount, goal.unit)}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
-        {log.note && <p className="text-muted">{log.note}</p>}
+        <p className={name ? "text-muted" : ""}><span>{formatDate(log.date)}{!(name && log.amount === 1) && `, ${amountText(log.amount, goal.unit)}`}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
+        {log.note && log.note !== name && <p className="text-muted">{log.note}</p>}
         {log.link && <a href={log.link} target="_blank" rel="noreferrer" className="text-muted underline">{log.link} (external)</a>}
         <ErrorText>{error}</ErrorText>
       </div>

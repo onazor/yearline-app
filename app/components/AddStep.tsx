@@ -7,8 +7,8 @@ import { ErrorText } from "./ErrorText";
 import { Icon } from "./Icon";
 import { useSave } from "./useSave";
 
-// a button at the end of a list that opens a field in the same place, for a step, a sub-step of parent, or an idea
-export function AddStep({ goalId, parent, quarter, noun = "step" }: { goalId: number; parent?: Step; quarter?: number | null; noun?: "step" | "sub-step" | "idea" }) {
+// a button at the end of a list that opens a field in the same place, for a step, a sub-step of parent, or an idea such as a book
+export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!parent }: { goalId: number; parent?: Step; quarter?: number | null; noun?: string; quiet?: boolean }) {
   const [open, setOpen] = useState<boolean>();
   const { error, pending, save } = useSave();
   const input = useRef<HTMLInputElement>(null);
@@ -23,13 +23,13 @@ export function AddStep({ goalId, parent, quarter, noun = "step" }: { goalId: nu
 
   // open is false only after closing, so the focus goes back to the button then
   if (!open) return (
-    <button onClick={() => setOpen(true)} autoFocus={open === false} aria-label={`Add ${noun}${place}`} className={`inline-flex items-center gap-2 [--icon:currentColor] ${parent ? "text-button -ml-2" : "button mt-4"}`}>
+    <button onClick={() => setOpen(true)} autoFocus={open === false} aria-label={`Add ${noun}${place}`} className={`inline-flex items-center gap-3 [--icon:currentColor] ${quiet ? "text-button -ml-2" : "button mt-4"}`}>
       <Icon path="M12 5v14M5 12h14" className="size-4" />Add {noun}
     </button>
   );
 
   return (
-    <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} className={parent ? "py-2" : "pt-4"}>
+    <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} className={quiet ? "py-2" : "pt-4"}>
       {quarter && <input type="hidden" name="quarter" value={quarter} />}
       <label className="label wrap-anywhere">New {noun}{place}<input ref={input} name="title" required autoFocus autoComplete="off" className="field mt-1 text-ink" /></label>
       <div className="mt-2 flex gap-2">

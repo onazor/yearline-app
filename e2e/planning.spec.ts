@@ -15,6 +15,7 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
   await expect(heading(page)).toHaveText("Swim");
   await expect(region(page, "Progress")).toContainText("0 of 144 swims this year");
 
+  await page.getByText("12 swims per month").first().click();
   await page.getByLabel(/^New target/).fill("8");
   await page.getByLabel("Starting from").selectOption("2027-04-01");
   await page.getByRole("button", { name: "Change target" }).click();
@@ -55,18 +56,42 @@ test("create a steps goal, and keep a goal that has logs", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "This goal has logs." })).toBeVisible();
 });
 
-test("logging an idea marks it done, and deleting the log opens it again", async ({ page }) => {
+test("ticking a hike logs it in its quarter, and deleting the log opens it again", async ({ page }) => {
   await page.goto("/goals/15");
-  const ideas = region(page, "Ideas");
-  await page.getByRole("button", { name: "Log this, Mt. Ulap" }).click();
-  await expect(ideas.getByLabel("Note, optional")).toHaveValue("Mt. Ulap");
-  await ideas.getByLabel("Date").fill("2027-01-09");
-  await ideas.getByRole("button", { name: "Save log" }).click();
-  await expect(ideas).toContainText("Mt. Ulap, done Jan 9, 2027");
+  await expect(region(page, "No quarter yet")).toContainText("Mt. Ulap");
+  await page.getByLabel("Planned quarter, Mt. Ulap").selectOption("1");
+  const first = region(page, "Q1");
+  await first.getByRole("checkbox", { name: "Mt. Ulap" }).click();
+  await expect(first).toContainText("Done, Mt. Ulap");
+  await expect(first).toContainText("Fri, Jan 15");
   await expect(region(page, "Progress")).toContainText("1 of 2 hikes this quarter");
-  await region(page, "Logs").getByRole("button", { name: /Delete log/ }).click();
-  await expect(page.getByRole("button", { name: "Log this, Mt. Ulap" })).toBeVisible();
+  await first.getByRole("button", { name: /Delete log/ }).click();
+  await expect(first.getByRole("checkbox", { name: "Mt. Ulap" })).toBeEnabled();
   await expect(region(page, "Progress")).toContainText("0 of 2 hikes this quarter");
+  await page.getByLabel("Planned quarter, Mt. Ulap").selectOption("");
+  await expect(region(page, "No quarter yet")).toContainText("Mt. Ulap");
+});
+
+test("plan books by quarter, rename one, and drop it", async ({ page }) => {
+  await page.goto("/goals/4");
+  const second = region(page, "Q2");
+  await second.getByRole("button", { name: "Add book in Q2" }).click();
+  for (const title of ["Dune", "Emma"]) {
+    await page.getByLabel("New book in Q2").fill(title);
+    await page.getByLabel("New book in Q2").press("Enter");
+    await expect(second.getByRole("checkbox", { name: title })).toBeVisible();
+    await expect(page.getByLabel("New book in Q2")).toHaveValue("");
+  }
+  await page.getByRole("button", { name: "Edit book, Emma" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("Persuasion");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(second.getByRole("checkbox", { name: "Persuasion" })).toBeVisible();
+  for (const title of ["Dune", "Persuasion"]) {
+    await page.getByRole("button", { name: `Edit book, ${title}` }).click();
+    await page.getByRole("button", { name: "Drop book" }).click();
+    await expect(second.getByRole("checkbox", { name: title })).toHaveCount(0);
+  }
+  await expect(region(page, "Dropped books")).toContainText("Dune");
 });
 
 test("monthly review saves notes, shows missing entries, and moves or drops steps", async ({ page }) => {

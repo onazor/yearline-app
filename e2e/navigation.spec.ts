@@ -111,8 +111,9 @@ test("a quarter turns green when its target is reached or all its steps are done
   await expect(cell("Q1 1 of 1 , achieved")).toHaveCSS("background-color", "rgb(219, 237, 219)");
   await expect(cell("Q1 0 of 36").or(cell("Q1 No entries")).first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.goto("/goals/2");
+  await expect(page.getByRole("region", { name: "Q1", exact: true })).toContainText("1 of 1 article, achieved");
   await page.getByRole("button", { name: /Delete log/ }).click();
-  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("No entries yet.");
+  await expect(page.getByRole("region", { name: "Q1", exact: true })).toContainText("0 of 1 article");
 });
 
 test("a full year fits on two laptop screens", async ({ page }) => {
