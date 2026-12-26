@@ -1,11 +1,13 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { requireLogin } from "@/lib/auth";
-import { amountText, formatDate, resultText } from "@/lib/format";
-import { findGoals, logGoal, newestLog, type Goal } from "@/lib/goals";
-import { behindBy, isStepBehind, isStepUpcoming, lastTarget, nextPeriodStart, periodResults, periodStart, periodStarts, quarterOf, stepQuarter, subSteps, today, topSteps, yearOf, type Period } from "@/lib/progress";
+import { formatDate, resultText } from "@/lib/format";
+import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
+import { isStepBehind, isStepUpcoming, nextPeriodStart, periodResults, periodStart, periodStarts, quarterOf, subSteps, today, topSteps, yearOf, type Period } from "@/lib/progress";
 import { goals } from "@/lib/schema";
+import { CategoryIcon } from "./components/CategoryName";
 import { LogRow } from "./components/LogRow";
+import { NextYear } from "./components/NextYear";
 import { ProgressBar } from "./components/ProgressBar";
 import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
@@ -39,45 +41,70 @@ export default async function Home() {
 
   const latestLogs = active.flatMap((goal) => goal.logs.map((log) => ({ goal, log }))).sort((a, b) => b.log.id - a.log.id).slice(0, 5);
 
+  // before the first goals start, Home is for planning them
+  if (!active.length) {
+    const later = (await findGoals(gt(goals.year, year))).filter((g) => g.status === "active");
+    const nextYear = Math.min(...later.map((g) => g.year));
+    if (later.length) return <NextYear goals={later.filter((g) => g.year === nextYear)} year={nextYear} now={now} />;
+  }
+
+  const behind = thisYear.filter((g) => statusText(g, now) === "Behind").length;
+
   return (
-    <div className="page">
+    <div className="mx-auto max-w-5xl">
       <h1>{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h1>
-      {thisYear.length > 0 && <Link href={`/${year}/${now.slice(5, 7)}/review`} className="link mt-1">Review {formatDate(now, { month: "long" })}</Link>}
-      {!thisYear.length && <NoGoals now={now} />}
-      {groups.map((group) => (
-        <section key={group.period} aria-label={`This ${group.period}`} className="mt-8">
-          <h2 className="row pb-1.5">This {group.period}<span className="ml-2 text-sm font-normal text-muted">{daysLeft(group.goals[0], now)}</span></h2>
-          <ul>{group.goals.map((goal) => <RepeatingGoal key={goal.id} goal={goal} now={now} />)}</ul>
-        </section>
-      ))}
-
-      {thisYear.some((g) => g.type === "steps") && (
-        <section aria-label="Steps" className="mt-10">
-          <h2 className="row pb-1.5">Steps for Q{quarterOf(now)}</h2>
-          {!upcoming.length && <p className="mt-2 text-muted">Nothing is planned for this quarter yet. Open a goal and choose a quarter for a step.</p>}
-          <ul>
-            {upcoming.map(({ goal, step, subs, toTick }) => (
-              <li key={step.id} className="row gap-x-6 py-1 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
-                <div>
-                  {toTick.map((s) => <StepCheckbox key={s.id} id={s.id} title={s.dueDate ? `${s.title}, due ${formatDate(s.dueDate)}` : s.title} done={!!s.doneDate} />)}
-                  {subs.length > 0 && <p className="-mt-1 mb-1 pl-7 text-sm text-muted">{step.title}, {subs.filter((s) => s.doneDate).length} of {subs.length} sub-steps</p>}
-                </div>
-                <p className="flex min-w-0 items-center gap-2 text-sm text-muted max-sm:-mt-1 max-sm:mb-1 max-sm:pl-7">
-                  <Link href={`/goals/${goal.id}`} className="truncate hover:underline">{goal.title}</Link>
-                  {[step, ...subs].some((s) => isStepBehind(s, goal.steps, year, now)) && <span className="ml-auto"><StatusTag status="Behind" /></span>}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {!thisYear.length && <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>}
+      {thisYear.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
+          {[["On track", thisYear.length - behind], ["Behind", behind]].map(([status, count]) => Number(count) > 0 && (
+            <Link key={status} href={`/${year}?status=${status}`} className="flex min-h-11 items-center gap-2 hover:underline desk:min-h-8"><StatusTag status={String(status)} />{count} {count === 1 ? "goal" : "goals"}</Link>
+          ))}
+          <Link href={`/${year}/${now.slice(5, 7)}/review`} className="link">Review {formatDate(now, { month: "long" })}</Link>
+        </div>
       )}
 
-      {latestLogs.length > 0 && (
-        <section aria-label="Latest logs" className="mt-10">
-          <h2 className="row pb-1.5">Latest logs</h2>
-          <ul>{latestLogs.map(({ goal, log }) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} showTitle />)}</ul>
-        </section>
-      )}
+      {/* on a laptop, logging and the latest logs are on the left, and steps are on the right */}
+      <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="space-y-8">
+          {groups.map((group) => (
+            <section key={group.period} aria-label={`This ${group.period}`}>
+              <h2 className="row pb-1.5">This {group.period}<span className="ml-2 text-sm font-normal text-muted">{daysLeft(group.goals[0], now)}</span></h2>
+              <ul>{group.goals.map((goal) => <RepeatingGoal key={goal.id} goal={goal} now={now} />)}</ul>
+            </section>
+          ))}
+
+          {latestLogs.length > 0 && (
+            <section aria-label="Latest logs">
+              <h2 className="row pb-1.5">Latest logs</h2>
+              <ul>{latestLogs.map(({ goal, log }) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} showTitle />)}</ul>
+            </section>
+          )}
+        </div>
+
+        <div className="space-y-10">
+          {thisYear.some((g) => g.type === "steps") && (
+            <section aria-label="Steps">
+              <h2 className="row pb-1.5">Steps for Q{quarterOf(now)}</h2>
+              {!upcoming.length && <p className="mt-2 text-muted">Nothing is planned for this quarter yet. Open a goal and choose a quarter for a step.</p>}
+              <ul>
+                {upcoming.map(({ goal, step, subs, toTick }) => (
+                  <li key={step.id} className="row py-1.5">
+                    {toTick.map((s) => <StepCheckbox key={s.id} id={s.id} title={s.dueDate ? `${s.title}, due ${formatDate(s.dueDate)}` : s.title} done={!!s.doneDate} />)}
+                    <div className="-mt-1 pl-7 text-sm text-muted">
+                      {subs.length > 0 && <p>{step.title}, {subs.filter((s) => s.doneDate).length} of {subs.length} sub-steps</p>}
+                      <p className="flex min-w-0 items-center gap-2">
+                        <CategoryIcon name={goal.category} className="size-3.5" />
+                        <Link href={`/goals/${goal.id}`} className="truncate py-0.5 hover:underline">{goal.title}</Link>
+                        {[step, ...subs].some((s) => isStepBehind(s, goal.steps, year, now)) && <span className="ml-auto"><StatusTag status="Behind" /></span>}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -96,50 +123,19 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
   const loggedToday = goal.logs.filter((l) => l.date === now).length;
 
   return (
-    <li className="row flex flex-wrap items-center justify-between gap-x-4 py-2">
-      <div className="min-w-0 flex-1 basis-44 gap-x-4 max-sm:flex max-sm:flex-wrap max-sm:items-center sm:grid sm:grid-cols-[minmax(0,1fr)_10rem_6rem] sm:items-center">
-        <Link href={`/goals/${goal.id}`} className="title-link basis-full leading-snug">{goal.title}</Link>
-        <div className="text-sm">
-          {current ? resultText(current, goal.unit!) : `The first counted week starts ${formatDate(periodStarts(goal.year, period)[0])}`}
-          {loggedToday > 0 && <span className="text-muted">, {loggedToday} today</span>}
-          {current && current.target > 0 && <ProgressBar share={current.total / current.target} className="mt-1 w-32 sm:w-40" />}
+    <li className="row flex flex-wrap items-center justify-between gap-x-4 py-2.5">
+      <div className="flex min-w-0 flex-1 basis-44 gap-2.5">
+        <CategoryIcon name={goal.category} className="mt-0.5 size-4.5" />
+        <div className="min-w-0 flex-1">
+          <Link href={`/goals/${goal.id}`} className="title-link leading-snug">{goal.title}</Link>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm">
+            <p>{current ? resultText(current, goal.unit!) : `The first counted week starts ${formatDate(periodStarts(goal.year, period)[0])}`}{loggedToday > 0 && <span className="text-muted">, {loggedToday} today</span>}</p>
+            {statusText(goal, now) === "Behind" && <StatusTag status="Behind" />}
+          </div>
+          {current && current.target > 0 && <ProgressBar share={current.total / current.target} className="mt-1.5 max-w-60" />}
         </div>
-        <div>{behindBy(results, now) > 0 && <StatusTag status="Behind" />}</div>
       </div>
       <QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday />
     </li>
-  );
-}
-
-async function NoGoals({ now }: { now: string }) {
-  const year = yearOf(now);
-  const later = await findGoals(gt(goals.year, year));
-  const nextYear = Math.min(...later.map((g) => g.year));
-  const next = later.filter((g) => g.year === nextYear);
-  if (!next.length) return <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>;
-
-  const days = (Date.parse(`${nextYear}-01-01`) - Date.parse(now)) / 86_400_000;
-  const toPlan = (goal: Goal) => topSteps(goal.steps).filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
-  const unplanned = next.filter((g) => g.type === "steps" && toPlan(g) > 0);
-  const ready = next.filter((g) => !unplanned.includes(g));
-
-  return (
-    <>
-      <p className="mt-2">Your {nextYear} goals start in {days === 1 ? "1 day" : `${days} days`}. <Link href={`/${nextYear}`} className="underline underline-offset-4">See the full year</Link></p>
-      <div className="mt-8 space-y-10">
-        {unplanned.length > 0 && (
-          <section aria-label="Choose quarters">
-            <h2 className="row pb-1.5">Choose a quarter for these steps</h2>
-            <ul>{unplanned.map((g) => <li key={g.id} className="row py-2 sm:flex sm:justify-between sm:gap-6"><Link href={`/goals/${g.id}`} className="title-link">{g.title}</Link><p className="shrink-0 text-sm text-muted">{toPlan(g)} of {topSteps(g.steps).length} steps have no quarter</p></li>)}</ul>
-          </section>
-        )}
-        {ready.length > 0 && (
-          <section aria-label="Ready to start">
-            <h2 className="row pb-1.5">Ready for January</h2>
-            <ul>{ready.map((g) => <li key={g.id} className="row py-2 sm:flex sm:justify-between sm:gap-6"><Link href={`/goals/${g.id}`} className="title-link">{g.title}</Link><p className="text-sm text-muted">{g.type === "steps" ? "All steps have a quarter" : `${amountText(lastTarget(g.targets)?.amount ?? 0, g.unit!)} per ${g.period}`}</p></li>)}</ul>
-          </section>
-        )}
-      </div>
-    </>
   );
 }

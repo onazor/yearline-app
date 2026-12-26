@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { quarterOf, yearOf } from "@/lib/progress";
+import { quarterMonths, quarterOf, yearOf } from "@/lib/progress";
 import { Icon } from "./Icon";
 import { Search } from "./Search";
 
@@ -14,7 +14,6 @@ const checkedCalendar = `${calendar}M9 15.5l2 2 4-4`;
 const upAndDown = "M8 9l4-4 4 4M8 15l4 4 4-4";
 const sliders = "M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z";
 const panel = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16";
-const quarterMonths = ["Jan to Mar", "Apr to Jun", "Jul to Sep", "Oct to Dec"];
 
 // a sidebar on a laptop, and a bar at the top on a phone
 export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: string; startsOpen: boolean }) {

@@ -1,12 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// the tests use their own database and pretend today is January 15, 2027
+// the tests use their own database and pretend today is January 15, 2027, except december.spec.ts
 // two runs with a different PORT can work at the same time, because each has its own database
 const port = process.env.PORT ?? "3418";
 const file = `e2e-${port}.db`;
 // the login tests set PASSWORD_HASH, and all other tests run without a login
 const login: Record<string, string> = process.env.PASSWORD_HASH ? { PASSWORD_HASH: process.env.PASSWORD_HASH } : { NO_LOGIN: "1" };
-const env = { DATABASE_URL: `file:${file}`, TODAY: "2027-01-15", ...login };
+const env = { DATABASE_URL: `file:${file}`, TODAY: process.env.TODAY ?? "2027-01-15", ...login };
 
 export default defineConfig({
   testDir: "e2e",

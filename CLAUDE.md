@@ -85,6 +85,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
 - On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
 - A repeating goal of up to 24 a year, such as books or hikes, shows its things as a list for each quarter (`NamedList`). Other repeating goals show a table of results and their logs. The target is a property that opens with "Change".
+- Home has two forms. During the year, logging and the latest logs are on the left, and steps are on the right. Before the first goals start (`NextYear.tsx`), it shows the plan for each quarter, and steps without a quarter get one with a single click.
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.
 - Edit and Delete buttons of a row show on hover or focus on a laptop, and always on a phone.
 - On a phone, buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in. The `desk:` variant makes them smaller for a mouse.

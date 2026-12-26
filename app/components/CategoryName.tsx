@@ -13,4 +13,6 @@ const icons: Record<Category, string> = {
   Personal: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
 };
 
+export const CategoryIcon = ({ name, className }: { name: Category; className?: string }) => <Icon path={icons[name]} className={className} />;
+
 export const CategoryName = ({ name }: { name: Category }) => <span className="inline-flex items-center gap-2"><Icon path={icons[name]} className="size-[1.1em]" />{name}</span>;

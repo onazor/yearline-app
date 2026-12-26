@@ -15,7 +15,7 @@ import { DeleteTarget, TargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, unitFor } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { addUp, behindBy, lastTarget, logDateRange, logQuarter, periodResults, periodStart, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, behindBy, lastTarget, logDateRange, logQuarter, periodResults, periodStart, quarterMonths, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -141,8 +141,6 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
     </>
   );
 }
-
-const quarterMonths = ["Jan to Mar", "Apr to Jun", "Jul to Sep", "Oct to Dec"];
 
 // the finished and planned things of each quarter, then the ones without a quarter
 function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null; now: string }) {

@@ -24,6 +24,7 @@ export const isDate = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !isN
 
 export const yearOf = (date: string) => Number(date.slice(0, 4));
 export const monthOf = (date: string) => Number(date.slice(5, 7));
+export const quarterMonths = ["Jan to Mar", "Apr to Jun", "Jul to Sep", "Oct to Dec"];
 export const quarterOf = (date: string) => Math.ceil(monthOf(date) / 3);
 
 const firstOfMonth = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}-01`;
