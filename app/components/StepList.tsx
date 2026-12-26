@@ -1,6 +1,7 @@
 import { formatDate } from "@/lib/format";
 import type { Goal, Step } from "@/lib/goals";
 import { isStepBehind, quarterEnd, stepDoneDate, subSteps } from "@/lib/progress";
+import { AddStep } from "./AddStep";
 import { StepRow } from "./StepRow";
 
 export function StepList({ goal, steps, canReorder, now }: { goal: Goal; steps: Step[]; canReorder: boolean; now: string }) {
@@ -21,9 +22,15 @@ export function StepList({ goal, steps, canReorder, now }: { goal: Goal; steps: 
       {steps.map((step) => {
         const subs = subSteps(goal.steps, step.id);
         return (
-          <li key={step.id} className="row py-0.5 last:border-b-0">
-            <StepRow step={step} subCount={subs.length} info={stepInfo(step)} canReorder={canReorder} />
-            {subs.length > 0 && <ul className="pl-7">{subs.map((s) => <li key={s.id}><StepRow step={s} subCount={0} info={stepInfo(s)} canReorder /></li>)}</ul>}
+          <li key={step.id} className="row py-1.5">
+            <StepRow step={step} share={subs.length ? subs.filter((s) => s.doneDate).length / subs.length : null} info={stepInfo(step)} canReorder={canReorder} />
+            {/* sub-steps and their add button hang on a line under the step they belong to */}
+            {(subs.length > 0 || !step.doneDate) && (
+              <div className="ml-2 border-l border-line pl-5">
+                {subs.length > 0 && <ul>{subs.map((s) => <li key={s.id}><StepRow step={s} share={null} info={stepInfo(s)} canReorder /></li>)}</ul>}
+                <AddStep goalId={goal.id} parent={step} noun="sub-step" />
+              </div>
+            )}
           </li>
         );
       })}

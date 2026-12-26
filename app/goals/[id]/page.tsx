@@ -157,7 +157,7 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         <h2 className="sr-only">Steps</h2>
         {!shown.length && <p className="py-4 text-muted">{quarter ? `No steps planned for Q${quarter}.` : "No steps yet. Add the first one below."}</p>}
         <StepList goal={goal} steps={shown} canReorder={!quarter} now={now} />
-        {!quarter && <AddStep goalId={goal.id} />}
+        <AddStep key={quarter} goalId={goal.id} quarter={quarter} />
       </section>
 
       <DroppedSteps steps={goal.steps} noun="steps" />

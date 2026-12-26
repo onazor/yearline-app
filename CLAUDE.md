@@ -83,6 +83,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - A category is a name with a black icon (`CategoryName.tsx`). On the Year and Quarter pages it is bold and white on a gray row (`category-row`), to stand out from its goals. A new category needs an icon.
 - The column names of the Year table are white on a color near black (`--table-head`).
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
+- On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.
 - Edit and Delete buttons of a row show on hover or focus on a laptop, and always on a phone.
 - On a phone, buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in. The `desk:` variant makes them smaller for a mouse.

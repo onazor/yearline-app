@@ -63,6 +63,7 @@ test("tick a sub-step on Home and untick it", async ({ page }) => {
 test("add a step, move it up, plan it, move it to the next quarter, and drop it", async ({ page }) => {
   await page.goto("/goals/21");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Buy a new desktop PC");
+  await page.getByRole("button", { name: "Add step" }).click();
   await page.getByLabel("New step").fill("Sell the old PC");
   await page.getByRole("button", { name: "Add step" }).click();
   const steps = page.getByRole("region", { name: "Steps", exact: true });
@@ -71,7 +72,9 @@ test("add a step, move it up, plan it, move it to the next quarter, and drop it"
 
   await page.getByRole("button", { name: "Edit step, Sell the old PC" }).click();
   await page.getByRole("button", { name: "Move up" }).click();
-  await expect(steps.getByRole("listitem").nth(3)).toContainText("Sell the old PC");
+  await expect(steps.getByRole("listitem").nth(3).getByLabel("Step", { exact: true })).toHaveValue("Sell the old PC");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Edit step, Sell the old PC" })).toBeFocused();
 
   await page.getByLabel("Planned quarter, Sell the old PC").selectOption("1");
   await expect(page.getByRole("region", { name: "Progress" })).toContainText("4 not planned yet");
@@ -88,6 +91,33 @@ test("add a step, move it up, plan it, move it to the next quarter, and drop it"
   await expect(titles).toHaveCount(4);
   await page.getByRole("button", { name: "Restore, Sell the old PC" }).click();
   await expect(titles).toHaveCount(5);
+});
+
+test("add sub-steps under their step, and a step on the tab of a quarter", async ({ page }) => {
+  await page.goto("/goals/19");
+  const steps = page.getByRole("region", { name: "Steps", exact: true });
+  const first = steps.getByRole("listitem").first();
+  const title = (await first.getByRole("checkbox").locator("..").innerText()).trim();
+  await first.getByRole("button", { name: `Add sub-step in ${title}` }).click();
+  const field = page.getByLabel(`New sub-step in ${title}`);
+
+  // the field stays open and keeps the focus, so Enter adds one after the other
+  for (const name of ["Compare prices", "Visit a shop"]) {
+    await expect(field).toBeFocused();
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(first.getByRole("checkbox", { name })).toBeVisible();
+    await expect(field).toHaveValue("");
+  }
+  await expect(first).toContainText("0 of 2 sub-steps");
+  await field.press("Escape");
+  await expect(first.getByRole("button", { name: `Add sub-step in ${title}` })).toBeFocused();
+
+  await page.getByRole("link", { name: "Q3", exact: true }).click();
+  await page.getByRole("button", { name: "Add step in Q3" }).click();
+  await page.getByLabel("New step in Q3").fill("Get a license");
+  await page.getByLabel("New step in Q3").press("Enter");
+  await expect(page.getByLabel("Planned quarter, Get a license")).toHaveValue("3");
 });
 
 test("the log form explains wrong input and keeps what I typed", async ({ page }) => {

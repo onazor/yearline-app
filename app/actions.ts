@@ -63,8 +63,11 @@ export async function addStep(goalId: number, parentId: number | null, form: For
     const [parent] = await db.select().from(steps).where(eq(steps.id, parentId));
     if (!parent || parent.goalId !== goalId || parent.parentId) return "Sub-steps can only be added to a top-level step.";
   }
+  // a step added on the tab of a quarter is planned for that quarter
+  const plannedQuarter = Number(form.get("quarter")) || null;
+  if (plannedQuarter && ![1, 2, 3, 4].includes(plannedQuarter)) return "Choose Q1 to Q4.";
   const sortOrder = await db.$count(steps, eq(steps.goalId, goalId));
-  await db.insert(steps).values({ goalId, parentId, title, sortOrder });
+  await db.insert(steps).values({ goalId, parentId, title, plannedQuarter, sortOrder });
   revalidatePath("/", "layout");
 }
 
