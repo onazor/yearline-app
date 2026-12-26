@@ -5,6 +5,7 @@ import { deleteLog } from "@/app/actions";
 import { amountText, formatDate } from "@/lib/format";
 import type { Log } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
+import { ExternalLink } from "./ExternalLink";
 import { Icon } from "./Icon";
 import { LogForm, type LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
@@ -24,7 +25,7 @@ export function LogRow({ log, goal, showTitle, name, extra }: { log: Log; goal: 
         {showTitle && <p className="font-medium">{goal.title}</p>}
         <p className={name ? "text-muted" : ""}><span>{formatDate(log.date)}{!(name && log.amount === 1) && `, ${amountText(log.amount, goal.unit)}`}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
         {log.note && log.note !== name && <p className="text-muted">{log.note}</p>}
-        {log.link && <a href={log.link} target="_blank" rel="noreferrer" className="text-muted underline">{log.link} (external)</a>}
+        {log.link && <ExternalLink link={log.link} title={name ?? (log.note || goal.title)} />}
         <ErrorText>{error}</ErrorText>
       </div>
       <div className="row-actions flex shrink-0">

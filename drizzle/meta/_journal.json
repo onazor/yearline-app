@@ -8,6 +8,13 @@
       "when": 1798190334614,
       "tag": "0000_rare_longshot",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798252513067,
+      "tag": "0001_great_human_torch",
+      "breakpoints": true
     }
   ]
 }

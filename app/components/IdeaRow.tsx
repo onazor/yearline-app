@@ -4,6 +4,7 @@ import { useState } from "react";
 import { saveLog, saveStep, setStepDropped, setStepQuarter } from "@/app/actions";
 import type { Step } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
+import { ExternalLink } from "./ExternalLink";
 import type { LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
 
@@ -14,7 +15,7 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
 
   function log() {
     const form = new FormData();
-    for (const [name, value] of Object.entries({ stepId: String(idea.id), note: idea.title, date: goal.lastDate })) form.set(name, value);
+    for (const [name, value] of Object.entries({ stepId: String(idea.id), note: idea.title, link: idea.link, date: goal.lastDate })) form.set(name, value);
     save(async () => { const result = await saveLog(goal.id, null, form); if ("error" in result) return result.error; });
   }
 
@@ -27,7 +28,10 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
   if (editing) return (
     <li>
       <form onSubmit={rename} onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} aria-label={`Edit ${noun}`} className="my-1.5 rounded-md bg-sidebar p-3">
-        <label className="label">Title<input name="title" required autoFocus defaultValue={idea.title} className="field mt-1 text-ink" /></label>
+        <div className="flex flex-wrap gap-3">
+          <label className="label flex-1 basis-64">Title<input name="title" required autoFocus defaultValue={idea.title} className="field mt-1 text-ink" /></label>
+          <label className="label flex-1 basis-64">Link, optional<input name="link" type="url" defaultValue={idea.link} placeholder="https://" className="field mt-1 text-ink" /></label>
+        </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button disabled={pending} className="button button-primary">Save</button>
           <button type="button" onClick={() => setEditing(false)} className="button">Cancel</button>
@@ -55,6 +59,7 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
           <button onClick={() => setEditing(true)} autoFocus={editing === false} aria-label={`Edit ${noun}, ${idea.title}`} className="text-button row-actions">Edit</button>
         </div>
       </div>
+      {idea.link && <div className="-mt-1 pl-7"><ExternalLink link={idea.link} title={idea.title} /></div>}
       <ErrorText>{error}</ErrorText>
     </li>
   );

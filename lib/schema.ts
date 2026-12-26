@@ -33,6 +33,8 @@ export const steps = sqliteTable("steps", {
   goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
   parentId: integer("parent_id").references((): AnySQLiteColumn => steps.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
+  // only ideas have a link
+  link: text("link").notNull().default(""),
   plannedQuarter: integer("planned_quarter"),
   dueDate: text("due_date"),
   doneDate: text("done_date"),

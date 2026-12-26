@@ -14,6 +14,9 @@ import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
+const isLink = (link: string) => /^https?:\/\//i.test(link);
+const linkError = "The link must start with http:// or https://.";
+
 // the +1 button sends an empty form, so the amount defaults to 1 and the date to today
 export async function saveLog(goalId: number, logId: number | null, form: FormData): Promise<{ id: number } | { error: string }> {
   await requireLogin();
@@ -28,7 +31,7 @@ export async function saveLog(goalId: number, logId: number | null, form: FormDa
   if (date > today()) return { error: "The date cannot be after today." };
   if (date < from || date > to) return { error: `Choose a date from ${fullDate(from)} to ${fullDate(to)}.` };
   if (!amount || !Number.isFinite(amount)) return { error: "Enter an amount other than 0." };
-  if (link && !/^https?:\/\//i.test(link)) return { error: "The link must start with http:// or https://." };
+  if (link && !isLink(link)) return { error: linkError };
 
   // "Log this" on an idea sends its id
   const ideaId = Number(form.get("stepId")) || null;
@@ -58,7 +61,9 @@ export async function deleteLog(id: number) {
 export async function addStep(goalId: number, parentId: number | null, form: FormData) {
   await requireLogin();
   const title = text(form, "title");
+  const link = text(form, "link");
   if (!title) return "Enter a title.";
+  if (link && !isLink(link)) return linkError;
   if (parentId) {
     const [parent] = await db.select().from(steps).where(eq(steps.id, parentId));
     if (!parent || parent.goalId !== goalId || parent.parentId) return "Sub-steps can only be added to a top-level step.";
@@ -67,7 +72,7 @@ export async function addStep(goalId: number, parentId: number | null, form: For
   const plannedQuarter = Number(form.get("quarter")) || null;
   if (plannedQuarter && ![1, 2, 3, 4].includes(plannedQuarter)) return "Choose Q1 to Q4.";
   const sortOrder = await db.$count(steps, eq(steps.goalId, goalId));
-  await db.insert(steps).values({ goalId, parentId, title, plannedQuarter, sortOrder });
+  await db.insert(steps).values({ goalId, parentId, title, link, plannedQuarter, sortOrder });
   revalidatePath("/", "layout");
 }
 
@@ -76,11 +81,13 @@ export async function saveStep(id: number, form: FormData) {
   const title = text(form, "title");
   const dueDate = text(form, "dueDate") || null;
   const doneDate = text(form, "doneDate") || null;
+  const link = text(form, "link");
   if (!title) return "Enter a title.";
+  if (link && !isLink(link)) return linkError;
   if ((dueDate && !isDate(dueDate)) || (doneDate && !isDate(doneDate))) return "Enter a valid date.";
   if (doneDate && doneDate > today()) return "The done date cannot be after today.";
-  // the done date is only on the form when the step is already done
-  await db.update(steps).set({ title, dueDate, ...(doneDate && { doneDate }) }).where(eq(steps.id, id));
+  // the done date is only on the form when the step is already done, and the link only for ideas
+  await db.update(steps).set({ title, dueDate, ...(form.has("link") && { link }), ...(doneDate && { doneDate }) }).where(eq(steps.id, id));
   revalidatePath("/", "layout");
 }
 
@@ -231,7 +238,7 @@ export async function bringForward(year: number, form: FormData) {
       if (target) await tx.insert(targets).values({ goalId: copy.id, startDate: `${year}-01-01`, amount: target.amount });
       // planned quarters and due dates belong to the old year, so they are left empty
       for (const [i, step] of topSteps(goal.steps).filter((s) => stepShare(s, goal.steps) < 1).entries()) {
-        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, sortOrder: i }).returning();
+        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, link: step.link, sortOrder: i }).returning();
         const subs = subSteps(goal.steps, step.id).filter((s) => !s.doneDate);
         if (subs.length) await tx.insert(steps).values(subs.map((s, j) => ({ goalId: copy.id, parentId: stepCopy.id, title: s.title, sortOrder: j })));
       }

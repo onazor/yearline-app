@@ -72,6 +72,32 @@ test("ticking a hike logs it in its quarter, and deleting the log opens it again
   await expect(region(page, "No quarter yet")).toContainText("Mt. Ulap");
 });
 
+test("an article keeps its link when it is ticked", async ({ page }) => {
+  await page.goto("/goals/2");
+  const first = region(page, "Q1");
+  await first.getByRole("button", { name: "Add article in Q1" }).click();
+  await page.getByLabel("New article in Q1").fill("Attention Is All You Need");
+  await page.getByLabel("Link, optional").fill("https://arxiv.org/abs/1706.03762");
+  await page.getByLabel("Link, optional").press("Enter");
+  const link = first.getByRole("link", { name: /arxiv.org \(external\).*Attention Is All You Need/ });
+  await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762");
+  await expect(page.getByLabel("Link, optional")).toHaveValue("");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Edit article, Attention Is All You Need" }).click();
+  await page.getByLabel("Link, optional").fill("https://arxiv.org/abs/1706.03762v7");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762v7");
+
+  await first.getByRole("checkbox", { name: "Attention Is All You Need" }).click();
+  await expect(first).toContainText("Done, Attention Is All You Need");
+  await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762v7");
+  await first.getByRole("button", { name: /Delete log/ }).click();
+  await page.getByRole("button", { name: "Edit article, Attention Is All You Need" }).click();
+  await page.getByRole("button", { name: "Drop article" }).click();
+  await expect(first.getByRole("checkbox")).toHaveCount(0);
+});
+
 test("plan books by quarter, rename one, and drop it", async ({ page }) => {
   await page.goto("/goals/4");
   const second = region(page, "Q2");

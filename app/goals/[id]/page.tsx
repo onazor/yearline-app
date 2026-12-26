@@ -134,7 +134,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         <section aria-label="Ideas" className="mt-10">
           <h2 className="mb-2">Ideas</h2>
           <ul>{topSteps(goal.steps).filter((s) => !s.doneDate).map((s) => <IdeaRow key={s.id} idea={s} goal={logGoal(goal, now)} noun="idea" canLog={now >= range.from} canPlan={false} />)}</ul>
-          <AddStep goalId={goal.id} noun="idea" />
+          <AddStep goalId={goal.id} noun="idea" hasLink />
           <DroppedSteps steps={goal.steps} noun="ideas" />
         </section>
       </>}
@@ -174,7 +174,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
               {logs.map((log) => <LogRow key={log.id} log={log} goal={form} name={log.note || goal.steps.find((s) => s.id === log.stepId)?.title || `${heading.replace(/s$/, "")} without a title`} />)}
               {open.filter((s) => s.plannedQuarter === q).map(ideaRow)}
             </ul>
-            <AddStep goalId={goal.id} quarter={q} noun={noun} quiet />
+            <AddStep goalId={goal.id} quarter={q} noun={noun} quiet hasLink />
           </section>
         );
       })}
@@ -182,7 +182,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
         <section aria-label="No quarter yet" className="py-3">
           <h3 className="mb-1 font-semibold">No quarter yet</h3>
           <ul>{open.filter((s) => !s.plannedQuarter).map(ideaRow)}</ul>
-          <AddStep goalId={goal.id} noun={noun} quiet />
+          <AddStep goalId={goal.id} noun={noun} quiet hasLink />
         </section>
       )}
       <DroppedSteps steps={goal.steps} noun={unit} />

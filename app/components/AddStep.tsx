@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 import { useSave } from "./useSave";
 
 // a button at the end of a list that opens a field in the same place, for a step, a sub-step of parent, or an idea such as a book
-export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!parent }: { goalId: number; parent?: Step; quarter?: number | null; noun?: string; quiet?: boolean }) {
+export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!parent, hasLink }: { goalId: number; parent?: Step; quarter?: number | null; noun?: string; quiet?: boolean; hasLink?: boolean }) {
   const [open, setOpen] = useState<boolean>();
   const { error, pending, save } = useSave();
   const input = useRef<HTMLInputElement>(null);
@@ -31,7 +31,10 @@ export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!pare
   return (
     <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} className={quiet ? "py-2" : "pt-4"}>
       {quarter && <input type="hidden" name="quarter" value={quarter} />}
-      <label className="label wrap-anywhere">New {noun}{place}<input ref={input} name="title" required autoFocus autoComplete="off" className="field mt-1 text-ink" /></label>
+      <div className="flex flex-wrap gap-3">
+        <label className="label flex-1 basis-64 wrap-anywhere">New {noun}{place}<input ref={input} name="title" required autoFocus autoComplete="off" className="field mt-1 text-ink" /></label>
+        {hasLink && <label className="label flex-1 basis-64">Link, optional<input name="link" type="url" placeholder="https://" autoComplete="off" className="field mt-1 text-ink" /></label>}
+      </div>
       <div className="mt-2 flex gap-2">
         <button disabled={pending} className="button button-primary">Add {noun}</button>
         <button type="button" onClick={() => setOpen(false)} className="button">Close</button>
