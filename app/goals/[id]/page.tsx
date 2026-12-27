@@ -111,7 +111,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           </Property>
           {unplanned > 0 && <Property name="Planning">{amountText(unplanned, unit)} not planned yet</Property>}
           {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}
-          <Property name="Log">{now >= range.from ? <div className="-my-1.5 -ml-2 flex *:ml-0! *:min-w-0!"><QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /></div> : <div className="-my-1.5 flex flex-wrap items-center gap-x-3"><button disabled className="button min-w-14 bg-hover">{unit === "PHP" ? "Log" : "+1"}</button><span className="text-muted">Opens on {formatDate(range.from, { month: "long", day: "numeric", year: "numeric" })}</span></div>}</Property>
+          <Property name="Log">{now >= range.from ? <div className="-my-1.5"><QuickLog left goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /></div> : <div className="-my-1.5 flex flex-wrap items-center gap-x-3"><button disabled className="button min-w-14 bg-hover">{unit === "PHP" ? "Log" : "+1"}</button><span className="text-muted">Opens on {formatDate(range.from, { month: "long", day: "numeric", year: "numeric" })}</span></div>}</Property>
         </dl>
       </section>
 

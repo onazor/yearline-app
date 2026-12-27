@@ -46,7 +46,7 @@ test("a log before the first counted week is shown but not counted", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Eat at least one type of fruit");
   await page.getByRole("button", { name: "Details, Eat at least one type of fruit" }).click();
   await page.getByLabel("Date").fill("2027-01-02");
-  await page.getByRole("button", { name: "Save log" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("before the first counted week");
   await expect(page.getByRole("region", { name: "Progress" })).toContainText("0 of 208 days this year");
 });
@@ -62,26 +62,27 @@ test("log a day in one tap, then write what was eaten", async ({ page }) => {
   await what.fill("Mango, banana");
   await what.press("Enter");
   await expect(fruit).toContainText("today: Mango, banana");
+  await expect(page.getByRole("button", { name: /^Other day, Eat/ })).toBeFocused();
   await expect(latest(page)).toContainText("Mango, banana");
 
   // more fruit on the same day does not count as another day
   await fruit.getByRole("button", { name: /^Edit today/ }).click();
-  await fruit.getByRole("button", { name: "banana", exact: true }).click();
-  await expect(what).toHaveValue("Mango");
+  await expect(what).toHaveValue("Mango, banana");
+  await expect(fruit.getByLabel("Date")).toHaveCount(0);
   await what.fill("Mango, papaya");
-  await fruit.getByRole("button", { name: "Save changes" }).click();
+  await fruit.getByRole("button", { name: "Save", exact: true }).click();
   await expect(fruit).toContainText("today: Mango, papaya");
   await expect(fruit).toContainText("1 of 4 days");
 
-  // another day starts on the last free date, offers what was used before, and refuses a day that has a log
+  // another day starts on the last free date and refuses a day that has a log
   await fruit.getByRole("button", { name: /^Other day/ }).click();
   await expect(fruit.getByLabel("Date")).toHaveValue("2027-01-14");
-  await fruit.getByRole("button", { name: "papaya", exact: true }).click();
+  await what.fill("Papaya");
   await fruit.getByLabel("Date").fill("2027-01-15");
-  await fruit.getByRole("button", { name: "Save log" }).click();
+  await fruit.getByRole("button", { name: "Save", exact: true }).click();
   await expect(fruit.getByRole("alert")).toContainText("Fri, Jan 15 already has a log.");
   await fruit.getByLabel("Date").fill("2027-01-14");
-  await fruit.getByRole("button", { name: "Save log" }).click();
+  await fruit.getByRole("button", { name: "Save", exact: true }).click();
   await expect(fruit).toContainText("2 of 4 days");
   await fruit.getByRole("button", { name: "Undo" }).click();
   await expect(fruit).toContainText("1 of 4 days");
