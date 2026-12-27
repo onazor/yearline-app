@@ -4,7 +4,8 @@ import { setFinishBy } from "@/app/actions";
 import { ErrorText } from "./ErrorText";
 import { useSave } from "./useSave";
 
-export const finishOptions = [["", "End of the year"], ["1", "Q1, by March 31"], ["2", "Q2, by June 30"], ["3", "Q3, by September 30"]].map(([value, name]) => <option key={value} value={value}>{name}</option>);
+// Q4 is the end of the year, which is saved as empty
+export const finishOptions = [["1", "Q1, by March 31"], ["2", "Q2, by June 30"], ["3", "Q3, by September 30"], ["", "Q4, by December 31"]].map(([value, name]) => <option key={value} value={value}>{name}</option>);
 
 export function FinishBy({ goalId, finishBy }: { goalId: number; finishBy: number | null }) {
   const { error, pending, save } = useSave();

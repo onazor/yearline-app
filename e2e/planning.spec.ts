@@ -64,6 +64,7 @@ test("choose how many books to read in the year", async ({ page }) => {
 test("finish a goal by Q2, before the end of the year", async ({ page }) => {
   await page.goto("/goals/20");
   const steps = region(page, "Steps");
+  await expect(page.getByLabel("Finish by").getByRole("option", { selected: true })).toHaveText("Q4, by December 31");
   await page.getByLabel("Finish by").selectOption("2");
   const quarters = steps.getByRole("combobox").first();
   await expect(quarters.getByRole("option")).toHaveText(["Not planned", "Q1", "Q2"]);
@@ -85,6 +86,7 @@ test("create a steps goal, and keep a goal that has logs", async ({ page }) => {
   await page.goto("/goals/new?year=2027");
   await page.getByLabel("Title").fill("Learn to cook");
   await page.getByRole("radio", { name: /^Steps/ }).check();
+  await expect(page.getByLabel("Finish by")).toHaveValue("");
   await page.getByRole("button", { name: "Create goal" }).click();
   await expect(page.locator("main")).toContainText("No steps yet. Add the first one below.");
   await page.getByRole("link", { name: "Edit goal" }).click();

@@ -130,7 +130,7 @@ export async function setStepQuarter(id: number, quarter: number | null) {
 
 export async function setFinishBy(goalId: number, quarter: number | null) {
   await requireLogin();
-  if (quarter && ![1, 2, 3].includes(quarter)) return "Choose Q1 to Q3, or the end of the year.";
+  if (quarter && ![1, 2, 3].includes(quarter)) return "Choose Q1 to Q4.";
   await db.update(goals).set({ finishBy: quarter }).where(and(eq(goals.id, goalId), eq(goals.type, "steps")));
   revalidatePath("/", "layout");
 }
@@ -178,7 +178,7 @@ export async function createGoal(form: FormData): Promise<{ id: number } | { err
   if (type === "repeating" && !unit) return { error: "Enter a unit, such as runs." };
   if (type === "repeating" && !(amount > 0 && Number.isFinite(amount))) return { error: "Enter a target above 0." };
   if (type === "repeating" && (!isPeriod(period) || !periodStarts(year, period).includes(startDate))) return { error: "Choose when the target starts." };
-  if (finishBy && ![1, 2, 3].includes(finishBy)) return { error: "Choose Q1 to Q3, or the end of the year." };
+  if (finishBy && ![1, 2, 3].includes(finishBy)) return { error: "Choose Q1 to Q4." };
 
   const id = await db.transaction(async (tx) => {
     const [last] = await tx.select({ sortOrder: max(goals.sortOrder) }).from(goals).where(eq(goals.year, year));
