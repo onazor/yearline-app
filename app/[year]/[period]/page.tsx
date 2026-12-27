@@ -8,7 +8,7 @@ import { StepList } from "@/app/components/StepList";
 import { StatusTag } from "@/app/components/StatusTag";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, resultText } from "@/lib/format";
-import { findGoals, statusText, type Goal } from "@/lib/goals";
+import { findGoals, goalResults, notPlanned, statusText, type Goal } from "@/lib/goals";
 import { addUp, isYearly, logMonth, monthOf, monthSummary, periodResults, stepQuarter, today, topSteps, yearOf } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
 
@@ -29,11 +29,12 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
   const stepsIn = (g: Goal, q: number | null) => topSteps(g.steps).filter((s) => stepQuarter(s, g.steps, g.year) === q);
   function isActive(g: Goal) {
     if (g.type === "steps") return g.status !== "dropped" && stepsIn(g, quarter).length > 0;
-    const { target, logCount } = addUp(periodResults(g.year, g.period!, g.targets, g.logs).filter((r) => r.quarter === quarter));
+    const { target, logCount } = addUp(goalResults(g).filter((r) => r.quarter === quarter));
     return logCount > 0 || (g.status !== "dropped" && target > 0);
   }
   const active = allGoals.filter(isActive);
-  const unplanned = allGoals.filter((g) => g.type === "steps" && g.status === "active" && stepsIn(g, null).length > 0);
+  const openCount = (g: Goal) => (g.type === "steps" ? stepsIn(g, null).length : notPlanned(g));
+  const unplanned = allGoals.filter((g) => g.status === "active" && openCount(g) > 0);
 
   return (
     <>
@@ -62,9 +63,9 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
       ))}
 
       {unplanned.length > 0 && (
-        <section aria-label="Steps without a quarter" className="mt-10">
-          <h2 className="mb-2">Goals with steps that have no quarter yet</h2>
-          <ul>{unplanned.map((g) => <li key={g.id} className="row py-2"><Link href={`/goals/${g.id}`} className="title-link">{g.title}</Link><p className="text-sm text-muted">{stepsIn(g, null).length} not planned</p></li>)}</ul>
+        <section aria-label="Not planned yet" className="mt-10">
+          <h2 className="mb-2">Goals that are not fully planned yet</h2>
+          <ul>{unplanned.map((g) => <li key={g.id} className="row py-2"><Link href={`/goals/${g.id}`} className="title-link">{g.title}</Link><p className="text-sm text-muted">{openCount(g)} not planned</p></li>)}</ul>
         </section>
       )}
     </>
@@ -74,7 +75,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
 const monthName = (month: number) => formatDate(`2027-${String(month).padStart(2, "0")}-01`, { month: "long" });
 
 function QuarterTotal({ goal, quarter }: { goal: Goal; quarter: number }) {
-  const total = addUp(periodResults(goal.year, goal.period!, goal.targets, goal.logs).filter((r) => r.quarter === quarter));
+  const total = addUp(goalResults(goal).filter((r) => r.quarter === quarter));
   return <p className="text-sm text-muted">{resultText(total, goal.unit!)}{!isYearly(goal.targets) && `, ${total.periodsMet} of ${total.periods} ${goal.period}${total.periods === 1 ? "" : "s"} met`}</p>;
 }
 

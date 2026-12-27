@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, behindBy, finishedDate, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, behindBy, finishedDate, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, planResults, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -173,6 +173,21 @@ describe("repeating goals", () => {
     expect(behindBy(results, "2027-02-10")).toBe(0);
     expect(behindBy(results, "2027-03-01")).toBe(1);
     expect(behindBy(results, "2027-04-01")).toBe(1);
+  });
+
+  test("a list with a yearly target follows the plan of each quarter", () => {
+    const books = [step(1, { plannedQuarter: 1 }), step(2, { plannedQuarter: 2 }), step(3, { plannedQuarter: 3 }), step(4, { plannedQuarter: 3 }), step(5), step(6, { plannedQuarter: 4, droppedDate: "2027-01-05" })];
+    const plan = (steps: Step[], logs: Log[] = [], targets = [from(0.5)]) => planResults(periodResults(2027, "month", targets, logs), steps, targets);
+    expect(plan(books).map((r) => r.target)).toEqual([1, 1, 2, 0]);
+    expect(repeatingStatus(plan(books), "2027-03-31")).toBe("on track");
+    expect(repeatingStatus(plan(books), "2027-04-01")).toBe("behind");
+
+    // a book for Q3 that is read in February counts in Q1
+    const read = books.map((s) => (s.id === 3 ? { ...s, doneDate: "2027-02-10" } : s));
+    expect(plan(read, [log("2027-02-10")]).map((r) => [r.total, r.target])).toEqual([[1, 2], [0, 1], [0, 1], [0, 0]]);
+
+    // nothing is expected while the goal is paused
+    expect(plan(books, [], [from(0.5), from(0, "2027-04-01")]).map((r) => r.target)).toEqual([1, 0, 0, 0]);
   });
 
   test("runs this month can make up for last month", () => {

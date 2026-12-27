@@ -133,6 +133,20 @@ export function addUp(results: PeriodResult[]) {
   };
 }
 
+// one result for each quarter, where the target is what is finished in it plus what is still planned for it
+export function planResults(results: PeriodResult[], steps: Step[], targets: Target[]): PeriodResult[] {
+  return [1, 2, 3, 4].map((quarter) => {
+    const inQuarter = results.filter((r) => r.quarter === quarter);
+    const { total, logCount } = addUp(inQuarter);
+    const { start, month } = inQuarter[0];
+    const { start: lastStart, end } = inQuarter.at(-1)!;
+    // nothing is expected in a quarter where the goal is paused
+    const open = targetOn(targets, lastStart) ? topSteps(steps).filter((s) => !s.doneDate && s.plannedQuarter === quarter).length : 0;
+    const target = sum([total, open]);
+    return { start, end, month, quarter, total, target, met: target > 0 && total >= target, logCount };
+  });
+}
+
 // a quarterly goal has no monthly target, so its months only show what was logged
 export function monthSummary(results: PeriodResult[], logs: Log[], period: Period, month: number) {
   if (period !== "quarter") return addUp(results.filter((r) => r.month === month));

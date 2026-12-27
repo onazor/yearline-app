@@ -47,17 +47,36 @@ test("choose how many books to read in the year", async ({ page }) => {
   await setTotal("6.5");
   await expect(page.getByRole("alert").filter({ hasText: "Enter a whole number, such as 6." })).toBeVisible();
 
-  for (const [total, quarters] of [["6", [1, 2, 1, 2]], ["7", [1, 2, 2, 2]]] as const) {
-    await setTotal(total);
-    await expect(region(page, "Progress")).toContainText(`0 of ${total} books this year`);
-    for (const [i, target] of quarters.entries()) await expect(region(page, `Q${i + 1}`)).toContainText(`0 of ${target} book`);
-  }
+  await setTotal("6");
+  await expect(region(page, "Progress")).toContainText("0 of 6 books this year");
+  await setTotal("7");
+  await expect(region(page, "Progress")).toContainText("0 of 7 books this year");
+  await expect(region(page, "Progress")).toContainText("7 books not planned yet");
+
+  // the quarters count the books that are planned for them
+  await expect(region(page, "Q2")).toContainText("None planned");
+  await region(page, "Q2").getByRole("button", { name: "Add book in Q2" }).click();
+  await page.getByLabel("New book in Q2").fill("A Book to Move");
+  await page.getByLabel("New book in Q2").press("Enter");
+  await expect(region(page, "Q2")).toContainText("0 of 1 book");
+  await expect(region(page, "Progress")).toContainText("6 books not planned yet");
+  await page.getByLabel("Planned quarter, A Book to Move").selectOption("3");
+  await expect(region(page, "Q2")).toContainText("None planned");
+  await expect(region(page, "Q3")).toContainText("0 of 1 book");
+  await page.goto("/2027");
+  const row = page.getByRole("listitem").filter({ hasText: "Read one book each month" });
+  await expect(row).toContainText("6 not planned");
+  await expect(row.getByRole("link", { name: "Q3 Target 1", exact: true })).toBeVisible();
+  await page.goto("/2027/q2");
+  await expect(region(page, "Not planned yet")).toContainText("Read one book each month");
   await page.goto("/");
   await expect(page.getByRole("listitem").filter({ hasText: "Read one book each month" })).toContainText("0 of 7 books this year");
 
   await page.goto("/goals/4");
   await page.getByText("7 books per year").click();
   await setTotal("12");
+  await page.getByRole("button", { name: "Edit book, A Book to Move" }).click();
+  await page.getByRole("button", { name: "Drop book" }).click();
   await expect(region(page, "Progress")).toContainText("0 of 12 books this year, 0 of 12 months met");
 });
 

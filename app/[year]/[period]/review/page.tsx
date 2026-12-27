@@ -8,7 +8,7 @@ import { ReviewStep } from "@/app/components/ReviewStep";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, fullDate, resultText } from "@/lib/format";
-import { findGoals } from "@/lib/goals";
+import { findGoals, goalResults } from "@/lib/goals";
 import { addUp, isStepToReview, isYearly, monthOf, monthSummary, nextPeriodStart, periodResults, stepDoneDate, stepQuarter, subSteps, today, topSteps, yearOf } from "@/lib/progress";
 import { goals, reviews } from "@/lib/schema";
 
@@ -38,7 +38,7 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
   const results = allGoals.filter((g) => g.type === "repeating").flatMap((goal) => {
     const periods = periodResults(year, goal.period!, goal.targets, goal.logs);
     const summary = monthSummary(periods, goal.logs, goal.period!, month);
-    const inQuarter = addUp(periods.filter((r) => r.quarter === quarter));
+    const inQuarter = addUp(goalResults(goal).filter((r) => r.quarter === quarter));
     // quarterly goals and goals for the whole year are compared with the quarter
     const byQuarter = goal.period === "quarter" || isYearly(goal.targets);
     const hasTarget = byQuarter ? inQuarter.target > 0 : summary.target > 0;

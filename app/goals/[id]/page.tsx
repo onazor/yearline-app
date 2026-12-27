@@ -15,8 +15,8 @@ import { StatusTag } from "@/app/components/StatusTag";
 import { DeleteTarget, TargetForm, YearTargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, targetText, unitFor } from "@/lib/format";
-import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { addUp, behindBy, finishedDate, isYearly, lastTarget, logDateRange, logQuarter, periodResults, periodStart, quarterMonths, quarterOf, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps, wholePart, yearOf } from "@/lib/progress";
+import { findGoals, followsPlan, goalResults, isList, logGoal, newestLog, notPlanned, statusText, yearResult, yearTotal, type Goal } from "@/lib/goals";
+import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStart, quarterMonths, quarterOf, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -64,11 +64,10 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const now = today();
   const period = goal.period!;
   const unit = goal.unit!;
-  const results = periodResults(goal.year, period, goal.targets, goal.logs);
-  const year = addUp(results);
-  const yearTotal = wholePart((lastTarget(goal.targets)?.amount ?? 0) * results.length);
-  // a goal of up to 50 a year, such as books or hikes, is shown as a list of named things for each quarter
-  const isList = unit !== "PHP" && yearTotal > 0 && yearTotal <= 50;
+  const results = goalResults(goal);
+  const year = yearResult(goal);
+  const list = isList(goal);
+  const unplanned = notPlanned(goal);
   const yearly = isYearly(goal.targets);
   const target = targetOn(goal.targets, now > results[0].start ? now : results[0].start);
   const finished = results.filter((r) => r.end < now);
@@ -94,27 +93,28 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           <Property name="Full year">{resultText(year, unit)} this year{!yearly && `, ${year.periodsMet} of ${year.periods} ${period}s met`}{year.target > 0 && <ProgressBar share={year.total / year.target} className="mt-1.5 max-w-60" />}</Property>
           <Property name="Target">
             <details>
-              <summary className="toggle -my-1.5 -ml-1 list-none gap-2 text-ink [&::-webkit-details-marker]:hidden">{target ? (isList ? `${amountText(yearTotal, unit)} per year${yearly || goal.targets.length > 1 ? "" : `, ${formatNumber(target)} per ${period}`}` : targetText(target, unit, period, goal.year)) : "No target now"}<span className="text-muted underline decoration-control-border underline-offset-4">Change</span></summary>
+              <summary className="toggle -my-1.5 -ml-1 list-none gap-2 text-ink [&::-webkit-details-marker]:hidden">{target ? (list ? `${amountText(yearTotal(goal), unit)} per year${yearly || goal.targets.length > 1 ? "" : `, ${formatNumber(target)} per ${period}`}` : targetText(target, unit, period, goal.year)) : "No target now"}<span className="text-muted underline decoration-control-border underline-offset-4">Change</span></summary>
               <div className="mt-3 rounded-md bg-sidebar p-3">
-                {!isList && <ul>
+                {!list && <ul>
                   {goal.targets.map((t) => {
                     const label = `${t.amount ? targetText(t.amount, unit, period, goal.year) : "No target, paused"}, from ${fullDate(t.startDate)}`;
                     return <li key={t.id} className="flex items-center justify-between">{label}{goal.targets.length > 1 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
                   })}
                 </ul>}
                 {goal.status === "paused" ? <p className="pt-3 text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
-                  : isList ? <YearTargetForm key={yearTotal} goalId={goal.id} unit={unit} year={goal.year} total={yearTotal} />
+                  : list ? <YearTargetForm key={yearTotal(goal)} goalId={goal.id} unit={unit} year={goal.year} total={yearTotal(goal)} />
                   : <TargetForm goalId={goal.id} unit={unit} period={period} yearly={yearly} options={results.map((r) => ({ start: r.start, name: periodName(r, period) }))} defaultStart={(results.find((r) => r.start > now) ?? results.at(-1)!).start} />}
               </div>
             </details>
           </Property>
+          {unplanned > 0 && <Property name="Planning">{amountText(unplanned, unit)} not planned yet</Property>}
           {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}
           <Property name="Log">{now >= range.from ? <div className="-my-1.5 -ml-2 flex *:ml-0! *:min-w-0!"><QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /></div> : <div className="-my-1.5 flex flex-wrap items-center gap-x-3"><button disabled className="button min-w-14 bg-hover">{unit === "PHP" ? "Log" : "+1"}</button><span className="text-muted">Opens on {formatDate(range.from, { month: "long", day: "numeric", year: "numeric" })}</span></div>}</Property>
         </dl>
       </section>
 
       <QuarterTabs goal={goal} quarter={quarter} />
-      {isList ? <NamedList goal={goal} quarter={quarter} now={now} /> : <>
+      {list ? <NamedList goal={goal} quarter={quarter} now={now} /> : <>
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Results for {quarter ? `Q${quarter}` : "the year"}</caption>
           <thead className="text-muted"><tr><th className="py-2 pr-3 font-normal">{quarter ? "Period" : "Quarter"}</th><th className="pr-3 font-normal">Result</th><th className="font-normal">Target met</th></tr></thead>
@@ -152,7 +152,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
   const unit = goal.unit!;
   const noun = unitFor(1, unit);
   const heading = unit.charAt(0).toUpperCase() + unit.slice(1);
-  const results = periodResults(goal.year, goal.period!, goal.targets, goal.logs);
+  const results = goalResults(goal);
   const open = topSteps(goal.steps).filter((s) => !s.doneDate);
   const form = logGoal(goal, now);
   const ideaRow = (s: Goal["steps"][number]) => <IdeaRow key={s.id} idea={s} goal={form} noun={noun} canLog={now >= form.firstDate} canPlan />;
@@ -171,7 +171,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
           <section key={q} aria-label={`Q${q}`} className="row py-3">
             <div className="mb-1 flex items-center justify-between gap-3">
               <h3 className="font-semibold">Q{q}<span className="ml-2 text-sm font-normal text-muted">{quarterMonths[q - 1]}{isNow && ", now"}</span></h3>
-              <p className={`text-sm ${met ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{resultText(total, unit)}{met && ", achieved"}</p>
+              <p className={`text-sm ${met ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{followsPlan(goal) && !total.target ? "None planned" : resultText(total, unit)}{met && ", achieved"}</p>
             </div>
             <ul>
               {logs.map((log) => ({ log, idea: goal.steps.find((s) => s.id === log.stepId) })).map(({ log, idea }) => <LogRow key={log.id} log={log} goal={form} idea={idea} name={idea?.title || log.note || `${heading.replace(/s$/, "")} without a title`} />)}

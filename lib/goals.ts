@@ -1,6 +1,6 @@
 import { asc, desc, type SQL } from "drizzle-orm";
 import { db } from "./db.ts";
-import { finishedDate, logDateRange, periodResults, repeatingStatus, stepsStatus, yearOf } from "./progress.ts";
+import { addUp, finishedDate, isYearly, lastTarget, logDateRange, periodResults, periodStarts, planResults, repeatingStatus, stepsStatus, wholePart, yearOf } from "./progress.ts";
 import { goals, logs, steps, targets } from "./schema.ts";
 
 // goals with everything needed to show their progress, newest logs first
@@ -25,11 +25,30 @@ export function logGoal(goal: Goal, now: string) {
 // the log that was added last, which can have an older date
 export const newestLog = (goal: Goal) => goal.logs.toSorted((a, b) => b.id - a.id).at(0);
 
+export const yearTotal = (goal: Goal) => wholePart((lastTarget(goal.targets)?.amount ?? 0) * periodStarts(goal.year, goal.period!).length);
+
+// a goal of up to 50 a year, such as books or hikes, is shown as a list of named things for each quarter
+export const isList = (goal: Goal) => goal.unit !== "PHP" && yearTotal(goal) > 0 && yearTotal(goal) <= 50;
+
+// a list with a target for the whole year has no fixed number per quarter, so the quarters follow the plan
+export const followsPlan = (goal: Goal) => isList(goal) && isYearly(goal.targets);
+
+export function goalResults(goal: Goal) {
+  const results = periodResults(goal.year, goal.period!, goal.targets, goal.logs);
+  return followsPlan(goal) ? planResults(results, goal.steps, goal.targets) : results;
+}
+
+// the target of the year always counts, also when less than that is planned
+export const yearResult = (goal: Goal) => addUp(periodResults(goal.year, goal.period!, goal.targets, goal.logs));
+
+// how many of the year have no quarter yet, such as 2 of 6 books
+export const notPlanned = (goal: Goal) => (followsPlan(goal) ? Math.max(0, yearResult(goal).target - addUp(goalResults(goal)).target) : 0);
+
 export function statusText(goal: Goal, now: string) {
   if (goal.status !== "active") return { done: "Done", paused: "Paused", dropped: "Dropped" }[goal.status];
   // a goal is done as soon as all its steps are, also when that is early
   if (goal.type === "steps" && finishedDate(goal.steps)) return "Done";
   if (yearOf(now) < goal.year) return "Not started";
-  const status = goal.type === "steps" ? stepsStatus(goal.steps, goal.year, now, goal.finishBy) : repeatingStatus(periodResults(goal.year, goal.period!, goal.targets, goal.logs), now);
+  const status = goal.type === "steps" ? stepsStatus(goal.steps, goal.year, now, goal.finishBy) : repeatingStatus(goalResults(goal), now);
   return status === "behind" ? "Behind" : "On track";
 }

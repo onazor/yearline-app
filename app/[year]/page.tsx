@@ -9,8 +9,8 @@ import { StatusTag } from "@/app/components/StatusTag";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
-import { findGoals, statusText, type Goal } from "@/lib/goals";
-import { addUp, isYearly, periodResults, stepQuarter, stepShare, stepsProgress, today, topSteps } from "@/lib/progress";
+import { findGoals, followsPlan, goalResults, notPlanned, statusText, yearResult, type Goal } from "@/lib/goals";
+import { addUp, isYearly, stepQuarter, stepShare, stepsProgress, today, topSteps } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
 
 export async function generateMetadata({ params }: PageProps<"/[year]">): Promise<Metadata> {
@@ -90,16 +90,17 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
 }
 
 function repeatingCells(goal: Goal, now: string) {
-  const results = periodResults(goal.year, goal.period!, goal.targets, goal.logs);
-  const year = addUp(results);
+  const results = goalResults(goal);
+  const year = yearResult(goal);
+  const unplanned = notPlanned(goal);
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = results.filter((r) => r.quarter === q);
     const r = addUp(inQuarter);
     if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, achieved: r.target > 0 && r.total >= r.target };
-    if (!r.target) return { text: "No target", muted: true, achieved: false };
+    if (!r.target) return { text: followsPlan(goal) ? "None planned" : "No target", muted: true, achieved: false };
     return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, achieved: false };
   });
-  return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: isYearly(goal.targets) ? "" : `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
+  return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: isYearly(goal.targets) ? (unplanned ? `${unplanned} not planned` : "") : `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
 }
 
 function stepsCells(goal: Goal) {
