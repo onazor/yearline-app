@@ -5,7 +5,7 @@ import { saveLog, saveStep, setStepDropped, setStepQuarter } from "@/app/actions
 import type { Step } from "@/lib/goals";
 import { Cover, Description } from "./Cover";
 import { ErrorText } from "./ErrorText";
-import { ExternalLink } from "./ExternalLink";
+import { ExternalLink, MapLink } from "./ExternalLink";
 import type { LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
 
@@ -31,6 +31,7 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
       <form onSubmit={rename} onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} aria-label={`Edit ${noun}`} className="my-1.5 rounded-md bg-sidebar p-3">
         <div className="flex flex-wrap gap-3">
           <label className="label flex-1 basis-64">Title<input name="title" required autoFocus defaultValue={idea.title} className="field mt-1 text-ink" /></label>
+          {goal.places && <label className="label flex-1 basis-64">Location, optional<input name="location" autoComplete="off" defaultValue={idea.location} className="field mt-1 text-ink" /></label>}
           <label className="label flex-1 basis-64">Link, optional<input name="link" type="url" defaultValue={idea.link} placeholder="https://" className="field mt-1 text-ink" /></label>
           <label className="label basis-full">Picture address, optional<input name="image" defaultValue={idea.image} placeholder="https://" className="field mt-1 text-ink" /></label>
           <label className="label basis-full">Description, optional<textarea name="description" rows={3} defaultValue={idea.description} className="field mt-1 py-1.5 text-ink" /></label>
@@ -53,6 +54,7 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
           <Cover idea={idea} />
           <div className="min-w-0 flex-1">
             <label htmlFor={`idea-${idea.id}`} className={`flex min-h-11 items-center py-1 leading-snug wrap-anywhere desk:min-h-8 ${canLog ? "cursor-pointer" : ""}`}>{idea.title}</label>
+            {idea.location && <div className="-mt-1 text-sm"><MapLink location={idea.location} title={idea.title} /></div>}
             {idea.link && <div className="-mt-1"><ExternalLink link={idea.link} title={idea.title} /></div>}
             <Description text={idea.description} title={idea.title} />
           </div>

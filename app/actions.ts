@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, fullDate, parseAmount } from "@/lib/format";
-import { countsDays, findGoals } from "@/lib/goals";
+import { countsDays, countsPlaces, findGoals } from "@/lib/goals";
 import { isDate, lastTarget, logDateRange, logQuarter, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
 import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
 
@@ -40,10 +40,20 @@ export async function saveLog(goalId: number, logId: number | null, form: FormDa
   // a second log on the same day would count as another day
   if (countsDays(goal.unit) && (await db.$count(logs, and(eq(logs.goalId, goalId), eq(logs.date, date), logId ? ne(logs.id, logId) : undefined)))) return { error: `${formatDate(date)} already has a log. Edit that log to add more.` };
 
-  const values = { date, amount, note: text(form, "note"), link };
+  // the form of a restaurant also has its name, location, and review, which are saved with the restaurant itself
+  const place = countsPlaces(goal.unit) && form.has("title") ? { title: text(form, "title"), link, location: text(form, "location"), review: text(form, "review").replaceAll("\r\n", "\n") } : null;
+  if (place && !place.title) return { error: "Enter a name." };
+  const sortOrder = await db.$count(steps, eq(steps.goalId, goalId));
+
+  const values = { date, amount, note: place?.title ?? text(form, "note"), link };
   const saved = await db.transaction(async (tx) => {
     const [log] = logId ? await tx.update(logs).set(values).where(and(eq(logs.id, logId), eq(logs.goalId, goalId))).returning() : await tx.insert(logs).values({ ...values, goalId, stepId: ideaId }).returning();
-    if (log?.stepId) await tx.update(steps).set({ doneDate: date }).where(eq(steps.id, log.stepId));
+    if (log?.stepId) await tx.update(steps).set({ doneDate: date, ...place }).where(eq(steps.id, log.stepId));
+    // a restaurant that was not on the list yet is added to it
+    if (log && !log.stepId && place) {
+      const [step] = await tx.insert(steps).values({ goalId, ...place, doneDate: date, plannedQuarter: logQuarter(date, goal.year, goal.period!), sortOrder }).returning();
+      await tx.update(logs).set({ stepId: step.id }).where(eq(logs.id, log.id));
+    }
     return log;
   });
   if (!saved) return { error: "This log was already deleted." };
@@ -89,7 +99,7 @@ export async function addStep(goalId: number, parentId: number | null, form: For
   const plannedQuarter = Number(form.get("quarter")) || null;
   if (plannedQuarter && ![1, 2, 3, 4].includes(plannedQuarter)) return "Choose Q1 to Q4.";
   const sortOrder = await db.$count(steps, eq(steps.goalId, goalId));
-  await db.insert(steps).values({ goalId, parentId, title, link, plannedQuarter, sortOrder });
+  await db.insert(steps).values({ goalId, parentId, title, link, location: text(form, "location"), plannedQuarter, sortOrder });
   revalidatePath("/", "layout");
 }
 
@@ -113,7 +123,7 @@ export async function saveStep(id: number, form: FormData) {
   const image = isNew && picture === step.image ? "" : picture;
   const idea = { link, image, description: isNew && typed === step.description ? "" : typed, previewLink: isNew || (!step.image && !image) ? "" : step.previewLink };
   // the done date is only on the form when the step is already done, and the link only for ideas
-  await db.update(steps).set({ title, dueDate, ...(form.has("link") && idea), ...(doneDate && { doneDate }) }).where(eq(steps.id, id));
+  await db.update(steps).set({ title, dueDate, ...(form.has("link") && idea), ...(form.has("location") && { location: text(form, "location") }), ...(doneDate && { doneDate }) }).where(eq(steps.id, id));
   revalidatePath("/", "layout");
 }
 
@@ -297,7 +307,7 @@ export async function bringForward(year: number, form: FormData) {
       if (target) await tx.insert(targets).values({ goalId: copy.id, startDate: `${year}-01-01`, amount: target.amount });
       // planned quarters and due dates belong to the old year, so they are left empty
       for (const [i, step] of topSteps(goal.steps).filter((s) => stepShare(s, goal.steps) < 1).entries()) {
-        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, link: step.link, image: step.image, description: step.description, previewLink: step.previewLink, sortOrder: i }).returning();
+        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, link: step.link, image: step.image, description: step.description, previewLink: step.previewLink, location: step.location, sortOrder: i }).returning();
         const subs = subSteps(goal.steps, step.id).filter((s) => !s.doneDate);
         if (subs.length) await tx.insert(steps).values(subs.map((s, j) => ({ goalId: copy.id, parentId: stepCopy.id, title: s.title, sortOrder: j })));
       }

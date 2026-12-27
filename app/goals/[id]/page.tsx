@@ -187,7 +187,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
         const logs = goal.logs.filter((l) => logQuarter(l.date, goal.year, goal.period!) === q).toReversed();
         return (
           <section key={q} aria-label={`Q${q}`} className="row py-3">
-            <div className="mb-1 flex items-center justify-between gap-3">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
               <h3 className="font-semibold">Q{q}<span className="ml-2 text-sm font-normal text-muted">{quarterMonths[q - 1]}{isNow && ", now"}</span></h3>
               <p className={`text-sm ${met ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{followsPlan(goal) && !total.target ? "None planned" : resultText(total, unit)}{met && ", achieved"}</p>
             </div>
@@ -195,7 +195,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
               {logs.map((log) => ({ log, idea: goal.steps.find((s) => s.id === log.stepId) })).map(({ log, idea }) => <LogRow key={log.id} log={log} goal={form} idea={idea} name={idea?.title || log.note || `${heading.replace(/s$/, "")} without a title`} />)}
               {open.filter((s) => s.plannedQuarter === q).map(ideaRow)}
             </ul>
-            <AddStep goalId={goal.id} quarter={q} noun={noun} quiet hasLink />
+            <AddStep goalId={goal.id} quarter={q} noun={noun} quiet hasLink hasLocation={!!form.places} />
           </section>
         );
       })}
@@ -203,7 +203,7 @@ function NamedList({ goal, quarter, now }: { goal: Goal; quarter: number | null;
         <section aria-label="No quarter yet" className="py-3">
           <h3 className="mb-1 font-semibold">No quarter yet</h3>
           <ul>{open.filter((s) => !s.plannedQuarter).map(ideaRow)}</ul>
-          <AddStep goalId={goal.id} noun={noun} quiet hasLink />
+          <AddStep goalId={goal.id} noun={noun} quiet hasLink hasLocation={!!form.places} />
         </section>
       )}
       <DroppedSteps steps={goal.steps} noun={unit} />

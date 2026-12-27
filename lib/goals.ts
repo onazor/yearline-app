@@ -19,6 +19,9 @@ export type Step = Goal["steps"][number];
 // a goal in days, such as eating fruit, has one log per day that says what it was
 export const countsDays = (unit: string | null) => /^days?$/i.test(unit ?? "");
 
+// restaurants have a location and a review
+export const countsPlaces = (unit: string | null) => /^restaurants?$/i.test(unit ?? "");
+
 // the parts of a repeating goal that the log forms need
 export function logGoal(goal: Goal, now: string) {
   const { from, to } = logDateRange(goal.year, goal.period!);
@@ -27,7 +30,7 @@ export function logGoal(goal: Goal, now: string) {
   // a new log starts on the last day without a log
   let newDate = lastDate;
   while (daily && newDate > from && goal.logs.some((l) => l.date === newDate)) newDate = addDays(newDate, -1);
-  return { id: goal.id, title: goal.title, unit: goal.unit!, firstDate: from, lastDate, newDate, daily, todayLog: daily ? goal.logs.find((l) => l.date === now) : undefined };
+  return { id: goal.id, title: goal.title, unit: goal.unit!, firstDate: from, lastDate, newDate, daily, todayLog: daily ? goal.logs.find((l) => l.date === now) : undefined, places: countsPlaces(goal.unit) ? goal.steps : undefined };
 }
 
 // the log that was added last, which can have an older date

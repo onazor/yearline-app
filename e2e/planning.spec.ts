@@ -198,6 +198,59 @@ test("an article keeps its link when it is ticked", async ({ page }) => {
   await expect(first.getByRole("checkbox")).toHaveCount(0);
 });
 
+test("a restaurant has a location, and a review after the visit", async ({ page }) => {
+  await page.goto("/goals/17");
+  const first = region(page, "Q1");
+  await first.getByRole("button", { name: "Add restaurant in Q1" }).click();
+  await page.getByLabel("New restaurant in Q1").fill("Ramen House");
+  await page.getByLabel("Location, optional").fill("Pasig");
+  await page.getByLabel("Location, optional").press("Enter");
+  await expect(first.getByRole("link", { name: /Pasig \(map\)/ })).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=Ramen%20House%2C%20Pasig");
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Edit restaurant, Ramen House" }).click();
+  await page.getByLabel("Location, optional").fill("Kapitolyo, Pasig");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(first).toContainText("Kapitolyo, Pasig (map)");
+
+  const box = first.getByRole("checkbox", { name: "Ramen House" });
+  await box.click();
+  await expect(box).toBeChecked();
+  await first.getByRole("button", { name: "Write a review, Ramen House" }).click();
+  await expect(page.getByLabel("Review, optional")).toBeFocused();
+  await expect(page.getByLabel("Location, optional")).toHaveValue("Kapitolyo, Pasig");
+  await page.getByLabel("Review, optional").fill("Rich broth.\nThe gyoza was cold.");
+  await first.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(first).toContainText("The gyoza was cold.");
+
+  // unticking keeps the review for the next time it is ticked
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await expect(first).toContainText("Kapitolyo, Pasig (map)");
+  await box.click();
+  await expect(first).toContainText("Rich broth.");
+
+  // Home can log one that is not on the list, and editing it there keeps its details
+  await page.goto("/");
+  await page.getByRole("button", { name: "+1, Try a new restaurant with my girlfriend" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Taco Stand");
+  await page.getByLabel("Location, optional").fill("Makati");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const latest = region(page, "Latest logs");
+  await expect(latest).toContainText("Taco Stand");
+  await latest.getByRole("button", { name: /^Edit log, Try a new restaurant/ }).first().click();
+  await expect(latest.getByLabel("Location, optional")).toHaveValue("Makati");
+  await latest.getByRole("button", { name: "Close" }).click();
+
+  await page.goto("/goals/17");
+  await expect(first).toContainText("2 of 1 restaurant, achieved");
+  for (const name of ["Taco Stand", "Ramen House"]) {
+    await first.getByRole("checkbox", { name }).click();
+    await page.getByRole("button", { name: `Edit restaurant, ${name}` }).click();
+    await page.getByRole("button", { name: "Drop restaurant" }).click();
+    await expect(first.getByRole("checkbox", { name })).toHaveCount(0);
+  }
+});
+
 test("unticking keeps a title that was only logged, and never loses a note", async ({ page }) => {
   await page.goto("/goals/2");
   const first = region(page, "Q1");

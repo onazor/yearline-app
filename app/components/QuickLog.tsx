@@ -22,8 +22,8 @@ export function QuickLog({ goal, newest, canLogToday, left }: { goal: LogGoal; n
     const result = await saveLog(goal.id, null, new FormData());
     if ("error" in result) return result.error;
     setSavedId(result.id);
-    // the day is saved already, and what it was can be added now or later
-    if (goal.daily) setForm("edit");
+    // the log is saved already, and what it was can be added now or later
+    if (goal.daily || goal.places) setForm("edit");
   });
   const close = () => setForm("closed");
   const undo = () => save(() => deleteLog(savedId!), () => { setSavedId(null); close(); toggle.current?.focus(); });
@@ -44,7 +44,7 @@ export function QuickLog({ goal, newest, canLogToday, left }: { goal: LogGoal; n
         </div>
       )}
       <div role="status" className={`text-sm ${left || isOpen ? "" : "text-right"}`}>
-        {saved && (!isOpen || goal.daily) && <>
+        {saved && (!isOpen || goal.daily || goal.places) && <>
           Logged {amountText(saved.amount, goal.unit)} for {formatDate(saved.date)}
           <button onClick={undo} disabled={pending} className="text-button">Undo</button>
           {!isOpen && goal.todayLog?.id !== saved.id && <button onClick={() => setForm("edit")} aria-label={`Edit the new log, ${goal.title}`} className="text-button">Edit</button>}

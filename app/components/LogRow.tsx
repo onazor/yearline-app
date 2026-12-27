@@ -6,7 +6,7 @@ import { amountText, formatDate } from "@/lib/format";
 import type { Log, Step } from "@/lib/goals";
 import { Cover, Description } from "./Cover";
 import { ErrorText } from "./ErrorText";
-import { ExternalLink } from "./ExternalLink";
+import { ExternalLink, MapLink } from "./ExternalLink";
 import { LogForm, type LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
 
@@ -25,7 +25,7 @@ export function LogRow({ log, goal, showTitle, name, idea }: { log: Log; goal: L
     <li className={`group flex flex-wrap items-center justify-between ${name ? "gap-x-2.5 py-0.5" : inList ? "-mx-2 gap-x-3 rounded-md px-2 py-0.5 hover:bg-sidebar" : "row gap-x-3 py-1.5"}`}>
       {name && <span className="flex min-h-11 items-center self-start desk:min-h-8"><input id={`log-${log.id}`} type="checkbox" checked={!pending} onChange={() => save(() => reopenLog(log.id))} disabled={pending} className="size-4.5 shrink-0 accent-action" /></span>}
       {idea && <Cover idea={idea} />}
-      <div className="min-w-0 flex-1 text-sm wrap-anywhere">
+      <div className={`min-w-0 flex-1 text-sm wrap-anywhere ${idea?.review ? "max-sm:basis-3/4" : ""}`}>
         {/* in a list of logs, the dates are in one column and the rest is next to it */}
         {inList ? (
           <div className="py-1 sm:flex sm:gap-3">
@@ -42,11 +42,13 @@ export function LogRow({ log, goal, showTitle, name, idea }: { log: Log; goal: L
           <p className={name || (isDay && log.note) ? "text-muted" : ""}><span>{formatDate(log.date)}{!(log.amount === 1 && (name || isDay)) && `, ${amountText(log.amount, goal.unit)}`}</span></p>
           {log.note && log.note !== name && !isDay && <p className="text-muted">{log.note}</p>}
           {log.link && <ExternalLink link={log.link} title={name ?? (log.note || goal.title)} />}
-          {idea && <Description text={idea.description} title={idea.title} />}
+          {idea?.location && <div><MapLink location={idea.location} title={idea.title} /></div>}
+          {idea?.review ? <p className="max-w-2xl py-1 text-base leading-snug whitespace-pre-line">{idea.review}</p> : idea && <Description text={idea.description} title={idea.title} />}
+          {name && goal.places && !idea?.review && !editing && <button onClick={() => setEditing(true)} aria-label={`Write a review, ${name}`} className="text-button -ml-2">Write a review</button>}
         </>}
         <ErrorText>{error}</ErrorText>
       </div>
-      {!editing && <div className={`row-actions flex shrink-0 ${name || inList ? "self-start" : ""}`}>
+      {!editing && <div className={`row-actions flex shrink-0 ${name || inList ? "self-start" : ""} ${idea?.review ? "ml-auto" : ""}`}>
         <button onClick={() => setEditing(true)} autoFocus={editing === false} aria-label={`Edit log, ${goal.title}, ${formatDate(log.date)}`} className="text-button">Edit</button>
         <button onClick={() => save(() => deleteLog(log.id))} disabled={pending} aria-label={`Delete log, ${goal.title}, ${formatDate(log.date)}`} className="text-button">Delete</button>
       </div>}

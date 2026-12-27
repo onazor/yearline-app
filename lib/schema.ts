@@ -40,6 +40,9 @@ export const steps = sqliteTable("steps", {
   image: text("image").notNull().default(""),
   description: text("description").notNull().default(""),
   previewLink: text("preview_link").notNull().default(""),
+  // only for restaurants, and the review is written after the visit
+  location: text("location").notNull().default(""),
+  review: text("review").notNull().default(""),
   plannedQuarter: integer("planned_quarter"),
   dueDate: text("due_date"),
   doneDate: text("done_date"),

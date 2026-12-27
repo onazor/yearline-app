@@ -113,8 +113,8 @@ test("export all data and the logs", async ({ page }) => {
 
   const csv = await download("Download logs as CSV");
   expect(csv.name).toBe("yearline-logs-2027-01-15.csv");
-  expect(csv.text).toContain("date,year,category,goal,amount,unit,note,link,idea\r\n");
-  expect(csv.text).toContain('2027-01-15,2027,Learning,Read one book each month,1,books,"Noli, ""Tagalog""",,\r\n');
+  expect(csv.text).toContain("date,year,category,goal,amount,unit,note,link,idea,location,review\r\n");
+  expect(csv.text).toContain('2027-01-15,2027,Learning,Read one book each month,1,books,"Noli, ""Tagalog""",,,,\r\n');
   expect(csv.text.trim().split("\r\n")).toHaveLength(data.logs.length + 1);
 
   await page.goto("/goals/4");
