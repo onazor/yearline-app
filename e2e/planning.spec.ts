@@ -107,6 +107,12 @@ test("an article keeps its link when it is ticked", async ({ page }) => {
   await expect(page.getByLabel("Link, optional")).toHaveValue("");
   await page.getByRole("button", { name: "Close" }).click();
 
+  // the picture and description come from the link
+  await expect(first.locator("img")).toBeVisible();
+  await expect(first).toContainText("A made-up description.");
+  await first.getByRole("button", { name: "Show more, Attention Is All You Need" }).click();
+  await expect(first.getByRole("button", { name: "Show less, Attention Is All You Need" })).toBeVisible();
+
   await page.getByRole("button", { name: "Edit article, Attention Is All You Need" }).click();
   await page.getByLabel("Link, optional").fill("https://arxiv.org/abs/1706.03762v7");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -114,6 +120,7 @@ test("an article keeps its link when it is ticked", async ({ page }) => {
 
   await first.getByRole("checkbox", { name: "Attention Is All You Need" }).click();
   await expect(first.getByRole("checkbox", { name: "Attention Is All You Need" })).toBeChecked();
+  await expect(first.locator("img")).toBeVisible();
   await expect(link).toHaveAttribute("href", "https://arxiv.org/abs/1706.03762v7");
   await first.getByRole("checkbox", { name: "Attention Is All You Need" }).click();
   await expect(first.getByRole("checkbox", { name: "Attention Is All You Need" })).not.toBeChecked();

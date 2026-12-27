@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { saveLog, saveStep, setStepDropped, setStepQuarter } from "@/app/actions";
 import type { Step } from "@/lib/goals";
+import { Cover, Description } from "./Cover";
 import { ErrorText } from "./ErrorText";
 import { ExternalLink } from "./ExternalLink";
 import type { LogGoal } from "./LogForm";
@@ -31,6 +32,8 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
         <div className="flex flex-wrap gap-3">
           <label className="label flex-1 basis-64">Title<input name="title" required autoFocus defaultValue={idea.title} className="field mt-1 text-ink" /></label>
           <label className="label flex-1 basis-64">Link, optional<input name="link" type="url" defaultValue={idea.link} placeholder="https://" className="field mt-1 text-ink" /></label>
+          <label className="label basis-full">Picture address, optional<input name="image" defaultValue={idea.image} placeholder="https://" className="field mt-1 text-ink" /></label>
+          <label className="label basis-full">Description, optional<textarea name="description" rows={3} defaultValue={idea.description} className="field mt-1 py-1.5 text-ink" /></label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button disabled={pending} className="button button-primary">Save</button>
@@ -44,12 +47,17 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
 
   return (
     <li>
-      <div className="group flex items-start justify-between gap-x-2">
-        <label className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 py-1 leading-snug desk:min-h-8 ${canLog ? "cursor-pointer" : ""}`}>
-          <input type="checkbox" checked={false} onChange={log} disabled={!canLog || pending} className="size-4.5 shrink-0 accent-action" />
-          <span className="wrap-anywhere">{idea.title}</span>
-        </label>
-        <div className="flex shrink-0 items-center">
+      <div className={`group flex items-start justify-between gap-x-2 ${idea.link ? "max-sm:flex-wrap" : ""}`}>
+        <div className={`flex min-w-0 flex-1 gap-2.5 ${idea.link ? "max-sm:basis-full" : ""}`}>
+          <span className="flex min-h-11 items-center self-start desk:min-h-8"><input id={`idea-${idea.id}`} type="checkbox" checked={false} onChange={log} disabled={!canLog || pending} className="size-4.5 shrink-0 accent-action" /></span>
+          <Cover idea={idea} />
+          <div className="min-w-0 flex-1">
+            <label htmlFor={`idea-${idea.id}`} className={`flex min-h-11 items-center py-1 leading-snug wrap-anywhere desk:min-h-8 ${canLog ? "cursor-pointer" : ""}`}>{idea.title}</label>
+            {idea.link && <div className="-mt-1"><ExternalLink link={idea.link} title={idea.title} /></div>}
+            <Description text={idea.description} title={idea.title} />
+          </div>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center">
           {canPlan && (
             <select value={idea.plannedQuarter ?? ""} onChange={(e) => { const quarter = Number(e.target.value) || null; save(() => setStepQuarter(idea.id, quarter)); }} disabled={pending} aria-label={`Planned quarter, ${idea.title}`} className="field-sizing-content min-h-11 rounded-md bg-transparent px-1 text-muted hover:bg-hover hover:text-ink desk:min-h-8 desk:text-sm">
               <option value="">Not planned</option>
@@ -59,7 +67,6 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
           <button onClick={() => setEditing(true)} autoFocus={editing === false} aria-label={`Edit ${noun}, ${idea.title}`} className="text-button row-actions">Edit</button>
         </div>
       </div>
-      {idea.link && <div className="-mt-1 pl-7"><ExternalLink link={idea.link} title={idea.title} /></div>}
       <ErrorText>{error}</ErrorText>
     </li>
   );

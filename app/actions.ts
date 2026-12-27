@@ -100,8 +100,17 @@ export async function saveStep(id: number, form: FormData) {
   if (link && !isLink(link)) return linkError;
   if ((dueDate && !isDate(dueDate)) || (doneDate && !isDate(doneDate))) return "Enter a valid date.";
   if (doneDate && doneDate > today()) return "The done date cannot be after today.";
+  const [step] = await db.select().from(steps).where(eq(steps.id, id));
+  if (!step) return "This was already deleted.";
+  // a new link gets a new picture, and a new description unless one was typed, and saving again looks once more when there was no picture
+  const isNew = link !== step.link;
+  const typed = text(form, "description").replaceAll("\r\n", "\n");
+  const picture = text(form, "image");
+  if (picture && picture !== step.image && !/^https:\/\//i.test(picture)) return "The picture address must start with https://.";
+  const image = isNew && picture === step.image ? "" : picture;
+  const idea = { link, image, description: isNew && typed === step.description ? "" : typed, previewLink: isNew || (!step.image && !image) ? "" : step.previewLink };
   // the done date is only on the form when the step is already done, and the link only for ideas
-  await db.update(steps).set({ title, dueDate, ...(form.has("link") && { link }), ...(doneDate && { doneDate }) }).where(eq(steps.id, id));
+  await db.update(steps).set({ title, dueDate, ...(form.has("link") && idea), ...(doneDate && { doneDate }) }).where(eq(steps.id, id));
   revalidatePath("/", "layout");
 }
 
@@ -270,7 +279,7 @@ export async function bringForward(year: number, form: FormData) {
       if (target) await tx.insert(targets).values({ goalId: copy.id, startDate: `${year}-01-01`, amount: target.amount });
       // planned quarters and due dates belong to the old year, so they are left empty
       for (const [i, step] of topSteps(goal.steps).filter((s) => stepShare(s, goal.steps) < 1).entries()) {
-        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, link: step.link, sortOrder: i }).returning();
+        const [stepCopy] = await tx.insert(steps).values({ goalId: copy.id, title: step.title, link: step.link, image: step.image, description: step.description, previewLink: step.previewLink, sortOrder: i }).returning();
         const subs = subSteps(goal.steps, step.id).filter((s) => !s.doneDate);
         if (subs.length) await tx.insert(steps).values(subs.map((s, j) => ({ goalId: copy.id, parentId: stepCopy.id, title: s.title, sortOrder: j })));
       }

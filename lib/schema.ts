@@ -33,8 +33,11 @@ export const steps = sqliteTable("steps", {
   goalId: integer("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
   parentId: integer("parent_id").references((): AnySQLiteColumn => steps.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
-  // only ideas have a link
+  // only ideas have a link, with the picture and description found there, and previewLink is the link that was looked up
   link: text("link").notNull().default(""),
+  image: text("image").notNull().default(""),
+  description: text("description").notNull().default(""),
+  previewLink: text("preview_link").notNull().default(""),
   plannedQuarter: integer("planned_quarter"),
   dueDate: text("due_date"),
   doneDate: text("done_date"),
