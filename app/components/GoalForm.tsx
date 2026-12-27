@@ -8,6 +8,7 @@ import type { Goal } from "@/lib/goals";
 import { periodResults, type Period } from "@/lib/progress";
 import { categories } from "@/lib/schema";
 import { ErrorText } from "./ErrorText";
+import { finishOptions } from "./FinishBy";
 import { useSave } from "./useSave";
 
 // creates a goal, or edits the given one
@@ -61,6 +62,7 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
           <label className="label">Starting from<select key={`${year} ${period}`} name="startDate" defaultValue={currentStart} className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{periodName(o, period)}</option>)}</select></label>
         </div>
       )}
+      {type === "steps" && !goal && <label className="label">Finish by<select name="finishBy" className="field text-ink">{finishOptions}</select></label>}
       {type === "steps" && !goal && <p className="text-sm text-muted">You can add the steps after you create the goal.</p>}
 
       <label className="label">Notes, optional<textarea name="notes" rows={4} defaultValue={goal?.notes} className="field py-2 text-ink" /></label>

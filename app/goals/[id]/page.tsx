@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddStep } from "@/app/components/AddStep";
 import { CategoryName } from "@/app/components/CategoryName";
+import { FinishBy } from "@/app/components/FinishBy";
 import { IdeaRow } from "@/app/components/IdeaRow";
 import { LogRow } from "@/app/components/LogRow";
 import { ProgressBar } from "@/app/components/ProgressBar";
@@ -15,7 +16,7 @@ import { DeleteTarget, TargetForm, YearTargetForm } from "@/app/components/Targe
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, targetText, unitFor } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
-import { addUp, behindBy, isYearly, lastTarget, logDateRange, logQuarter, periodResults, periodStart, quarterMonths, stepQuarter, stepsProgress, targetOn, today, topSteps, wholePart, yearOf } from "@/lib/progress";
+import { addUp, behindBy, finishedDate, isYearly, lastTarget, logDateRange, logQuarter, periodResults, periodStart, quarterMonths, quarterOf, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps, wholePart, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -196,6 +197,8 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const now = today();
   const progress = stepsProgress(goal.steps);
   const unplanned = topSteps(goal.steps).filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
+  const finished = finishedDate(goal.steps);
+  const late = goal.finishBy ? topSteps(goal.steps).filter((s) => (s.plannedQuarter ?? 0) > goal.finishBy! && !stepDoneDate(s, goal.steps)).length : 0;
   const shown = topSteps(goal.steps).filter((s) => !quarter || stepQuarter(s, goal.steps, goal.year) === quarter);
 
   return (
@@ -203,7 +206,8 @@ function Steps({ goal, quarter }: { goal: Goal; quarter: number | null }) {
       <section aria-label="Progress" className="mt-4">
         <dl>
           <Property name="Category"><CategoryName name={goal.category} /></Property>
-          <Property name="Status"><StatusTag status={statusText(goal, now)} /></Property>
+          <Property name="Status"><StatusTag status={statusText(goal, now)} />{finished && <span className="ml-2 text-muted">Finished in Q{quarterOf(finished)}, {fullDate(finished)}</span>}</Property>
+          <Property name="Finish by"><FinishBy goalId={goal.id} finishBy={goal.finishBy} />{late > 0 && <span className="ml-2 text-muted">{amountText(late, "steps")} planned after Q{goal.finishBy}</span>}</Property>
           <Property name="Progress">{progress.done} of {progress.total} steps done, {Math.round(progress.share * 100)}% overall<ProgressBar share={progress.share} className="mt-1.5 max-w-60" /></Property>
           {unplanned > 0 && <Property name="Planning">{unplanned} not planned yet</Property>}
           {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}

@@ -52,6 +52,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
                   <Link href={`/goals/${g.id}?q=${quarter}`} className="title-link leading-snug">{g.title}</Link>
                   {g.type === "repeating" && <QuarterTotal goal={g} quarter={quarter} />}
                   <p className="mt-1.5"><StatusTag status={statusText(g, now)} /></p>
+                  {g.finishBy && <p className="mt-1 text-sm text-muted">Finish by Q{g.finishBy}</p>}
                 </div>
                 {g.type === "repeating" ? <Months goal={g} months={months} now={now} /> : <StepList goal={g} steps={stepsIn(g, quarter)} canReorder={false} now={now} />}
               </li>

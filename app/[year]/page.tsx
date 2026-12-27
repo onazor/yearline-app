@@ -78,7 +78,8 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
         {cells.map((cell, i) => (
           <Link key={i} href={`/goals/${goal.id}?q=${i + 1}`} prefetch={false} className={`cell relative min-h-11 max-lg:rounded-sm max-lg:px-1.5 max-lg:py-1 ${cell.achieved ? "bg-(--tag-green) text-(--tag-green-ink) hover:brightness-95" : `hover:bg-hover ${cell.muted ? "text-muted" : ""}`}`}>
             <span className={`block text-xs lg:sr-only ${cell.achieved ? "" : "text-muted"}`}>Q{i + 1} </span>
-            <span className="text-xs">{cell.text}</span>
+            {/* quarters after the goal should be finished stay empty */}
+            <span className={"over" in cell && cell.over ? "sr-only" : "text-xs"}>{cell.text}</span>
             {/* the color is never the only sign */}
             {cell.achieved && <><span className="sr-only">, achieved</span><svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" className="absolute top-1.5 right-1.5 size-3 lg:top-2.5"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" /></svg></>}
           </Link>
@@ -107,8 +108,8 @@ function stepsCells(goal: Goal) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = top.filter((s) => stepQuarter(s, goal.steps, goal.year) === q);
     const done = inQuarter.filter((s) => stepShare(s, goal.steps) === 1).length;
-    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, achieved: done === inQuarter.length } : { text: "No steps", muted: true, achieved: false };
+    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, achieved: done === inQuarter.length } : { text: "No steps", muted: true, achieved: false, over: q > (goal.finishBy ?? 4) };
   });
   const unplanned = top.filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
-  return { cells, full: `${progress.done} of ${progress.total} steps`, share: progress.share, detail: unplanned ? `${unplanned} not planned` : "" };
+  return { cells, full: `${progress.done} of ${progress.total} steps`, share: progress.share, detail: [goal.finishBy && `Finish by Q${goal.finishBy}`, unplanned && `${unplanned} not planned`].filter(Boolean).join(", ") };
 }

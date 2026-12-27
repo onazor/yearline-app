@@ -49,12 +49,12 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
 
   const stepGoals = allGoals.filter((g) => g.type === "steps");
   const doneSteps = stepGoals.flatMap((goal) => topSteps(goal.steps).flatMap((s) => [s, ...subSteps(goal.steps, s.id)]).filter((s) => inMonth(stepDoneDate(s, goal.steps))).map((step) => ({ goal, step })));
-  const openSteps = stepGoals.filter((g) => g.status === "active").flatMap((goal) => topSteps(goal.steps).filter((s) => isStepToReview(s, goal.steps, year, quarter, now)).map((step) => ({ goal, step })));
+  const openSteps = stepGoals.filter((g) => g.status === "active").flatMap((goal) => topSteps(goal.steps).filter((s) => isStepToReview(s, goal.steps, year, quarter, now, goal.finishBy)).map((step) => ({ goal, step })));
   const droppedSteps = stepGoals.flatMap((goal) => goal.steps.filter((s) => inMonth(s.droppedDate)));
 
   function stepInfo({ goal, step }: (typeof openSteps)[number]) {
     const subs = subSteps(goal.steps, step.id);
-    return [step.plannedQuarter ? `Planned for Q${step.plannedQuarter}` : "Not planned", step.dueDate && `due ${formatDate(step.dueDate)}`, subs.length > 0 && `${subs.filter((s) => s.doneDate).length} of ${subs.length} sub-steps`].filter(Boolean).join(", ");
+    return [step.plannedQuarter ? `Planned for Q${step.plannedQuarter}` : "Not planned", goal.finishBy && `goal finishes by Q${goal.finishBy}`, step.dueDate && `due ${formatDate(step.dueDate)}`, subs.length > 0 && `${subs.filter((s) => s.doneDate).length} of ${subs.length} sub-steps`].filter(Boolean).join(", ");
   }
 
   return (

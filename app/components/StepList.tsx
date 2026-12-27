@@ -12,7 +12,7 @@ export function StepList({ goal, steps, canReorder, now }: { goal: Goal; steps: 
     const info = [
       subs.length > 0 && `${subs.filter((s) => s.doneDate).length} of ${subs.length} sub-steps`,
       doneDate ? `done ${formatDate(doneDate)}` : step.dueDate && `due ${formatDate(step.dueDate)}`,
-      isStepBehind(step, goal.steps, goal.year, now) && (pastQuarter ? "past its planned quarter" : "past its due date"),
+      isStepBehind(step, goal.steps, goal.year, now, goal.finishBy) && (pastQuarter ? "past its planned quarter" : step.dueDate && step.dueDate < now ? "past its due date" : "past the quarter to finish by"),
     ].filter(Boolean).join(", ");
     return info.charAt(0).toUpperCase() + info.slice(1);
   }
@@ -23,7 +23,7 @@ export function StepList({ goal, steps, canReorder, now }: { goal: Goal; steps: 
         const subs = subSteps(goal.steps, step.id);
         return (
           <li key={step.id} className="row py-1.5">
-            <StepRow step={step} share={subs.length ? subs.filter((s) => s.doneDate).length / subs.length : null} info={stepInfo(step)} canReorder={canReorder} />
+            <StepRow step={step} share={subs.length ? subs.filter((s) => s.doneDate).length / subs.length : null} info={stepInfo(step)} canReorder={canReorder} finishBy={goal.finishBy} />
             {/* sub-steps and their add button hang on a line under the step they belong to */}
             {(subs.length > 0 || !step.doneDate) && (
               <div className="ml-2 border-l border-line pl-5">

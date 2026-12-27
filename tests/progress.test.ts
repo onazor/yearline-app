@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, behindBy, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, behindBy, finishedDate, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -227,6 +227,19 @@ describe("steps goals", () => {
     expect(stepsStatus([step(1, { plannedQuarter: 1 })], 2027, "2027-04-01")).toBe("behind");
     expect(stepsStatus([step(1, { plannedQuarter: 1, doneDate: done })], 2027, "2027-04-01")).toBe("on track");
     expect(stepsStatus([step(1)], 2027, "2027-12-31")).toBe("on track");
+  });
+
+  test("a goal to finish by Q2 needs all its steps by June 30", () => {
+    expect(stepsStatus([step(1)], 2027, "2027-06-30", 2)).toBe("on track");
+    expect(stepsStatus([step(1)], 2027, "2027-07-01", 2)).toBe("behind");
+    expect(stepsStatus([step(1, { plannedQuarter: 3 })], 2027, "2027-07-01", 2)).toBe("behind");
+    expect(stepsStatus([step(1, { doneDate: "2027-05-01" })], 2027, "2027-07-01", 2)).toBe("on track");
+    expect(isStepUpcoming(step(1), [], 2027, "2027-04-01", 2)).toBe(true);
+    expect(isStepUpcoming(step(1), [], 2027, "2027-03-31", 2)).toBe(false);
+    expect(isStepToReview(step(1), [], 2027, 2, "2027-06-30", 2)).toBe(true);
+    expect(finishedDate([step(1, { doneDate: "2027-02-01" }), step(2, { doneDate: "2027-05-01" })])).toBe("2027-05-01");
+    expect(finishedDate([step(1, { doneDate: "2027-02-01" }), step(2)])).toBeNull();
+    expect(finishedDate([])).toBeNull();
   });
 
   test("Home shows steps that are behind, planned for this quarter, or due within 14 days", () => {

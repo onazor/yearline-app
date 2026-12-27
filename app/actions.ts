@@ -128,6 +128,13 @@ export async function setStepQuarter(id: number, quarter: number | null) {
   revalidatePath("/", "layout");
 }
 
+export async function setFinishBy(goalId: number, quarter: number | null) {
+  await requireLogin();
+  if (quarter && ![1, 2, 3].includes(quarter)) return "Choose Q1 to Q3, or the end of the year.";
+  await db.update(goals).set({ finishBy: quarter }).where(and(eq(goals.id, goalId), eq(goals.type, "steps")));
+  revalidatePath("/", "layout");
+}
+
 export async function setStepDropped(id: number, dropped: boolean) {
   await requireLogin();
   await db.update(steps).set({ droppedDate: dropped ? today() : null }).where(eq(steps.id, id));
@@ -163,6 +170,7 @@ export async function createGoal(form: FormData): Promise<{ id: number } | { err
   const period = forYear ? "month" : text(form, "period");
   const amount = parseAmount(text(form, "amount")) / (forYear ? 12 : 1);
   const startDate = text(form, "startDate");
+  const finishBy = Number(text(form, "finishBy")) || null;
   if (!Number.isInteger(year) || year < 2000 || year > 2099) return { error: "Enter a year from 2000 to 2099." };
   if (!title) return { error: "Enter a title." };
   if (!isCategory(category)) return { error: "Choose a category." };
@@ -170,10 +178,11 @@ export async function createGoal(form: FormData): Promise<{ id: number } | { err
   if (type === "repeating" && !unit) return { error: "Enter a unit, such as runs." };
   if (type === "repeating" && !(amount > 0 && Number.isFinite(amount))) return { error: "Enter a target above 0." };
   if (type === "repeating" && (!isPeriod(period) || !periodStarts(year, period).includes(startDate))) return { error: "Choose when the target starts." };
+  if (finishBy && ![1, 2, 3].includes(finishBy)) return { error: "Choose Q1 to Q3, or the end of the year." };
 
   const id = await db.transaction(async (tx) => {
     const [last] = await tx.select({ sortOrder: max(goals.sortOrder) }).from(goals).where(eq(goals.year, year));
-    const [goal] = await tx.insert(goals).values({ year, title, category, type, notes: text(form, "notes"), sortOrder: (last.sortOrder ?? -1) + 1, ...(type === "repeating" && { unit, period: period as Period }) }).returning();
+    const [goal] = await tx.insert(goals).values({ year, title, category, type, notes: text(form, "notes"), sortOrder: (last.sortOrder ?? -1) + 1, ...(type === "repeating" ? { unit, period: period as Period } : { finishBy }) }).returning();
     if (type === "repeating") await tx.insert(targets).values({ goalId: goal.id, startDate, amount });
     return goal.id;
   });

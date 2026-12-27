@@ -1,0 +1,1 @@
+ALTER TABLE `goals` ADD `finish_by` integer;

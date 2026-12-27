@@ -16,6 +16,8 @@ export const goals = sqliteTable("goals", {
   period: text("period", { enum: ["week", "month", "quarter"] }),
   status: text("status", { enum: ["active", "done", "paused", "dropped"] }).notNull().default("active"),
   notes: text("notes").notNull().default(""),
+  // the quarter in which a steps goal should be finished, or null for the end of the year
+  finishBy: integer("finish_by"),
   sortOrder: integer("sort_order").notNull().default(0),
 }, (t) => [index("goals_year").on(t.year)]);
 

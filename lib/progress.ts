@@ -182,26 +182,33 @@ export function stepsProgress(steps: Step[]) {
   return { done: shares.filter((s) => s === 1).length, total: shares.length, share: shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : 0 };
 }
 
-export function isStepBehind(step: Step, steps: Step[], year: number, today: string) {
+// the day the last step was done, or null while a step is open
+export function finishedDate(steps: Step[]) {
+  const dates = topSteps(steps).map((s) => stepDoneDate(s, steps));
+  return dates.length && dates.every((d) => d) ? dates.toSorted().at(-1)! : null;
+}
+
+// finishBy is the quarter in which the whole goal should be finished, so its steps must be done by then too
+export function isStepBehind(step: Step, steps: Step[], year: number, today: string, finishBy: number | null = null) {
   if (step.droppedDate || stepShare(step, steps) === 1) return false;
-  return (!!step.dueDate && step.dueDate < today) || (!!step.plannedQuarter && quarterEnd(year, step.plannedQuarter) < today);
+  return (!!step.dueDate && step.dueDate < today) || (!!step.plannedQuarter && quarterEnd(year, step.plannedQuarter) < today) || (!!finishBy && !step.parentId && quarterEnd(year, finishBy) < today);
 }
 
 // steps to show on Home: behind, planned for this quarter, or due within 14 days
-export function isStepUpcoming(step: Step, steps: Step[], year: number, today: string) {
+export function isStepUpcoming(step: Step, steps: Step[], year: number, today: string, finishBy: number | null = null) {
   if (step.droppedDate || stepShare(step, steps) === 1) return false;
-  const plannedNow = yearOf(today) === year && step.plannedQuarter === quarterOf(today);
-  return plannedNow || isStepBehind(step, steps, year, today) || (!!step.dueDate && step.dueDate <= addDays(today, 14));
+  const plannedNow = yearOf(today) === year && (step.plannedQuarter ?? (step.parentId ? null : finishBy)) === quarterOf(today);
+  return plannedNow || isStepBehind(step, steps, year, today, finishBy) || (!!step.dueDate && step.dueDate <= addDays(today, 14));
 }
 
 // unfinished steps to look at in a monthly review: planned for or due by that quarter, or already behind
-export function isStepToReview(step: Step, steps: Step[], year: number, quarter: number, today: string) {
+export function isStepToReview(step: Step, steps: Step[], year: number, quarter: number, today: string, finishBy: number | null = null) {
   if (step.droppedDate || stepShare(step, steps) === 1) return false;
-  const planned = stepQuarter(step, steps, year);
-  return (!!planned && planned <= quarter) || isStepBehind(step, steps, year, today);
+  const planned = stepQuarter(step, steps, year) ?? finishBy;
+  return (!!planned && planned <= quarter) || isStepBehind(step, steps, year, today, finishBy);
 }
 
-export function stepsStatus(steps: Step[], year: number, today: string): Status {
+export function stepsStatus(steps: Step[], year: number, today: string, finishBy: number | null = null): Status {
   const counted = topSteps(steps).flatMap((s) => [s, ...subSteps(steps, s.id)]);
-  return counted.some((s) => isStepBehind(s, steps, year, today)) ? "behind" : "on track";
+  return counted.some((s) => isStepBehind(s, steps, year, today, finishBy)) ? "behind" : "on track";
 }

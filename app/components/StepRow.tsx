@@ -8,7 +8,7 @@ import { StepCheckbox } from "./StepCheckbox";
 import { useSave } from "./useSave";
 
 // share is how much of its sub-steps is done, or null without sub-steps, and info is a short line such as "2 of 4 sub-steps, due Mar 10"
-export function StepRow({ step, share, info, canReorder }: { step: Step; share: number | null; info: string; canReorder: boolean }) {
+export function StepRow({ step, share, info, canReorder, finishBy }: { step: Step; share: number | null; info: string; canReorder: boolean; finishBy?: number | null }) {
   const [editing, setEditing] = useState<boolean>();
   const { error, pending, save } = useSave();
   const isTop = !step.parentId;
@@ -54,7 +54,8 @@ export function StepRow({ step, share, info, canReorder }: { step: Step; share: 
           {isTop && (
             <select value={step.plannedQuarter ?? ""} onChange={(e) => { const quarter = Number(e.target.value) || null; save(() => setStepQuarter(step.id, quarter)); }} disabled={pending} aria-label={`Planned quarter, ${step.title}`} className="field-sizing-content min-h-11 rounded-md bg-transparent px-1 text-muted hover:bg-hover hover:text-ink desk:min-h-8 desk:text-sm">
               <option value="">Not planned</option>
-              {[1, 2, 3, 4].map((q) => <option key={q} value={q}>Q{q}</option>)}
+              {/* a goal that finishes by Q2 needs no later quarters */}
+              {[1, 2, 3, 4].filter((q) => q <= (finishBy ?? 4) || q === step.plannedQuarter).map((q) => <option key={q} value={q}>Q{q}</option>)}
             </select>
           )}
           <button onClick={() => setEditing(true)} autoFocus={editing === false} aria-label={`Edit ${noun}, ${step.title}`} className="text-button row-actions">Edit</button>

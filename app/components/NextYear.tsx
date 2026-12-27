@@ -57,11 +57,11 @@ export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; no
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-1.5 hover:bg-sidebar desk:min-h-10 [&::-webkit-details-marker]:hidden">
                 <CategoryIcon name={goal.category} />
                 <span className="min-w-0 flex-1 leading-snug font-medium">{goal.title}</span>
-                <span className="shrink-0 text-sm text-muted">{hasSteps ? `${open.length} to plan` : "No steps yet"}</span>
+                <span className="shrink-0 text-sm text-muted">{hasSteps ? `${open.length} to plan${goal.finishBy ? ` by Q${goal.finishBy}` : ""}` : "No steps yet"}</span>
                 <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" /></svg>
               </summary>
               <div className="pb-2 pl-7">
-                <ul>{open.map(({ step }) => <PlanStep key={step.id} id={step.id} title={step.title} />)}</ul>
+                <ul>{open.map(({ step }) => <PlanStep key={step.id} id={step.id} title={step.title} finishBy={goal.finishBy} />)}</ul>
                 <Link href={`/goals/${goal.id}`} className="link">{hasSteps ? "Open goal" : "Open goal to add steps"}<span className="sr-only">, {goal.title}</span></Link>
               </div>
             </details>

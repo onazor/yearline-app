@@ -1,6 +1,6 @@
 import { asc, desc, type SQL } from "drizzle-orm";
 import { db } from "./db.ts";
-import { logDateRange, periodResults, repeatingStatus, stepsStatus, yearOf } from "./progress.ts";
+import { finishedDate, logDateRange, periodResults, repeatingStatus, stepsStatus, yearOf } from "./progress.ts";
 import { goals, logs, steps, targets } from "./schema.ts";
 
 // goals with everything needed to show their progress, newest logs first
@@ -27,7 +27,9 @@ export const newestLog = (goal: Goal) => goal.logs.toSorted((a, b) => b.id - a.i
 
 export function statusText(goal: Goal, now: string) {
   if (goal.status !== "active") return { done: "Done", paused: "Paused", dropped: "Dropped" }[goal.status];
+  // a goal is done as soon as all its steps are, also when that is early
+  if (goal.type === "steps" && finishedDate(goal.steps)) return "Done";
   if (yearOf(now) < goal.year) return "Not started";
-  const status = goal.type === "steps" ? stepsStatus(goal.steps, goal.year, now) : repeatingStatus(periodResults(goal.year, goal.period!, goal.targets, goal.logs), now);
+  const status = goal.type === "steps" ? stepsStatus(goal.steps, goal.year, now, goal.finishBy) : repeatingStatus(periodResults(goal.year, goal.period!, goal.targets, goal.logs), now);
   return status === "behind" ? "Behind" : "On track";
 }

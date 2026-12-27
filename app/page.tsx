@@ -32,7 +32,7 @@ export default async function Home() {
 
   const upcoming = thisYear.filter((g) => g.type === "steps").flatMap((goal) => topSteps(goal.steps).map((step) => {
     const subs = subSteps(goal.steps, step.id);
-    const show = (s: typeof step) => isStepUpcoming(s, goal.steps, year, now) || s.doneDate === now;
+    const show = (s: typeof step) => isStepUpcoming(s, goal.steps, year, now, goal.finishBy) || s.doneDate === now;
     const dueSubs = subs.filter(show);
     // a step with sub-steps shows the ones due soon, or else the next one to do
     const toTick = subs.length ? (dueSubs.length ? dueSubs : subs.filter((s) => !s.doneDate).slice(0, 1)) : [step];
@@ -48,7 +48,7 @@ export default async function Home() {
     if (later.length) return <NextYear goals={later.filter((g) => g.year === nextYear)} year={nextYear} now={now} />;
   }
 
-  const behind = thisYear.filter((g) => statusText(g, now) === "Behind").length;
+  const statuses = thisYear.map((g) => statusText(g, now));
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -56,8 +56,8 @@ export default async function Home() {
       {!thisYear.length && <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>}
       {thisYear.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
-          {[["On track", thisYear.length - behind], ["Behind", behind]].map(([status, count]) => Number(count) > 0 && (
-            <Link key={status} href={`/${year}?status=${status}`} className="flex min-h-11 items-center gap-2 hover:underline desk:min-h-8"><StatusTag status={String(status)} />{count} {count === 1 ? "goal" : "goals"}</Link>
+          {["On track", "Behind", "Done"].map((status) => ({ status, count: statuses.filter((s) => s === status).length })).filter((s) => s.count).map(({ status, count }) => (
+            <Link key={status} href={`/${year}?status=${status}`} className="flex min-h-11 items-center gap-2 hover:underline desk:min-h-8"><StatusTag status={status} />{count} {count === 1 ? "goal" : "goals"}</Link>
           ))}
           <Link href={`/${year}/${now.slice(5, 7)}/review`} className="link">Review {formatDate(now, { month: "long" })}</Link>
         </div>
@@ -95,7 +95,7 @@ export default async function Home() {
                       <p className="flex min-w-0 items-center gap-2">
                         <CategoryIcon name={goal.category} className="size-3.5" />
                         <Link href={`/goals/${goal.id}`} className="truncate py-0.5 hover:underline">{goal.title}</Link>
-                        {[step, ...subs].some((s) => isStepBehind(s, goal.steps, year, now)) && <span className="ml-auto"><StatusTag status="Behind" /></span>}
+                        {[step, ...subs].some((s) => isStepBehind(s, goal.steps, year, now, goal.finishBy)) && <span className="ml-auto"><StatusTag status="Behind" /></span>}
                       </p>
                     </div>
                   </li>

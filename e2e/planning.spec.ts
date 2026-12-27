@@ -61,6 +61,26 @@ test("choose how many books to read in the year", async ({ page }) => {
   await expect(region(page, "Progress")).toContainText("0 of 12 books this year, 0 of 12 months met");
 });
 
+test("finish a goal by Q2, before the end of the year", async ({ page }) => {
+  await page.goto("/goals/20");
+  const steps = region(page, "Steps");
+  await page.getByLabel("Finish by").selectOption("2");
+  const quarters = steps.getByRole("combobox").first();
+  await expect(quarters.getByRole("option")).toHaveText(["Not planned", "Q1", "Q2"]);
+  await page.goto("/2027");
+  await expect(page.getByRole("listitem").filter({ hasText: "Buy a Fujifilm X-M5" })).toContainText("Finish by Q2");
+
+  await page.goto("/goals/20");
+  const boxes = steps.getByRole("checkbox");
+  const total = await boxes.count();
+  for (let i = 0; i < total; i++) { await boxes.nth(i).click(); await expect(boxes.nth(i)).toBeChecked(); await expect(steps).toContainText("Done Fri, Jan 15"); }
+  await expect(region(page, "Progress")).toContainText("Finished in Q1, Jan 15, 2027");
+  for (let i = 0; i < total; i++) { await boxes.nth(i).click(); await expect(boxes.nth(i)).not.toBeChecked(); }
+  await expect(region(page, "Progress")).toContainText("On track");
+  await page.getByLabel("Finish by").selectOption("");
+  await expect(quarters.getByRole("option")).toHaveCount(5);
+});
+
 test("create a steps goal, and keep a goal that has logs", async ({ page }) => {
   await page.goto("/goals/new?year=2027");
   await page.getByLabel("Title").fill("Learn to cook");
