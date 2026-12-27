@@ -32,7 +32,7 @@ export function TargetForm({ goalId, unit, period, yearly, amount, options, targ
   return (
     <form onSubmit={submit}>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="label">How many {unit}?<input name="amount" inputMode="decimal" autoComplete="off" required defaultValue={amount || ""} className="field max-w-32 text-ink" /></label>
+        <label className="label w-40">How many {unit}?<input name="amount" inputMode="decimal" autoComplete="off" required defaultValue={amount || ""} className="field text-ink" /></label>
         <label className="label">For each<select name="per" value={per} onChange={(e) => setPer(e.target.value)} className="field text-ink"><option value={period}>{period.charAt(0).toUpperCase() + period.slice(1)}</option><option value="year">Year</option></select></label>
         <label className="label">Starting from<select name="startDate" value={start} onChange={(e) => setStart(e.target.value)} className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{o.name}</option>)}</select></label>
         <button disabled={pending} className="button button-primary">Save target</button>
