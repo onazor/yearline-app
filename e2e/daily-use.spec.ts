@@ -47,7 +47,7 @@ test("a log before the first counted week is shown but not counted", async ({ pa
   await page.getByRole("button", { name: "Details, Eat at least one type of fruit" }).click();
   await page.getByLabel("Date").fill("2027-01-02");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("before the first counted week");
+  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("Before the first counted week");
   await expect(page.getByRole("region", { name: "Progress" })).toContainText("0 of 208 days this year");
 });
 
@@ -86,6 +86,18 @@ test("log a day in one tap, then write what was eaten", async ({ page }) => {
   await expect(fruit).toContainText("2 of 4 days");
   await fruit.getByRole("button", { name: "Undo" }).click();
   await expect(fruit).toContainText("1 of 4 days");
+
+  // the goal page lists the days of each week, and Edit changes one of them in place
+  await page.goto("/goals/13");
+  const week = page.getByRole("region", { name: "Logs", exact: true }).getByRole("listitem").filter({ hasText: "This week" });
+  await expect(week).toContainText("1 of 4 days");
+  await expect(week).toContainText("Fri, Jan 15Mango, papaya");
+  await week.getByRole("button", { name: /^Edit log/ }).click();
+  await week.getByLabel("What was it?").fill("");
+  await week.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(week).toContainText("Nothing written");
+  await expect(week.getByRole("button", { name: /^Edit log/ })).toBeFocused();
+  await page.goto("/");
   await latest(page).getByRole("button", { name: /Delete log, Eat at least/ }).first().click();
   await expect(page.getByRole("button", { name: "+1, Eat at least one type of fruit" })).toBeVisible();
 });

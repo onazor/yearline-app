@@ -16,7 +16,7 @@ import { DeleteTarget, TargetForm, YearTargetForm } from "@/app/components/Targe
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, targetText, unitFor } from "@/lib/format";
 import { findGoals, followsPlan, goalResults, isList, logGoal, newestLog, notPlanned, statusText, yearResult, yearTotal, type Goal } from "@/lib/goals";
-import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStart, quarterMonths, quarterOf, startOptions, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStart, quarterMonths, quarterOf, startOptions, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -79,7 +79,23 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const range = logDateRange(goal.year, period);
   const logs = goal.logs.filter((l) => !quarter || logQuarter(l.date, goal.year, period) === quarter);
 
-  const logRow = (log: Goal["logs"][number]) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} extra={yearOf(periodStart(log.date, period)) < goal.year ? "before the first counted week" : undefined} />;
+  const form = logGoal(goal, now);
+
+  // the logs of each week, month, or quarter, newest first, and older ones are closed after about ten logs
+  const groups = [...new Set(logs.map((l) => periodStart(l.date, period)))].sort().reverse().map((start) => ({ start, result: results.find((r) => r.start === start), logs: logs.filter((l) => periodStart(l.date, period) === start) }));
+  const isShown = (start: string) => logs.filter((l) => periodStart(l.date, period) > start).length < 10;
+  const older = groups.filter((g) => !isShown(g.start));
+  const olderCount = older.flatMap((g) => g.logs).length;
+
+  const logGroup = ({ start, result, logs }: (typeof groups)[number]) => (
+    <li key={start} className="row py-3">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
+        <h3 className="font-semibold">{!result ? "Before the first counted week" : result === current ? <>This {period}<span className="ml-2 text-sm font-normal text-muted">{periodName(result, period)}</span></> : periodName(result, period)}</h3>
+        {result && <p className={`text-sm ${result.met && !yearly ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{resultText(yearly ? { ...result, target: 0 } : result, unit)}{result.met && !yearly && ", achieved"}</p>}
+      </div>
+      <ul>{logs.map((log) => <LogRow key={log.id} log={log} goal={form} />)}</ul>
+    </li>
+  );
 
   // all year shows one row per quarter, and a quarter shows one row per week, month, or quarter
   const rows = quarter ? results.filter((r) => r.quarter === quarter).map((r) => ({ name: periodName(r, period), start: r.start, end: r.end, periodsMet: r.met ? 1 : 0, periods: r.target > 0 ? 1 : 0, total: r.total, target: r.target, logCount: r.logCount }))
@@ -134,8 +150,8 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         <section aria-label="Logs" className="mt-10">
           <h2 className="mb-2">{quarter ? `Logs in Q${quarter}` : "All logs"}</h2>
           {!logs.length && <p className="text-muted">No entries yet.</p>}
-          <ul>{logs.slice(0, 10).map(logRow)}</ul>
-          {logs.length > 10 && <details><summary className="toggle list-item content-center">Show {logs.length - 10} older {logs.length === 11 ? "log" : "logs"}</summary><ul>{logs.slice(10).map(logRow)}</ul></details>}
+          <ul>{groups.filter((g) => isShown(g.start)).map(logGroup)}</ul>
+          {olderCount > 0 && <details><summary className="toggle list-item content-center">Show {olderCount} older {olderCount === 1 ? "log" : "logs"}</summary><ul>{older.map(logGroup)}</ul></details>}
         </section>
 
         <section aria-label="Ideas" className="mt-10">
