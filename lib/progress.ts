@@ -85,6 +85,18 @@ export const lastTarget = (targets: Target[]) => targets.filter((t) => t.amount 
 // a target for the whole year is saved as an even share for each period, so 6 books a year is 0.5 a month
 export const isYearly = (targets: Target[]) => !Number.isInteger(lastTarget(targets)?.amount ?? 0);
 
+// the few useful days a target can start on, with the usual one first
+export function startOptions(year: number, period: Period, today: string) {
+  const starts = periodStarts(year, period);
+  const wholeYear = { start: starts[0], name: "The whole year" };
+  const quarters = [2, 3, 4].map((q) => ({ start: starts.find((s) => quarterOf(s) === q)!, name: `Start of Q${q}` })).filter((o) => o.start > today);
+  const current = starts.findLast((s) => s <= today);
+  if (!current || today > logDateRange(year, period).to) return [wholeYear, ...quarters];
+  const next = starts.find((s) => s > today);
+  const options = [{ start: current, name: `This ${period}` }, ...(next ? [{ start: next, name: `Next ${period}` }] : []), ...quarters, wholeYear];
+  return options.filter((o, i) => options.findIndex((other) => other.start === o.start) === i);
+}
+
 // pausing sets the target to 0 from the next period, or returns null when no period with a target has started
 export function pauseTargets(year: number, period: Period, targets: Target[], today: string) {
   const next = periodStarts(year, period).find((start) => start > today);

@@ -3,9 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createGoal, deleteGoal, updateGoal } from "@/app/actions";
-import { periodName } from "@/lib/format";
 import type { Goal } from "@/lib/goals";
-import { periodResults, type Period } from "@/lib/progress";
+import { startOptions, type Period } from "@/lib/progress";
 import { categories } from "@/lib/schema";
 import { ErrorText } from "./ErrorText";
 import { finishOptions } from "./FinishBy";
@@ -22,8 +21,7 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
   const period = per === "year" ? "month" : per;
   const [confirming, setConfirming] = useState(false);
 
-  const options = year >= 2000 && year <= 2099 ? periodResults(year, period, [], []) : [];
-  const currentStart = options.findLast((o) => o.start <= now)?.start ?? options[0]?.start;
+  const options = year >= 2000 && year <= 2099 ? startOptions(year, period, now) : [];
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +57,7 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="label">Target<input name="amount" inputMode="decimal" autoComplete="off" required className="field text-ink" /></label>
           <label className="label">For each<select name="period" value={per} onChange={(e) => setPer(e.target.value as Period | "year")} className="field text-ink"><option value="week">Week</option><option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option></select></label>
-          <label className="label">Starting from<select key={`${year} ${period}`} name="startDate" defaultValue={currentStart} className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{periodName(o, period)}</option>)}</select></label>
+          <label className="label">Starting from<select key={`${year} ${period}`} name="startDate" className="field text-ink">{options.map((o) => <option key={o.start} value={o.start}>{o.name}</option>)}</select></label>
         </div>
       )}
       {type === "steps" && !goal && <label className="label">Finish by<select name="finishBy" defaultValue="" className="field text-ink">{finishOptions}</select></label>}

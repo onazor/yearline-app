@@ -16,6 +16,16 @@ test("plan a step from Home with one click", async ({ page }) => {
   await expect(toPlan.getByRole("button", { name: `Q2, plan ${step}`, exact: true })).toHaveCount(0);
 });
 
+test("change a weekly target before the year with one number", async ({ page }) => {
+  await page.goto("/goals/12");
+  await page.getByText("7 days per week").first().click();
+  await expect(page.getByLabel("Starting from").locator("option")).toHaveText(["The whole year", "Start of Q2", "Start of Q3", "Start of Q4"]);
+  await page.getByLabel("How many days?").fill("3");
+  await page.getByLabel("How many days?").press("Enter");
+  await expect(region(page, "Progress")).toContainText("0 of 156 days this year");
+  await expect(region(page, "Progress").getByRole("button", { name: /Delete target/ })).toHaveCount(0);
+});
+
 test("Home before the year starts is accessible and fits on phones", async ({ page, baseURL }) => {
   for (const theme of ["", "dark"]) {
     await page.context().addCookies([{ name: "theme", value: theme, url: baseURL! }]);

@@ -50,7 +50,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Dates are plain `YYYY-MM-DD` text in Asia/Manila time.
 - Repeating goals add up log amounts against the target per week, month, or quarter. Negative amounts are allowed.
 - Show the yearly total and the number of periods met together.
-- A target row applies from its start date. The target on a period's first day is used for the whole period, so new targets must start on the first day of a period.
+- A target row applies from its start date. The target on a period's first day is used for the whole period, so new targets must start on the first day of a period. The forms offer only a few start days (`startOptions`), never every week. A new target replaces all targets that start later, and one for the whole year replaces them all.
 - A target for the whole year is saved as an even share for each period, so 6 books a year is 0.5 a month (`isYearly`). It is shown as "6 books per year", without months met. `periodResults` turns the shares into whole numbers (0, 1, 0, 1), so no target has decimals and the year always adds up. For goals shown as a list, the form asks only for the total of the year (`YearTargetForm`).
 - A list with a target for the whole year has no even split per quarter (`followsPlan`). The target of a quarter is what was finished in it plus what is still planned for it (`planResults`), and "Behind" uses the same numbers. The year keeps its own target, and the rest shows as "2 books not planned yet". On the pages, use `goalResults` for quarters and `yearResult` for the year.
 - A target of 0 means no target. Pausing a goal adds a 0 target from the next period, and resuming adds the old target back. These periods are not counted as missed.

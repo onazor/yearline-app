@@ -16,9 +16,9 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
   await expect(region(page, "Progress")).toContainText("0 of 144 swims this year");
 
   await page.getByText("12 swims per month").first().click();
-  await page.getByLabel(/^New target/).fill("8");
+  await page.getByLabel("How many swims?").fill("8");
   await page.getByLabel("Starting from").selectOption("2027-04-01");
-  await page.getByRole("button", { name: "Change target" }).click();
+  await page.getByRole("button", { name: "Save target" }).click();
   await expect(region(page, "Progress")).toContainText("0 of 108 swims this year");
   await page.getByRole("button", { name: /Delete target, 8 swims/ }).click();
   await expect(region(page, "Progress")).toContainText("0 of 144 swims this year");
@@ -36,6 +36,32 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
   await page.getByRole("button", { name: /Yes, delete/ }).click();
   await expect(page).toHaveURL("/2027");
   await expect(page.getByRole("link", { name: "Swim", exact: true })).toHaveCount(0);
+});
+
+test("change a weekly target from this week on, or for the whole year", async ({ page }) => {
+  await page.goto("/goals/12");
+  const progress = region(page, "Progress");
+  await page.getByText("7 days per week").first().click();
+  const start = page.getByLabel("Starting from");
+  await expect(start.locator("option")).toHaveText(["This week", "Next week", "Start of Q2", "Start of Q3", "Start of Q4", "The whole year"]);
+  await expect(page.getByLabel("How many days?")).toHaveValue("7");
+
+  // January 11 is the Monday of this week, so the first week keeps 7 days
+  await page.getByLabel("How many days?").fill("3");
+  await expect(progress).toContainText("Each week before that keeps its old target.");
+  await page.getByRole("button", { name: "Save target" }).click();
+  await expect(progress).toContainText("of 160 days this year");
+  await expect(progress).toContainText("3 days per week, from Jan 11, 2027");
+
+  await start.selectOption("The whole year");
+  await expect(progress).toContainText("This also changes the weeks that have passed.");
+  await page.getByRole("button", { name: "Save target" }).click();
+  await expect(progress).toContainText("of 156 days this year");
+  await expect(progress).not.toContainText("from Jan");
+
+  await page.getByLabel("How many days?").fill("7");
+  await page.getByRole("button", { name: "Save target" }).click();
+  await expect(progress).toContainText("of 364 days this year");
 });
 
 test("choose how many books to read in the year", async ({ page }) => {

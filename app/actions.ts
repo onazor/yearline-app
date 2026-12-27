@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, inArray, isNull, max } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireLogin } from "@/lib/auth";
@@ -230,11 +230,17 @@ export async function saveTarget(goalId: number, form: FormData) {
   await requireLogin();
   const [goal] = await db.select().from(goals).where(eq(goals.id, goalId));
   if (!goal?.period) return "This goal does not use targets.";
-  const amount = parseAmount(text(form, "amount")) / (text(form, "per") === "year" ? periodStarts(goal.year, goal.period).length : 1);
+  if (goal.status === "paused") return "This goal is paused. Set it to Active first.";
+  const starts = periodStarts(goal.year, goal.period);
+  const amount = parseAmount(text(form, "amount")) / (text(form, "per") === "year" ? starts.length : 1);
   const startDate = text(form, "startDate");
   if (!(amount > 0 && Number.isFinite(amount))) return "Enter a target above 0.";
-  if (!periodStarts(goal.year, goal.period).includes(startDate)) return "Choose when the target starts.";
-  await db.insert(targets).values({ goalId, startDate, amount }).onConflictDoUpdate({ target: [targets.goalId, targets.startDate], set: { amount } });
+  if (!starts.includes(startDate)) return "Choose when the target starts.";
+  // the new target is used from then on, so it replaces the later ones, or all of them for the whole year
+  await db.transaction(async (tx) => {
+    await tx.delete(targets).where(and(eq(targets.goalId, goalId), startDate === starts[0] ? undefined : gte(targets.startDate, startDate)));
+    await tx.insert(targets).values({ goalId, startDate, amount });
+  });
   revalidatePath("/", "layout");
 }
 

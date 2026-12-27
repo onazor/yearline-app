@@ -16,7 +16,7 @@ import { DeleteTarget, TargetForm, YearTargetForm } from "@/app/components/Targe
 import { requireLogin } from "@/lib/auth";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, targetText, unitFor } from "@/lib/format";
 import { findGoals, followsPlan, goalResults, isList, logGoal, newestLog, notPlanned, statusText, yearResult, yearTotal, type Goal } from "@/lib/goals";
-import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStart, quarterMonths, quarterOf, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStart, quarterMonths, quarterOf, startOptions, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps, yearOf } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -70,6 +70,8 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const unplanned = notPlanned(goal);
   const yearly = isYearly(goal.targets);
   const target = targetOn(goal.targets, now > results[0].start ? now : results[0].start);
+  // a target is not in use when the next one starts by the first counted day
+  const inUse = goal.targets.filter((t, i) => !goal.targets[i + 1] || goal.targets[i + 1].startDate > results[0].start);
   const finished = results.filter((r) => r.end < now);
   const behind = behindBy(results, now);
   const planned = addUp(finished).target;
@@ -93,17 +95,17 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           <Property name="Full year">{resultText(year, unit)} this year{!yearly && `, ${year.periodsMet} of ${year.periods} ${period}s met`}{year.target > 0 && <ProgressBar share={year.total / year.target} className="mt-1.5 max-w-60" />}</Property>
           <Property name="Target">
             <details>
-              <summary className="toggle -my-1.5 -ml-1 list-none gap-2 text-ink [&::-webkit-details-marker]:hidden">{target ? (list ? `${amountText(yearTotal(goal), unit)} per year${yearly || goal.targets.length > 1 ? "" : `, ${formatNumber(target)} per ${period}`}` : targetText(target, unit, period, goal.year)) : "No target now"}<span className="text-muted underline decoration-control-border underline-offset-4">Change</span></summary>
+              <summary className="toggle -my-1.5 -ml-1 list-none gap-2 text-ink [&::-webkit-details-marker]:hidden">{target ? (list ? `${amountText(yearTotal(goal), unit)} per year${yearly || inUse.length > 1 ? "" : `, ${formatNumber(target)} per ${period}`}` : targetText(target, unit, period, goal.year)) : "No target now"}<span className="text-muted underline decoration-control-border underline-offset-4">Change</span></summary>
               <div className="mt-3 rounded-md bg-sidebar p-3">
-                {!list && <ul>
-                  {goal.targets.map((t) => {
+                {!list && inUse.length > 1 && <ul className="mb-3">
+                  {inUse.map((t, i) => {
                     const label = `${t.amount ? targetText(t.amount, unit, period, goal.year) : "No target, paused"}, from ${fullDate(t.startDate)}`;
-                    return <li key={t.id} className="flex items-center justify-between">{label}{goal.targets.length > 1 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
+                    return <li key={t.id} className="flex items-center justify-between">{label}{i > 0 && goal.status !== "paused" && <DeleteTarget id={t.id} label={label} />}</li>;
                   })}
                 </ul>}
-                {goal.status === "paused" ? <p className="pt-3 text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
+                {goal.status === "paused" ? <p className="text-muted">This goal is paused. Edit it and set it to Active to bring the target back.</p>
                   : list ? <YearTargetForm key={yearTotal(goal)} goalId={goal.id} unit={unit} year={goal.year} total={yearTotal(goal)} />
-                  : <TargetForm goalId={goal.id} unit={unit} period={period} yearly={yearly} options={results.map((r) => ({ start: r.start, name: periodName(r, period) }))} defaultStart={(results.find((r) => r.start > now) ?? results.at(-1)!).start} />}
+                  : <TargetForm goalId={goal.id} unit={unit} period={period} yearly={yearly} amount={yearly ? yearTotal(goal) : target} options={startOptions(goal.year, period, now)} targetStarts={inUse.map((t) => t.startDate)} now={now} />}
               </div>
             </details>
           </Property>

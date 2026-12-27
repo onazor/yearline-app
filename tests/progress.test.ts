@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { addUp, behindBy, finishedDate, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, planResults, quarterEnd, repeatingStatus, resumeTargets, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
+import { addUp, behindBy, finishedDate, isDate, isStepToReview, isStepUpcoming, isYearly, logDateRange, logMonth, logQuarter, monthSummary, nextPeriodStart, pauseTargets, periodResults, periodStart, periodStarts, planResults, quarterEnd, repeatingStatus, resumeTargets, startOptions, stepQuarter, stepsProgress, stepsStatus, targetOn, today, type Log, type Step } from "../lib/progress.ts";
 
 const from = (amount: number, startDate = "2027-01-01") => ({ startDate, amount });
 const log = (date: string, amount = 1): Log => ({ date, amount });
@@ -173,6 +173,14 @@ describe("repeating goals", () => {
     expect(behindBy(results, "2027-02-10")).toBe(0);
     expect(behindBy(results, "2027-03-01")).toBe(1);
     expect(behindBy(results, "2027-04-01")).toBe(1);
+  });
+
+  test("a target can start on a few useful days, not on every week", () => {
+    const names = (today: string, period: "week" | "month" | "quarter" = "week") => startOptions(2027, period, today).map((o) => `${o.name} ${o.start}`);
+    expect(names("2026-12-27")).toEqual(["The whole year 2027-01-04", "Start of Q2 2027-04-05", "Start of Q3 2027-07-05", "Start of Q4 2027-10-04"]);
+    expect(names("2027-07-14")).toEqual(["This week 2027-07-12", "Next week 2027-07-19", "Start of Q4 2027-10-04", "The whole year 2027-01-04"]);
+    expect(names("2027-02-10", "quarter")).toEqual(["This quarter 2027-01-01", "Next quarter 2027-04-01", "Start of Q3 2027-07-01", "Start of Q4 2027-10-01"]);
+    expect(names("2028-05-01")).toEqual(["The whole year 2027-01-04"]);
   });
 
   test("a list with a yearly target follows the plan of each quarter", () => {
