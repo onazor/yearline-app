@@ -1,12 +1,12 @@
 "use server";
 
-import { and, asc, eq, gte, inArray, isNull, max } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, max, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { fullDate, parseAmount } from "@/lib/format";
-import { findGoals } from "@/lib/goals";
+import { formatDate, fullDate, parseAmount } from "@/lib/format";
+import { countsDays, findGoals } from "@/lib/goals";
 import { isDate, lastTarget, logDateRange, logQuarter, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
 import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
 
@@ -36,6 +36,9 @@ export async function saveLog(goalId: number, logId: number | null, form: FormDa
   // "Log this" on an idea sends its id
   const ideaId = Number(form.get("stepId")) || null;
   if (ideaId && !(await db.$count(steps, and(eq(steps.id, ideaId), eq(steps.goalId, goalId), isNull(steps.doneDate))))) return { error: "This idea was already logged or deleted." };
+
+  // a second log on the same day would count as another day
+  if (countsDays(goal.unit) && (await db.$count(logs, and(eq(logs.goalId, goalId), eq(logs.date, date), logId ? ne(logs.id, logId) : undefined)))) return { error: `${formatDate(date)} already has a log. Edit that log to add more.` };
 
   const values = { date, amount, note: text(form, "note"), link };
   const saved = await db.transaction(async (tx) => {

@@ -51,6 +51,44 @@ test("a log before the first counted week is shown but not counted", async ({ pa
   await expect(page.getByRole("region", { name: "Progress" })).toContainText("0 of 208 days this year");
 });
 
+test("log a day in one tap, then write what was eaten", async ({ page }) => {
+  await page.goto("/");
+  const fruit = goalRow(page, "Eat at least one type of fruit");
+  await page.getByRole("button", { name: "+1, Eat at least one type of fruit" }).click();
+  const what = fruit.getByLabel(/^What was it/);
+  await expect(what).toBeFocused();
+  await expect(fruit).toContainText("Logged 1 day for Fri, Jan 15");
+  await expect(fruit).toContainText("1 of 4 days");
+  await what.fill("Mango, banana");
+  await what.press("Enter");
+  await expect(fruit).toContainText("today: Mango, banana");
+  await expect(latest(page)).toContainText("Mango, banana");
+
+  // more fruit on the same day does not count as another day
+  await fruit.getByRole("button", { name: /^Edit today/ }).click();
+  await fruit.getByRole("button", { name: "banana", exact: true }).click();
+  await expect(what).toHaveValue("Mango");
+  await what.fill("Mango, papaya");
+  await fruit.getByRole("button", { name: "Save changes" }).click();
+  await expect(fruit).toContainText("today: Mango, papaya");
+  await expect(fruit).toContainText("1 of 4 days");
+
+  // another day starts on the last free date, offers what was used before, and refuses a day that has a log
+  await fruit.getByRole("button", { name: /^Other day/ }).click();
+  await expect(fruit.getByLabel("Date")).toHaveValue("2027-01-14");
+  await fruit.getByRole("button", { name: "papaya", exact: true }).click();
+  await fruit.getByLabel("Date").fill("2027-01-15");
+  await fruit.getByRole("button", { name: "Save log" }).click();
+  await expect(fruit.getByRole("alert")).toContainText("Fri, Jan 15 already has a log.");
+  await fruit.getByLabel("Date").fill("2027-01-14");
+  await fruit.getByRole("button", { name: "Save log" }).click();
+  await expect(fruit).toContainText("2 of 4 days");
+  await fruit.getByRole("button", { name: "Undo" }).click();
+  await expect(fruit).toContainText("1 of 4 days");
+  await latest(page).getByRole("button", { name: /Delete log, Eat at least/ }).first().click();
+  await expect(page.getByRole("button", { name: "+1, Eat at least one type of fruit" })).toBeVisible();
+});
+
 test("tick a sub-step on Home and untick it", async ({ page }) => {
   await page.goto("/");
   const step = page.getByRole("region", { name: "Steps" }).getByRole("listitem").filter({ hasText: "Databricks Machine Learning Associate" });

@@ -1,6 +1,7 @@
 import { asc, desc, type SQL } from "drizzle-orm";
 import { db } from "./db.ts";
-import { addUp, finishedDate, isYearly, lastTarget, logDateRange, periodResults, periodStarts, planResults, repeatingStatus, stepsStatus, wholePart, yearOf } from "./progress.ts";
+import { commonItems } from "./format.ts";
+import { addDays, addUp, finishedDate, isYearly, lastTarget, logDateRange, periodResults, periodStarts, planResults, repeatingStatus, stepsStatus, wholePart, yearOf } from "./progress.ts";
 import { goals, logs, steps, targets } from "./schema.ts";
 
 // goals with everything needed to show their progress, newest logs first
@@ -16,10 +17,18 @@ export type Goal = Awaited<ReturnType<typeof findGoals>>[number];
 export type Log = Goal["logs"][number];
 export type Step = Goal["steps"][number];
 
+// a goal in days, such as eating fruit, has one log per day that says what it was
+export const countsDays = (unit: string | null) => /^days?$/i.test(unit ?? "");
+
 // the parts of a repeating goal that the log forms need
 export function logGoal(goal: Goal, now: string) {
   const { from, to } = logDateRange(goal.year, goal.period!);
-  return { id: goal.id, title: goal.title, unit: goal.unit!, firstDate: from, lastDate: to < now ? to : now };
+  const lastDate = to < now ? to : now;
+  const daily = countsDays(goal.unit);
+  // a new log starts on the last day without a log
+  let newDate = lastDate;
+  while (daily && newDate > from && goal.logs.some((l) => l.date === newDate)) newDate = addDays(newDate, -1);
+  return { id: goal.id, title: goal.title, unit: goal.unit!, firstDate: from, lastDate, newDate, daily, todayLog: daily ? goal.logs.find((l) => l.date === now) : undefined, common: daily ? commonItems(goal.logs.map((l) => l.note)) : [] };
 }
 
 // the log that was added last, which can have an older date

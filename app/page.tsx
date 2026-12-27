@@ -123,6 +123,7 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
   // a target for the whole year shows the progress of the year
   const yearly = isYearly(goal.targets);
   const shown = yearly ? addUp(results) : current;
+  const log = logGoal(goal, now);
   const loggedToday = goal.logs.filter((l) => l.date === now).length;
 
   return (
@@ -132,13 +133,13 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
         <div className="min-w-0 flex-1">
           <Link href={`/goals/${goal.id}`} className="title-link leading-snug">{goal.title}</Link>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm">
-            <p>{shown ? `${resultText(shown, goal.unit!)}${yearly ? " this year" : ""}` : `The first counted week starts ${formatDate(periodStarts(goal.year, period)[0])}`}{loggedToday > 0 && <span className="text-muted">, {loggedToday} today</span>}</p>
+            <p>{shown ? `${resultText(shown, goal.unit!)}${yearly ? " this year" : ""}` : `The first counted week starts ${formatDate(periodStarts(goal.year, period)[0])}`}{loggedToday > 0 && <span className="text-muted wrap-anywhere">, {log.todayLog ? `today${log.todayLog.note && `: ${log.todayLog.note}`}` : `${loggedToday} today`}</span>}</p>
             {statusText(goal, now) === "Behind" && <StatusTag status="Behind" />}
           </div>
           {shown && shown.target > 0 && <ProgressBar share={shown.total / shown.target} className="mt-1.5 max-w-60" />}
         </div>
       </div>
-      <QuickLog goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday />
+      <QuickLog goal={log} newest={newestLog(goal)} canLogToday />
     </li>
   );
 }

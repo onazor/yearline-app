@@ -16,6 +16,9 @@ export function LogRow({ log, goal, showTitle, name, idea, extra }: { log: Log; 
   const [editing, setEditing] = useState(false);
   const { error, pending, save } = useSave();
 
+  // a day with what was eaten or done on it
+  const isDay = goal.daily && !name && log.amount === 1;
+
   const close = () => { setEditing(false); toggle.current?.focus(); };
 
   return (
@@ -25,8 +28,9 @@ export function LogRow({ log, goal, showTitle, name, idea, extra }: { log: Log; 
       <div className="min-w-0 flex-1 text-sm wrap-anywhere">
         {name && <label htmlFor={`log-${log.id}`} className="flex min-h-11 cursor-pointer items-center py-1 text-base leading-snug desk:min-h-8">{name}</label>}
         {showTitle && <p className="font-medium">{goal.title}</p>}
-        <p className={name ? "text-muted" : ""}><span>{formatDate(log.date)}{!(name && log.amount === 1) && `, ${amountText(log.amount, goal.unit)}`}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
-        {log.note && log.note !== name && <p className="text-muted">{log.note}</p>}
+        {isDay && log.note && <p className="text-base leading-snug">{log.note}</p>}
+        <p className={name || (isDay && log.note) ? "text-muted" : ""}><span>{formatDate(log.date)}{!(log.amount === 1 && (name || isDay)) && `, ${amountText(log.amount, goal.unit)}`}</span>{extra && <span className="text-muted">, {extra}</span>}</p>
+        {log.note && log.note !== name && !isDay && <p className="text-muted">{log.note}</p>}
         {log.link && <ExternalLink link={log.link} title={name ?? (log.note || goal.title)} />}
         {idea && <Description text={idea.description} title={idea.title} />}
         <ErrorText>{error}</ErrorText>
