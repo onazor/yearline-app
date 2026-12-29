@@ -8,6 +8,8 @@ export const expenseCategories = sqliteTable("categories", {
   id: integer("id").primaryKey(),
   name: text("name").notNull().unique(),
   color: text("color", { enum: tagColors }).notNull(),
+  // a name from lib/category-icons.ts
+  icon: text("icon").notNull().default("Label"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 

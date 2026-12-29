@@ -17,7 +17,7 @@ const startCategories: [string, (typeof tagColors)[number]][] = [
 
 export async function addStartCategories(db: Db) {
   if (await db.$count(expenseCategories)) return 0;
-  await db.insert(expenseCategories).values(startCategories.map(([name, color], sortOrder) => ({ name, color, sortOrder })));
+  await db.insert(expenseCategories).values(startCategories.map(([name, color], sortOrder) => ({ name, color, icon: name === "Academic" ? "Book" : name, sortOrder })));
   return startCategories.length;
 }
 

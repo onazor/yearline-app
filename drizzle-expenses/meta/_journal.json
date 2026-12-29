@@ -8,6 +8,13 @@
       "when": 1798535090618,
       "tag": "0000_typical_talisman",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798536601116,
+      "tag": "0001_military_scarlet_witch",
+      "breakpoints": true
     }
   ]
 }

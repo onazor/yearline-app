@@ -221,16 +221,34 @@ test("add, rename, and delete a category", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "already a category with this name" })).toBeVisible();
   await page.getByLabel("Category").fill("Car");
+  await page.getByRole("button", { name: "Icon, Label" }).click();
+  await page.getByRole("button", { name: "Bike", exact: true }).click();
+  await page.getByLabel("Category").focus();
   await page.keyboard.press("Enter");
   await expect(row(page, "Car").first()).toBeVisible();
   await page.getByRole("button", { name: "Set a limit, Car" }).click();
   await page.getByLabel("Category").fill("Motorcycle");
   await page.getByRole("button", { name: "Save" }).click();
   await page.getByRole("button", { name: "Set a limit, Motorcycle" }).click();
+  await expect(page.getByRole("button", { name: "Icon, Bike" })).toBeVisible();
   await page.getByRole("button", { name: "Delete Motorcycle" }).click();
   await expect(row(page, "Motorcycle")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Set a limit, Pets" }).click();
+  // a click on the icon of a row opens the icons at once, and Escape closes only them
+  await page.getByRole("button", { name: "Change icon, Pets" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Icon, Label" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.setViewportSize({ width: 320, height: 667 });
+  // the sidebar needs a moment to close
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "Pets", exact: true }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Change icon, Pets" }).click();
+  await expect(page.getByRole("button", { name: "Pets", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Delete Pets" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "This category has expenses" })).toBeVisible();
 });

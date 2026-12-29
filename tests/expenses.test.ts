@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
 import { budgetRows, budgetTotal, isMonth, type Category } from "../lib/budget.ts";
+import { categoryIcons } from "../lib/category-icons.ts";
 import { parseCsv, toCsv } from "../lib/csv.ts";
 import { addStartCategories, importExpenses, importLimits, readExpenses } from "../lib/expense-import.ts";
 import * as schema from "../lib/expense-schema.ts";
@@ -63,7 +64,7 @@ test("a second import adds only what is new, and equal rows count separately", a
 });
 
 test("a limit applies until the next one, and no limit is not the same as 0", () => {
-  const categories: Category[] = ["Technology", "Shopping", "Debt"].map((name, i) => ({ id: i + 1, name, color: "gray", sortOrder: i }));
+  const categories: Category[] = ["Technology", "Shopping", "Debt"].map((name, i) => ({ id: i + 1, name, color: "gray", icon: "Label", sortOrder: i }));
   const limits = [{ categoryId: 1, month: "2027-07", amount: 2400 }, { categoryId: 1, month: "2027-01", amount: 15000 }, { categoryId: 2, month: "2027-01", amount: 0 }];
   const inMonth = (month: string, spent: [number, number][]) => budgetRows(categories, limits, new Map(spent), month);
 
@@ -110,7 +111,7 @@ test("periods of the date filter", () => {
 });
 
 test("the text of a filter", () => {
-  const categories: Category[] = [{ id: 1, name: "Food", color: "red", sortOrder: 0 }, { id: 2, name: "Home", color: "yellow", sortOrder: 1 }];
+  const categories: Category[] = [{ id: 1, name: "Food", color: "red", icon: "Food", sortOrder: 0 }, { id: 2, name: "Home", color: "yellow", icon: "Home", sortOrder: 1 }];
   const texts = ["date.in.2026-12", "date.before.2027-01-05", "date.empty.", "amount.least.1,000", "amount.above.", "expense.contains.grab", "expense.not.Grab", "category.is.1,2", "category.not.2"].map((t) => filterText(filter(t), categories));
   expect(texts).toEqual(["Date: December 2026", "Date is before Jan 5, 2027", "Date is empty", "Amount ≥ ₱1,000.00", "Amount", "Expense: grab", "Expense is not Grab", "Category: Food +1", "Category is not Home"]);
 });
@@ -151,4 +152,9 @@ test("each filter finds the right expenses", async () => {
   expect(await find(["category.not.1"])).toBe("Grab, Lamp");
   // a filter without a value does nothing, also when any filter may match
   expect(await find(["amount.above.", "category.is.3", "expense.is.grab"], true)).toBe("Grab, Lamp");
+});
+
+test("every category starts with an icon from the list", async () => {
+  const db = await newDb();
+  for (const { icon } of await db.select().from(schema.expenseCategories)) expect(Object.keys(categoryIcons)).toContain(icon);
 });

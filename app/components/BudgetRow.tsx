@@ -8,6 +8,7 @@ import { filterQuery, monthFilter } from "@/lib/filters";
 import { formatDate, peso } from "@/lib/format";
 import { ExpenseCategoryIcon } from "./CategoryTag";
 import { ErrorText } from "./ErrorText";
+import { IconPicker } from "./IconPicker";
 import { ProgressBar } from "./ProgressBar";
 import { StatusTag } from "./StatusTag";
 import { useSave } from "./useSave";
@@ -15,16 +16,19 @@ import { useSave } from "./useSave";
 type Row = ReturnType<typeof budgetRows>[number];
 const monthName = (month: string) => formatDate(`${month}-01`, { month: "long", year: "numeric" });
 
-// a click on the limit opens the row for changes. The next limit shows only while it is still to come
+// a click on the icon or the limit opens the row for changes. The next limit shows only while it is still to come
 export function BudgetRow({ row, month, thisMonth }: { row: Row; month: string; thisMonth: string }) {
-  const [editing, setEditing] = useState<boolean>();
+  const [editing, setEditing] = useState<"icon" | "limit" | "closed">();
   const { category, limit, next, spent, balance, status } = row;
   const nextText = next && next.month > thisMonth ? `${peso(next.amount)} from ${formatDate(`${next.month}-01`, { month: "short", year: "numeric" })}` : "";
-  if (editing) return <li className="row"><CategoryForm row={row} month={month} onClose={() => setEditing(false)} /></li>;
+  if (editing === "icon" || editing === "limit") return <li className="row"><CategoryForm row={row} month={month} choosesIcon={editing === "icon"} onClose={() => setEditing("closed")} /></li>;
   return (
     <li className="budget-row row gap-x-3 py-1.5 text-sm hover:bg-sidebar lg:gap-x-0 lg:py-0">
-      <Link href={`/expenses?${new URLSearchParams([["category", category.name], ...filterQuery(monthFilter(month))])}`} aria-label={`${category.name}, see its expenses`} className="flex min-h-11 items-center gap-2 font-medium lg:min-h-9 lg:px-2"><ExpenseCategoryIcon name={category.name} />{category.name}</Link>
-      <button autoFocus={editing === false} onClick={() => setEditing(true)} aria-label={`${limit === null ? `Set a limit, ${category.name}` : `Change ${category.name}, Limit ${peso(limit)}`} ${nextText}`.trim()} className="min-h-11 cursor-pointer rounded-md px-2 text-right tabular-nums hover:bg-hover lg:min-h-9">
+      <div className="flex items-center">
+        <button onClick={() => setEditing("icon")} aria-label={`Change icon, ${category.name}`} title="Change icon" className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-hover lg:ml-0 lg:size-8.5"><ExpenseCategoryIcon icon={category.icon} /></button>
+        <Link href={`/expenses?${new URLSearchParams([["category", category.name], ...filterQuery(monthFilter(month))])}`} aria-label={`${category.name}, see its expenses`} className="flex min-h-11 flex-1 items-center font-medium lg:min-h-9">{category.name}</Link>
+      </div>
+      <button autoFocus={editing === "closed"} onClick={() => setEditing("limit")} aria-label={`${limit === null ? `Set a limit, ${category.name}` : `Change ${category.name}, Limit ${peso(limit)}`} ${nextText}`.trim()} className="min-h-11 cursor-pointer rounded-md px-2 text-right tabular-nums hover:bg-hover lg:min-h-9">
         {limit === null ? <span className="text-muted">Set a limit</span> : <><span className="mr-1 text-muted lg:hidden">Limit</span>{peso(limit)}</>}
         {nextText && <span className="block pb-1 text-xs text-muted">{nextText}</span>}
       </button>
@@ -41,14 +45,15 @@ export function NewCategory({ month }: { month: string }) {
   return <button autoFocus={open === false} onClick={() => setOpen(true)} aria-expanded={false} className="text-button mt-1">Add a category</button>;
 }
 
-function CategoryForm({ row, month, onClose }: { row?: Row; month: string; onClose: () => void }) {
+function CategoryForm({ row, month, choosesIcon, onClose }: { row?: Row; month: string; choosesIcon?: boolean; onClose: () => void }) {
   const { error, pending, save } = useSave();
   const name = row?.category.name;
   return (
     <form action={(form) => save(() => saveCategory(row?.category.id ?? null, month, form), onClose)} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} className="py-3">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="label max-sm:basis-full">Category<input name="name" required defaultValue={name} autoFocus={!row} autoComplete="off" className="field mt-1 block text-ink sm:w-56" /></label>
-        <label className="label max-sm:basis-full">Limit per month<input name="limit" defaultValue={row?.limit ?? ""} autoFocus={!!row} onFocus={(e) => e.target.select()} inputMode="decimal" autoComplete="off" className="field mt-1 block text-ink sm:w-40" /></label>
+        <IconPicker value={row?.category.icon ?? "Label"} startsOpen={choosesIcon} />
+        <label className="label max-sm:flex-1">Category<input name="name" required defaultValue={name} autoFocus={!row} autoComplete="off" className="field mt-1 block text-ink sm:w-56" /></label>
+        <label className="label max-sm:basis-full">Limit per month<input name="limit" defaultValue={row?.limit ?? ""} autoFocus={!!row && !choosesIcon} onFocus={(e) => e.target.select()} inputMode="decimal" autoComplete="off" className="field mt-1 block text-ink sm:w-40" /></label>
         <button disabled={pending} className="button button-primary">Save</button>
         <button type="button" onClick={onClose} className="text-button">Cancel</button>
         {row && <button type="button" onClick={() => save(() => deleteCategory(row.category.id), onClose)} disabled={pending} aria-label={`Delete ${name}`} className="text-button sm:ml-auto">Delete</button>}
