@@ -6,7 +6,7 @@ import { deleteExpense, saveExpense } from "@/app/expenses/actions";
 import type { Category } from "@/lib/budget";
 import type { Expense } from "@/lib/expenses";
 import { filterQuery, monthFilter } from "@/lib/filters";
-import { formatDate, parsePeso, peso } from "@/lib/format";
+import { formatDate, formatNumber, parsePeso, peso } from "@/lib/format";
 import { CategoryTag } from "./CategoryTag";
 import { ErrorText } from "./ErrorText";
 import { ExpenseForm, type Field } from "./ExpenseForm";
@@ -14,8 +14,8 @@ import { useSave } from "./useSave";
 
 const longDate = (date: string | null) => (date ? formatDate(date, { month: "long", day: "numeric", year: "numeric" }) : "No date");
 
-// canAdd shows the row for a new expense, after the newest one, and children is the link to more rows
-export function ExpenseTable({ expenses, categories, newDate, category, newestFirst, canAdd, children }: { expenses: Expense[]; categories: Category[]; newDate: string; category: string; newestFirst: boolean; canAdd: boolean; children?: React.ReactNode }) {
+// canAdd shows the row for a new expense, after the newest one, children is the link to more rows, and count and total are for all matching expenses, also the ones behind that link
+export function ExpenseTable({ expenses, categories, newDate, category, newestFirst, canAdd, count, total, children }: { expenses: Expense[]; categories: Category[]; newDate: string; category: string; newestFirst: boolean; canAdd: boolean; count: number; total: number; children?: React.ReactNode }) {
   const [date, setDate] = useState(newDate);
   const [added, setAdded] = useState<{ count: number; name: string; amount: number; date: string }>();
   const [deleted, setDeleted] = useState<Expense>();
@@ -37,6 +37,7 @@ export function ExpenseTable({ expenses, categories, newDate, category, newestFi
     save(() => saveExpense(null, form), () => setDeleted(undefined));
   }
 
+  const countText = `${formatNumber(count)} ${count === 1 ? "expense" : "expenses"}`;
   const newRow = canAdd && (
     <li className="row">
       {/* the row starts again after each expense, with the same date */}
@@ -51,6 +52,13 @@ export function ExpenseTable({ expenses, categories, newDate, category, newestFi
         {["Date", "Expense", "Amount", "Category"].map((name) => <span key={name} className={`px-2 py-1.5 ${name === "Amount" ? "text-right" : ""}`}>{name}</span>)}
       </div>
       <ul aria-label="Expenses" className="max-lg:border-t max-lg:border-line">{newestFirst && newRow}{rows}{children && <li className="row">{children}</li>}{!newestFirst && newRow}</ul>
+      {count > 0 && (
+        <div role="group" aria-label="Total" className="expense-row border-b border-line py-2.5 text-sm font-semibold max-lg:text-base lg:py-0">
+          <span className="lg:px-2 lg:py-2">Total<span className="font-normal text-muted lg:hidden">, {countText}</span></span>
+          <span className="hidden px-2 py-2 font-normal text-muted lg:block">{countText}</span>
+          <span className="text-right tabular-nums lg:px-2 lg:py-2">{peso(total)}</span>
+        </div>
+      )}
       <div role="status" className="min-h-8 pt-1 text-sm text-muted">
         {added && <>Added {added.name}, {peso(added.amount)}.{!isShown && <> <Link href={`/expenses?${new URLSearchParams(filterQuery(monthFilter(added.date.slice(0, 7))))}`} className="link">See it in {formatDate(added.date, { month: "long", year: "numeric" })}</Link></>}</>}
         {deleted && <>Deleted {deleted.name}, {peso(deleted.amount)}.{deleted.date && <button onClick={undo} disabled={pending} className="text-button">Undo</button>}</>}

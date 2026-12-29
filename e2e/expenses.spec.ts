@@ -127,6 +127,7 @@ test("filters like in Notion: add, change, combine, delete, and keep for the nex
   await page.getByLabel("Condition").selectOption(">");
   await page.getByLabel("Amount value").fill("50");
   await count("₱1,099.50 2 expenses");
+  await expect(page.getByRole("group", { name: "Total" })).toContainText("2 expenses₱1,099.50");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Amount > ₱50.00" })).toBeFocused();
   await page.getByRole("button", { name: "Date: This month" }).click();

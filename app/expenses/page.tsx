@@ -76,7 +76,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       </p>
 
       {!count && <p className="py-3 text-sm text-muted">{search ? "No expense has this name." : month ? "Nothing here yet. Add the first one below." : "No expenses match these filters."}</p>}
-      <ExpenseTable key={`${category?.id} ${search} ${filterQuery(filters)}`} expenses={expenses} categories={categories} newDate={newDate} category={category?.name ?? ""} newestFirst={newestFirst} canAdd={!search}>
+      <ExpenseTable key={`${category?.id} ${search} ${filterQuery(filters)}`} expenses={expenses} categories={categories} newDate={newDate} category={category?.name ?? ""} newestFirst={newestFirst} canAdd={!search} count={count} total={total}>
         {count > expenses.length && <Link href={link({ all: "1" })} scroll={false} className="link px-2">Show all {formatNumber(count)} expenses</Link>}
       </ExpenseTable>
     </>

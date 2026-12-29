@@ -79,6 +79,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - The table works like the one in Notion: date, expense, amount, and category, oldest first, with an empty row at the end. Enter in the category field saves the row, and the next one keeps the date. A click on a cell opens the row, and leaving it saves.
 - An expense has one category, so it counts once. The import keeps the first category of a row with several.
 - The table has filters like Notion: any number of them, for each column, with "Match all" or "Match any". They are in the URL (`filter=amount.above.500`), and a cookie keeps the last ones for each device. The first visit shows this month, and "Reset" goes back to it. A filter without a value does nothing. The month is only a filter, so do not add a month chart above the table again.
+- The last row of the table is the total of all matching expenses, also of rows that are not shown yet.
 - The search looks in all years and ignores the filters. A table with more than 300 rows has a link to show them all.
 - A limit applies from its month until the next limit of the same category (`limitIn`), so past months never change. A later limit stays when an earlier one is changed. No limit is not the same as a limit of 0.
 - Only old rows from Notion can be without a date. They show under "No date".
