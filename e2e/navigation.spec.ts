@@ -109,6 +109,8 @@ test("a quarter turns green when its target is reached or all its steps are done
   await expect(page.getByRole("status")).toContainText("Logged 1 article");
   await page.goto("/2027");
   await expect(cell("Q1 1 of 1 , achieved")).toHaveCSS("background-color", "rgb(219, 237, 219)");
+  // the text leaves space for the tick
+  await expect(cell("Q1 1 of 1 , achieved")).toHaveCSS("padding-right", "20px");
   await expect(cell("Q1 0 of 36").or(cell("Q1 No entries")).first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.goto("/goals/2");
   await expect(page.getByRole("region", { name: "Q1", exact: true })).toContainText("1 of 1 article, achieved");
@@ -163,4 +165,18 @@ test("the top of the year shows today, each quarter, and the number of goals by 
   await expect(page.locator("li.year-row")).toHaveCount(count);
   await quarters.getByRole("link", { name: /^Q3/ }).click();
   await expect(heading(page)).toHaveText("Q3 2027");
+});
+
+test("goal names on the year page stay readable in a narrow window with the sidebar open", async ({ page }) => {
+  for (const width of [1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/2027");
+    // the name is at least 160 px wide, and no name or column name runs into the next column
+    const problems = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".year-row")].flatMap((row) => {
+      const name = row.children[0] as HTMLElement;
+      return [...(name.offsetWidth < 160 ? [`name is ${name.offsetWidth} px wide`] : []), ...[...row.children].filter((e) => e.scrollWidth > (e as HTMLElement).offsetWidth).map((e) => `too wide: ${e.textContent}`)];
+    }));
+    expect(problems, `at ${width} px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });

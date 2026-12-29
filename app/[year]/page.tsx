@@ -102,7 +102,7 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
       </div>
       <div className="max-lg:mt-1 max-lg:-ml-1.5 max-lg:grid max-lg:w-[calc(100%+0.75rem)] max-lg:flex-none max-lg:grid-cols-4 max-lg:gap-0.5 lg:contents">
         {cells.map((cell, i) => (
-          <Link key={i} href={`/goals/${goal.id}?q=${i + 1}`} prefetch={false} className={`cell relative min-h-11 max-lg:rounded-sm max-lg:px-1.5 max-lg:py-1 ${cell.achieved ? "bg-(--tag-green) text-(--tag-green-ink) hover:brightness-95" : `hover:bg-hover ${cell.muted ? "text-muted" : ""}`}`}>
+          <Link key={i} href={`/goals/${goal.id}?q=${i + 1}`} prefetch={false} className={`cell relative min-h-11 max-lg:rounded-sm max-lg:px-1.5 max-lg:py-1 ${cell.achieved ? "bg-(--tag-green) text-(--tag-green-ink) hover:brightness-95 lg:pr-5" : `hover:bg-hover ${cell.muted ? "text-muted" : ""}`}`}>
             <span className={`block text-xs lg:sr-only ${cell.achieved ? "" : "text-muted"}`}>Q{i + 1} </span>
             {/* quarters after the goal should be finished stay empty */}
             <span className={"over" in cell && cell.over ? "sr-only" : "text-xs"}>{cell.text}</span>
