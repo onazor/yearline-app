@@ -98,10 +98,10 @@
   .page { @apply mx-auto max-w-4xl; }
   /* one goal on the Year page: a table row on a laptop, stacked on a phone. In a narrow window the other columns shrink before the goal name does */
   .year-row { @apply lg:grid lg:grid-cols-[minmax(11rem,1fr)_7rem_minmax(7.5rem,11.5rem)_repeat(4,minmax(4.5rem,6.25rem))]; }
-  /* one expense, and one category of the budget: a table row on a laptop, two lines on a phone */
-  .expense-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[10.5rem_minmax(0,1fr)_9rem_12rem_8rem] lg:gap-x-0; }
+  /* one expense, and one category of the budget: a table row on a laptop, two lines on a phone. In a narrow window all columns shrink a little */
+  .expense-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[minmax(10rem,10.5rem)_minmax(10rem,1fr)_minmax(7.5rem,9rem)_minmax(9.5rem,12rem)_minmax(7rem,8rem)] lg:gap-x-0; }
   .expense-cell { @apply lg:border-l lg:border-line; }
-  .budget-row { @apply grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[13rem_9.5rem_8rem_minmax(0,1fr)_8.5rem_6.5rem]; }
+  .budget-row { @apply grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(10rem,13rem)_minmax(7rem,9.5rem)_minmax(7rem,8rem)_minmax(6rem,1fr)_minmax(7.5rem,8.5rem)_6.5rem]; }
   /* the column names, white on a color near black as on the Year page, stay visible while scrolling */
   .table-head { @apply sticky top-0 z-1 bg-(--table-head) text-xl font-bold text-white max-lg:hidden; }
   /* a filter button, blue while the filter is in use */

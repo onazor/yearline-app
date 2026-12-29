@@ -283,3 +283,20 @@ test("a table with expenses fits a small phone, passes the accessibility check, 
   expect(csv).toContain("Date,Expense,Amount,Category\r\n2026-12-31,New Year snacks,500,Food\r\n");
   expect(csv).toContain("2027-01-15,Lunch,1000,Dating\r\n");
 });
+
+test("no column runs into the next one in a narrow window with the sidebar open", async ({ page }) => {
+  for (const width of [1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, rows, wide] of [["/expenses", ".expense-row", 1], ["/expenses/budget", ".budget-row", 3]] as const) {
+      await page.goto(path);
+      await expect(page.locator(rows).first()).toBeVisible();
+      // the column for the expense, or for the bar of the budget, had no space left before
+      const problems = await page.evaluate(([rows, wide]) => [...document.querySelectorAll<HTMLElement>(rows)].flatMap((row) => {
+        const cells = ([...row.children] as HTMLElement[]).filter((e) => e.checkVisibility());
+        return [...(cells[wide]?.offsetWidth < 90 ? [`${cells[wide].offsetWidth} px wide: ${cells[wide].textContent}`] : []), ...cells.filter((e) => e.scrollWidth > e.offsetWidth).map((e) => `too wide: ${e.textContent}`)];
+      }), [rows, wide] as const);
+      expect(problems, `${path} at ${width} px`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  }
+});
