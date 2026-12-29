@@ -17,8 +17,9 @@ export default async function SettingsPage() {
       <section aria-label="Export" className="mt-10">
         <h2 className="mb-2">Export</h2>
         <ul>
-          <li className="row py-2"><a href="/export/json" download className="inline-flex min-h-11 items-center font-medium underline">Download all data as JSON</a><p className="text-sm text-muted">Goals, targets, steps, logs, and reviews. Keep this file as a backup.</p></li>
+          <li className="row py-2"><a href="/export/json" download className="inline-flex min-h-11 items-center font-medium underline">Download all data as JSON</a><p className="text-sm text-muted">Goals, targets, steps, logs, reviews, expenses, and limits. Keep this file as a backup.</p></li>
           <li className="row py-2"><a href="/export/csv" download className="inline-flex min-h-11 items-center font-medium underline">Download logs as CSV</a><p className="text-sm text-muted">One row for each log, to open in Excel or Google Sheets.</p></li>
+          <li className="row py-2"><a href="/export/expenses" download className="inline-flex min-h-11 items-center font-medium underline">Download expenses as CSV</a><p className="text-sm text-muted">One row for each expense, with the same columns as in Notion.</p></li>
         </ul>
       </section>
       {!loginIsOff() && <section aria-label="Login" className="mt-10"><h2 className="mb-2">Login</h2><form action={logOut}><button className="button">Log out on this device</button></form></section>}

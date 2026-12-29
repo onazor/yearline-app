@@ -2,6 +2,12 @@ import { periodStarts, wholePart, type Period, type PeriodResult } from "./progr
 
 export const formatNumber = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+// "₱1,260.00"
+export const peso = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "PHP" });
+
+// "₱1.3K" for places with little room
+export const shortPeso = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "PHP", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: Math.abs(amount) < 10_000 ? 1 : 0 });
+
 // "1 run" and "12 runs", units are saved as plurals
 export const unitFor = (amount: number, unit: string) => (Math.abs(amount) === 1 ? unit.replace(/s$/, "") : unit);
 
@@ -14,6 +20,9 @@ export function targetText(amount: number, unit: string, period: Period, year: n
 
 // reads "20,000" as 20000, and "0,5" as 0.5 because some countries write decimals with a comma
 export const parseAmount = (text: string) => Number(/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(text) ? text.replaceAll(",", "") : text.replace(",", "."));
+
+// reads "₱1,260.50" as 1260.5
+export const parsePeso = (text: string) => parseAmount(text.replace(/[₱\s]/g, ""));
 
 // "7 of 12 runs", or just "7 runs" when there is no target
 export const resultText = (r: { total: number; target: number }, unit: string) => (r.target ? `${formatNumber(r.total)} of ${amountText(r.target, unit)}` : amountText(r.total, unit));

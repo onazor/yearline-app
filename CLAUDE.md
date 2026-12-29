@@ -2,7 +2,7 @@
 
 # Yearline
 
-A yearly goal tracking app for one user. Used on a laptop for planning and on a phone for quick logging.
+A yearly goal and expense tracking app for one user. Used on a laptop for planning and on a phone for quick logging. The menu has two parts: Goals and Expenses.
 
 A goal is created once per year. Quarter and month pages are filtered views of it. Never copy a goal for each quarter.
 
@@ -13,16 +13,19 @@ A goal is created once per year. Quarter and month pages are filtered views of i
 - `npm test`: run the unit tests
 - `npm run test:e2e`: build the app and run the browser tests on a separate database, with January 15, 2027 as today
 - `npm run typecheck`, `npm run lint`, `npm run build`: other checks, run all of them before a commit
-- `npm run db:generate`: create a migration after changing `lib/schema.ts`
-- `npm run db:setup`: update the database and load the 2027 goals, safe to run again
+- `npm run db:generate`: create a migration after changing `lib/schema.ts` or `lib/expense-schema.ts`
+- `npm run db:setup`: update both databases, and load the 2027 goals and the expense categories, safe to run again
 
 ## Online version
 
-Vercel runs the app and Turso holds the database. Every push to `main` goes online. The steps and settings are in `README.md`. Run `npm run db:migrate:online` before pushing a new migration, and ask first, because it changes the real data.
+Vercel runs the app and Turso holds the database. Every push to `main` goes online. The steps and settings are in `README.md`. Run `npm run db:migrate:online` before pushing a new migration, and ask first, because it changes the real data. The expenses have their own database and command, `npm run db:migrate:expenses:online`.
 
 ## Files
 
 - `lib/schema.ts`: tables. Ask before adding a table.
+- `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses. The goals must keep working without it, so never read it in the layout or on a goal page.
+- `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
+- `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
 - `lib/goals.ts`: loads goals with their targets, steps, and logs
 - `lib/format.ts`: text for numbers, dates, and results
@@ -32,7 +35,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login
 - `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
 - `lib/seed.ts`: starting data for 2027
-- `yearline.db`: private data. Never commit it, and never delete it or run tests on it.
+- `yearline.db` and `expenses.db`: private data. Never commit them, and never delete them or run tests on them. The repository is public, so never commit real expenses, limits, or exports either.
 
 ## Code style
 
@@ -70,6 +73,16 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - On the Year and Quarter pages, a month of a weekly goal adds up the weeks whose Monday is in that month. Quarterly goals have no monthly target.
 - A period with no logs shows "No entries", not "0".
 
+## Expense rules
+
+- The table works like the one in Notion: date, expense, amount, and category, oldest first, with an empty row at the end. Enter in the category field saves the row, and the next one keeps the date. A click on a cell opens the row, and leaving it saves.
+- An expense has one category, so it counts once. The import keeps the first category of a row with several.
+- The table shows one month at a time, and the choices are in the URL. The search looks in all years.
+- A limit applies from its month until the next limit of the same category (`limitIn`), so past months never change. A later limit stays when an earlier one is changed. No limit is not the same as a limit of 0.
+- Only old rows from Notion can be without a date. They show under "No date".
+- An import adds only what is not in the database yet, and equal rows count separately. A row that was changed in the app after the import would be added again.
+- A category with expenses cannot be deleted.
+
 ## Login
 
 - One password for the whole app. Only its hash is stored, in the `PASSWORD_HASH` setting, which also signs the session cookie.
@@ -85,7 +98,8 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - Icons are black lines drawn with `Icon.tsx`. Do not add an icon package.
 - Pages have a large title, then content in simple rows with thin lines. A goal shows its details as properties, and the Year page is a table grouped by category.
 - The device's own font, warm gray text, and one blue for progress and for the main button of a page or form. Buttons that repeat in rows, such as +1, stay white. No gradients, no cards, no middle dots, and shadows only on popups.
-- A category is a name with a black icon (`CategoryName.tsx`). On the Year and Quarter pages it is bold and white on a gray row (`category-row`), to stand out from its goals. A new category needs an icon.
+- A category is a name with a black icon (`CategoryName.tsx`). On the Year and Quarter pages it is bold and white on a gray row (`category-row`), to stand out from its goals. A new category needs an icon. Expense categories are colored tags in the table (`CategoryTag.tsx`), and have an icon on the Budget page.
+- The months above the expenses are both the choice of month and a small bar chart (`MonthPicker.tsx`). Only the chosen month is blue.
 - The column names of the Year table are white on a color near black (`--table-head`).
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
 - On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
@@ -99,4 +113,4 @@ The app follows the design principles of Notion: white, plain, and focused on th
 
 ## Not in this version
 
-Multiple users, sharing, notifications, AI features, calendar sync, a native mobile app, and importing 2026 data from Notion.
+Multiple users, sharing, notifications, AI features, calendar sync, a native mobile app, income, and importing goals from Notion.

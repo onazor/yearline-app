@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/missing"];
+const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/expenses", "/expenses/budget", "/missing"];
 
 // opens every closed form except the filters, which open one at a time, and tries again when a click came before the page was ready
 async function openAll(page: Page) {
@@ -26,6 +26,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto("/2027");
     await page.getByRole("button", { name: "Category" }).click();
     expect(await issues(page), "open filter").toEqual([]);
+    await page.goto("/expenses");
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    await page.getByRole("combobox", { name: "Category, new expense" }).click();
+    expect(await issues(page), "open category list").toEqual([]);
     await page.goto("/goals/15");
     await openAll(page);
     expect(await issues(page), "open forms").toEqual([]);
@@ -108,7 +112,7 @@ test("export all data and the logs", async ({ page }) => {
   const json = await download("Download all data as JSON");
   expect(json.name).toBe("yearline-2027-01-15.json");
   const data = JSON.parse(json.text);
-  expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews"]);
+  expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews", "expenseCategories", "expenses", "limits"]);
   expect(data.goals.filter((g: { year: number }) => g.year === 2027)).toHaveLength(21);
 
   const csv = await download("Download logs as CSV");

@@ -11,6 +11,8 @@ export type GoalLink = { id: number; year: number; title: string };
 
 const calendar = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4";
 const checkedCalendar = `${calendar}M9 15.5l2 2 4-4`;
+const table = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9.5h18M3 15h18M9.5 9.5V20";
+const coin = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 17V7.5h2.5a2.75 2.75 0 0 1 0 5.5H10M7.5 10.25h9";
 const upAndDown = "M8 9l4-4 4 4M8 15l4 4 4-4";
 const sliders = "M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z";
 const panel = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16";
@@ -53,6 +55,10 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
     const current = pathname.toLowerCase() === href;
     return <Link key={href} href={href} aria-current={current ? "page" : undefined} className={`nav-item ${current ? "nav-current" : ""}`}>{content}</Link>;
   }
+  // a phone shows the items of one area at a time, and a laptop shows both under their names
+  const inExpenses = first === "expenses";
+  const area = (name: string, href: string, current: boolean) => <Link href={href} aria-current={current ? "true" : undefined} className={`nav-item font-medium lg:hidden ${current ? "nav-current" : "text-muted"}`}>{name}</Link>;
+  const areaName = (name: string) => <p className="mt-5 mb-0.5 hidden px-2 text-sm font-semibold lg:block">{name}</p>;
   const icon = (path: string) => <Icon path={path} className="hidden size-4.5 lg:block" />;
 
   return (
@@ -63,17 +69,27 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
       <div data-open={open} className={`sticky top-0 z-10 border-b border-line bg-sidebar transition-[translate,visibility] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? "" : "lg:invisible lg:-translate-x-full"}`}>
         <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2.5">
           <p className="mb-3 hidden h-8 items-center gap-2 px-1.5 text-sm font-semibold lg:flex"><span aria-hidden className="flex size-6 items-center justify-center rounded-sm bg-ink text-xs font-bold text-paper">Y</span>Yearline</p>
-          <div className="order-last lg:order-none"><Search goals={goals} year={year} /></div>
-          {item("/", <>{icon(checkedCalendar)}Today</>)}
-          <div className="lg:mt-5">{item(`/${year}`, <>{icon(calendar)}{year}</>)}</div>
-          <nav aria-label="Quarters" className="order-last flex basis-full lg:order-none lg:ml-4 lg:basis-auto lg:flex-col lg:gap-0.5 lg:border-l lg:border-control-border lg:pl-2.5">
-            {[1, 2, 3, 4].map((q) => (
-              <div key={q} className="flex-1 max-lg:*:justify-center">
-                {item(`/${year}/q${q}`, <>Q{q}<span className="sr-only"> {year}</span><span aria-hidden className="ml-auto hidden text-xs font-normal text-muted lg:inline">{year === thisYear && q === quarterOf(now) ? "Now" : quarterMonths[q - 1]}</span></>)}
-              </div>
-            ))}
-          </nav>
-          <button popoverTarget="year-picker" className="nav-item max-lg:ml-auto">{icon(upAndDown)}Other years<span className="sr-only">, change year or quarter</span></button>
+          {area("Goals", "/", !inExpenses)}
+          {area("Expenses", "/expenses", inExpenses)}
+          <div className="max-lg:ml-auto"><Search goals={goals} year={year} /></div>
+          <div className={`flex basis-full items-center lg:basis-auto lg:flex-col lg:items-stretch lg:gap-0.5 ${inExpenses ? "max-lg:hidden" : ""}`}>
+            {areaName("Goals")}
+            {item("/", <>{icon(checkedCalendar)}Today</>)}
+            {item(`/${year}`, <>{icon(calendar)}{year}</>)}
+            <nav aria-label="Quarters" className="flex flex-1 lg:ml-4 lg:flex-none lg:flex-col lg:gap-0.5 lg:border-l lg:border-control-border lg:pl-2.5">
+              {[1, 2, 3, 4].map((q) => (
+                <div key={q} className="flex-1 max-lg:*:justify-center">
+                  {item(`/${year}/q${q}`, <>Q{q}<span className="sr-only"> {year}</span><span aria-hidden className="ml-auto hidden text-xs font-normal text-muted lg:inline">{year === thisYear && q === quarterOf(now) ? "Now" : quarterMonths[q - 1]}</span></>)}
+                </div>
+              ))}
+            </nav>
+            <button popoverTarget="year-picker" className="nav-item max-lg:min-w-11 max-lg:justify-center"><Icon path={upAndDown} /><span className="max-lg:sr-only">Other years</span><span className="sr-only">, change year or quarter</span></button>
+          </div>
+          <div className={`flex basis-full lg:basis-auto lg:flex-col lg:gap-0.5 ${inExpenses ? "" : "max-lg:hidden"}`}>
+            {areaName("Expenses")}
+            {item("/expenses", <>{icon(table)}All expenses</>)}
+            {item("/expenses/budget", <>{icon(coin)}Budget</>)}
+          </div>
           <div className="hidden lg:mt-auto lg:block lg:pt-4">{item("/settings", <>{icon(sliders)}Settings and export</>)}</div>
         </div>
 

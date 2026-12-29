@@ -1,10 +1,10 @@
 # Yearline
 
-A personal app for yearly goals, plans, and logs.
+A personal app for yearly goals, plans, and logs, and for expenses with a monthly budget.
 
 ```
 npm install
-npm run db:setup   # create the database and load the 2027 goals
+npm run db:setup   # create the databases, and load the 2027 goals and the expense categories
 npm run dev        # open http://localhost:3000
 ```
 
@@ -21,20 +21,33 @@ To use it on a phone on the same Wi-Fi, run `npm run build` and `npm start`, the
 
 A new password logs out every device. Never set `NO_LOGIN` on a real server, because it turns the login off.
 
-All data is in `yearline.db`. Git ignores this file, so back it up yourself. You can also export everything from the Settings page.
+All goals are in `yearline.db`, and all expenses are in `expenses.db`. Git ignores these files, so back them up yourself. You can also export everything from the Settings page.
 
 ## Online version
 
 The app runs on Vercel, and the database is on Turso. Both are in Tokyo (`hnd1` in `vercel.json`), because the app should be close to its database.
 
-Vercel needs three settings, for Production only, saved as Secrets:
+Vercel needs five settings, for Production only, saved as Secrets:
 
 - `DATABASE_URL`: from `turso db show yearline --url`
 - `DATABASE_AUTH_TOKEN`: from `turso db tokens create yearline`
+- `EXPENSES_DATABASE_URL`: from `turso db show yearline-expenses --url`
+- `EXPENSES_DATABASE_AUTH_TOKEN`: from `turso db tokens create yearline-expenses`
 - `PASSWORD_HASH`: from `npm run password`
 
 `npm run db:upload-copy` makes `upload.db`, a copy of the local database that Turso can import. It does not change `yearline.db`.
 
 The local and online databases are separate and do not sync. After going online, use only the online app for goals and logs.
 
-When a migration is added, put `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in `.env.turso` and run `npm run db:migrate:online` before pushing the code.
+When a migration is added, put `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in `.env.turso` and run `npm run db:migrate:online` before pushing the code. For the expenses, put their two settings in `.env.turso-expenses` and run `npm run db:migrate:expenses:online`.
+
+## Expenses from Notion
+
+Export the Expenses table from Notion as CSV, then run:
+
+```
+node scripts/import-expenses.ts expenses.csv
+node scripts/import-expenses.ts expenses.csv budget.csv 2027-01   # also adds the limits, from January 2027
+```
+
+It adds only the expenses that are not in the database yet, so a newer export can be imported again. An expense with several categories keeps the first one. Never commit these files.
