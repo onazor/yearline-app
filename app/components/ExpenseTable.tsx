@@ -39,7 +39,7 @@ export function ExpenseTable({ expenses, categories, newDate, category, newestFi
 
   const countText = `${formatNumber(count)} ${count === 1 ? "expense" : "expenses"}`;
   const newRow = canAdd && (
-    <li className="row -mx-2 bg-sidebar px-2 lg:mx-0 lg:px-0">
+    <li className="row">
       {/* the row starts again after each expense, with the same date */}
       <ExpenseForm key={added?.count ?? 0} categories={categories} date={date} category={category} focus={added ? "name" : undefined} onSaved={handleAdded} />
     </li>

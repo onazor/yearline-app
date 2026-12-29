@@ -82,6 +82,8 @@
   .link { @apply inline-flex min-h-11 items-center rounded-md text-sm text-muted underline decoration-control-border underline-offset-4 hover:text-ink desk:min-h-8; }
   .title-link { @apply font-medium underline decoration-transparent underline-offset-4 hover:decoration-control-border; }
   .field { @apply min-h-11 w-full rounded-md border border-control-border bg-paper px-2.5 text-base desk:min-h-8 desk:text-sm; }
+  /* a field that looks like a cell of the table on a laptop, until it has the focus */
+  .cell-field { @apply lg:h-full lg:min-h-9 lg:rounded-none lg:border-transparent lg:bg-transparent lg:px-2 lg:-outline-offset-2 lg:focus:bg-paper; }
   .label { @apply block text-sm text-muted; }
   .tab { @apply flex min-h-11 items-center px-2.5 text-sm desk:min-h-9; }
   .tab-current { @apply border-b-2 border-ink font-medium text-ink; }

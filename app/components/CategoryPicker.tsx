@@ -21,6 +21,8 @@ export function CategoryPicker({ categories, value, label, autoFocus }: { catego
   const canCreate = search !== "" && !categories.some((c) => c.name.toLowerCase() === search);
   const options = [...found.map((c) => ({ name: c.name, isNew: false, color: c.color, icon: c.icon })), ...(canCreate ? [{ name: typed!.trim(), isNew: true, color: "plain" as const, icon: undefined }] : [])];
 
+  const current = categories.find((c) => c.name === chosen.name);
+
   function show() {
     setOpen(true);
     setSelected(Math.max(0, categories.findIndex((c) => c.name === chosen.name)));
@@ -53,8 +55,10 @@ export function CategoryPicker({ categories, value, label, autoFocus }: { catego
   }
 
   return (
-    <div className="relative">
-      <input ref={input} name="category" required autoFocus={autoFocus} value={typed ?? chosen.name} onChange={(e) => { setTyped(e.target.value); setOpen(true); setSelected(0); }} onFocus={(e) => { e.target.select(); show(); }} onClick={() => { if (!open) show(); }} onBlur={leave} onKeyDown={handleKey} role="combobox" aria-expanded={open} aria-controls={list} aria-activedescendant={open && options[selected] ? `${list}-${selected}` : undefined} aria-label={label} placeholder="Category" autoComplete="off" className="field" />
+    <div className="relative h-full">
+      <input ref={input} name="category" required autoFocus={autoFocus} value={typed ?? chosen.name} onChange={(e) => { setTyped(e.target.value); setOpen(true); setSelected(0); }} onFocus={(e) => { e.target.select(); show(); }} onClick={() => { if (!open) show(); }} onBlur={leave} onKeyDown={handleKey} role="combobox" aria-expanded={open} aria-controls={list} aria-activedescendant={open && options[selected] ? `${list}-${selected}` : undefined} aria-label={label} placeholder="Category" autoComplete="off" className={`peer field cell-field ${chosen.name ? "lg:opacity-0 lg:focus:opacity-100" : ""}`} />
+      {/* the chosen category is a tag as in the other rows, until the field has the focus */}
+      {chosen.name && <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center px-2 peer-focus:hidden max-lg:hidden"><CategoryTag name={chosen.name} color={current?.color ?? "plain"} icon={current?.icon} /></span>}
       {chosen.isNew && <input type="hidden" name="create" value="1" />}
       {open && (
         <div ref={(element) => element?.scrollIntoView({ block: "nearest" })} className="absolute top-full right-0 left-0 z-20 mt-1 min-w-52 scroll-mb-4 rounded-md border border-line bg-paper p-1.5 shadow-lg">
