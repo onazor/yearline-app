@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { CategoryTabs } from "@/app/components/CategoryTabs";
-import { ExpenseFilters } from "@/app/components/ExpenseFilters";
+import { ColumnFilters } from "@/app/components/ColumnFilters";
 import { ExpenseTable } from "@/app/components/ExpenseTable";
 import { NewExpenseButton } from "@/app/components/NewExpenseButton";
 import { SpendingSummary } from "@/app/components/SpendingSummary";
@@ -12,7 +12,7 @@ import { budgetRows, budgetTotal } from "@/lib/budget";
 import { expenses as expenseRows, limits } from "@/lib/expense-schema";
 import { addUpExpenses, findCategories, findExpenses, matching, nameHas } from "@/lib/expenses";
 import { expensesDb } from "@/lib/expenses-db";
-import { filterQuery, onlyMonth, readFilters, startFilters } from "@/lib/filters";
+import { expenseColumns, filterQuery, onlyMonth, readFilters, startFilters, toSearchParams } from "@/lib/filters";
 import { formatDate, formatNumber } from "@/lib/format";
 import { today, yearOf } from "@/lib/progress";
 
@@ -27,8 +27,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
 
   // the filters in the address, or else the last ones used on this device, or else this month
   const saved = (await cookies()).get("expense-filters")?.value ?? "";
-  const asked = new URLSearchParams([...[query.filter ?? []].flat().map((f) => ["filter", f]), ...(query.match === "any" ? [["match", "any"]] : [])]);
-  const filters = readFilters(asked) ?? readFilters(new URLSearchParams(saved)) ?? startFilters;
+  const filters = readFilters(toSearchParams(query), expenseColumns) ?? readFilters(new URLSearchParams(saved), expenseColumns) ?? startFilters;
 
   const categories = await findCategories();
   const category = categories.find((c) => c.name === query.category);
@@ -60,7 +59,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       <div className="mt-4"><CategoryTabs current={category?.name ?? "All expenses"} tabs={[{ name: "All expenses", href: link({ category: "" }) }, ...categories.map((c) => ({ name: c.name, href: link({ category: c.name }), color: c.color, icon: c.icon }))]} /></div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        {search ? order : <ExpenseFilters current={filters} categories={categories} years={years}>{order}</ExpenseFilters>}
+        {search ? order : <ColumnFilters current={filters} start={startFilters} columns={expenseColumns} cookie="expense-filters" categories={categories} years={years}>{order}</ColumnFilters>}
         <form action="/expenses" role="search" className="flex max-sm:basis-full sm:ml-auto">
           {category && <input type="hidden" name="category" value={category.name} />}
           {newestFirst && <input type="hidden" name="sort" value="newest" />}

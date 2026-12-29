@@ -6,7 +6,7 @@ import { categoryIcons } from "../lib/category-icons.ts";
 import { parseCsv, toCsv } from "../lib/csv.ts";
 import { addStartCategories, importExpenses, importLimits, readExpenses } from "../lib/expense-import.ts";
 import * as schema from "../lib/expense-schema.ts";
-import { filterQuery, filterText, monthFilter, onlyMonth, periodDates, readFilters, startFilters, type Filter } from "../lib/filters.ts";
+import { budgetColumns, expenseColumns, filterBudget, filterQuery, filterText, monthFilter, onlyMonth, periodDates, readFilters, startFilters, type Filter } from "../lib/filters.ts";
 import { parsePeso, peso } from "../lib/format.ts";
 
 const file = `\ufeffExpense,Amount,Category,Category Link,Date
@@ -79,19 +79,19 @@ test("a limit applies until the next one, and no limit is not the same as 0", ()
 
 test("months and pesos", () => {
   expect(["2027-01", "2027-13", "2027-1", "2027"].map(isMonth)).toEqual([true, false, false, false]);
-  expect([peso(1260), peso(-0.5), parsePeso("₱ 1,260.50")]).toEqual(["₱1,260.00", "-₱0.50", 1260.5]);
+  expect([peso(1260), peso(-0.5), parsePeso("₱ 1,260.50"), parsePeso("-₱1,000"), parsePeso("80%")]).toEqual(["₱1,260.00", "-₱0.50", 1260.5, -1000, 80]);
 });
 
-const filter = (text: string) => readFilters(new URLSearchParams([["filter", text]]))!.filters[0];
+const filter = (text: string) => readFilters(new URLSearchParams([["filter", text]]), expenseColumns)!.filters[0];
 
 test("filters are read from the address and written back", () => {
   const set = { filters: [filter("date.between.2027-01-01~2027-01-31"), filter("expense.contains.St. Luke's & co")], any: true };
   expect(set.filters[1].value).toBe("St. Luke's & co");
-  expect(readFilters(new URLSearchParams(filterQuery(set)))).toEqual(set);
+  expect(readFilters(new URLSearchParams(filterQuery(set)), expenseColumns)).toEqual(set);
   // no filters at all is different from an address that says nothing about them
-  expect(readFilters(new URLSearchParams(filterQuery({ filters: [], any: false })))).toEqual({ filters: [], any: false });
-  expect(readFilters(new URLSearchParams("sort=newest"))).toBeNull();
-  expect(readFilters(new URLSearchParams("filter=price.is.5&filter=amount.toString.5&filter=amount"))).toEqual({ filters: [], any: false });
+  expect(readFilters(new URLSearchParams(filterQuery({ filters: [], any: false })), expenseColumns)).toEqual({ filters: [], any: false });
+  expect(readFilters(new URLSearchParams("sort=newest"), expenseColumns)).toBeNull();
+  expect(readFilters(new URLSearchParams("filter=price.is.5&filter=amount.toString.5&filter=amount"), expenseColumns)).toEqual({ filters: [], any: false });
 });
 
 test("periods of the date filter", () => {
@@ -157,4 +157,29 @@ test("each filter finds the right expenses", async () => {
 test("every category starts with an icon from the list", async () => {
   const db = await newDb();
   for (const { icon } of await db.select().from(schema.expenseCategories)) expect(Object.keys(categoryIcons)).toContain(icon);
+});
+
+test("filters of the budget", () => {
+  const categories: Category[] = ["Food", "Home", "Gift", "Work", "Debt"].map((name, i) => ({ id: i + 1, name, color: "gray", icon: "Label", sortOrder: i }));
+  const limits = [[1, 5000], [2, 6000], [3, 0], [4, 0]].map(([categoryId, amount]) => ({ categoryId, month: "2027-01", amount }));
+  const rows = budgetRows(categories, limits, new Map([[1, 8000], [2, 3000], [3, 900]]), "2027-01");
+  const read = (texts: string[]) => readFilters(new URLSearchParams(texts.map((t) => ["filter", t])), budgetColumns)!.filters;
+  const find = (texts: string[], any = false) => filterBudget(rows, { filters: read(texts), any }).map((r) => r.category.name).join(", ");
+  expect(find(["status.is.Over"])).toBe("Food, Gift");
+  expect(find(["status.not.Over,No limit"])).toBe("Home, Work");
+  expect(find(["category.is.1,5"])).toBe("Food, Debt");
+  expect(find(["limit.least.5,000"])).toBe("Food, Home");
+  expect(find(["limit.empty."])).toBe("Debt");
+  expect(find(["limit.not.0"])).toBe("Food, Home, Debt");
+  expect(find(["spent.is.0"])).toBe("Work, Debt");
+  expect(find(["used.most.50%"])).toBe("Home, Work");
+  // spending without a plan is over every share
+  expect(find(["used.above.100"])).toBe("Food, Gift");
+  expect(find(["balance.below.-1,000"])).toBe("Food");
+  expect(find(["balance.below.-1,000", "status.is.No limit"], true)).toBe("Food, Debt");
+  expect(find(["balance.below.-1,000", "status.is.No limit"])).toBe("");
+  expect(find(["spent.above.", "status.is."])).toBe("Food, Home, Gift, Work, Debt");
+  // each table has its own columns
+  expect(read(["amount.above.5"])).toEqual([]);
+  expect(read(["used.above.80", "balance.below.-500", "limit.empty.", "status.is.Over,No limit"]).map((f) => filterText(f, categories))).toEqual(["Used > 80%", "Balance < -₱500.00", "Limit is not set", "Status: Over +1"]);
 });

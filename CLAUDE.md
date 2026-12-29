@@ -24,7 +24,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 
 - `lib/schema.ts`: tables. Ask before adding a table.
 - `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses. The goals must keep working without it, so never read it in the layout or on a goal page.
-- `lib/filters.ts` and `app/components/ExpenseFilters.tsx`: the filters of the expense table
+- `lib/filters.ts` and `app/components/ColumnFilters.tsx`: the filters of the expense and budget tables
 - `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
 - `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
@@ -80,6 +80,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - An expense has one category, so it counts once. The import keeps the first category of a row with several.
 - The table has filters like Notion: any number of them, for each column, with "Match all" or "Match any". They are in the URL (`filter=amount.above.500`), and a cookie keeps the last ones for each device. The first visit shows this month, and "Reset" goes back to it. A filter without a value does nothing. The month is only a filter, so do not add a month chart above the table again.
 - The last row of the table is the total of all matching expenses, also of rows that are not shown yet.
+- The Budget page has the same filters for its own columns, and the total follows them. The month is chosen with the arrows there.
 - The search looks in all years and ignores the filters. A table with more than 300 rows has a link to show them all.
 - A limit applies from its month until the next limit of the same category (`limitIn`), so past months never change. A later limit stays when an earlier one is changed. No limit is not the same as a limit of 0.
 - Only old rows from Notion can be without a date. They show under "No date".
