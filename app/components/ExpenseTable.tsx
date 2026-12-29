@@ -39,21 +39,28 @@ export function ExpenseTable({ expenses, categories, newDate, category, newestFi
 
   const countText = `${formatNumber(count)} ${count === 1 ? "expense" : "expenses"}`;
   const newRow = canAdd && (
-    <li className="row">
+    <li className="row -mx-2 bg-sidebar px-2 lg:mx-0 lg:px-0">
       {/* the row starts again after each expense, with the same date */}
       <ExpenseForm key={added?.count ?? 0} categories={categories} date={date} category={category} focus={added ? "name" : undefined} onSaved={handleAdded} />
     </li>
   );
-  const rows = expenses.map((e) => <ExpenseRow key={e.id} expense={e} categories={categories} category={byId.get(e.categoryId)!} onDelete={() => remove(e)} />);
+  const rows = expenses.map((e, i) => {
+    // the date shows once for each day, and the total of the day is next to its last expense. A day that goes on behind "Show all" has no total yet
+    const starts = !i || expenses[i - 1].date !== e.date;
+    const ends = expenses[i + 1]?.date !== e.date;
+    const isWhole = e.date !== null && (e.date !== expenses.at(-1)!.date || expenses.length === count);
+    const dayTotal = isWhole && (starts || ends) ? expenses.reduce((sum, other) => (other.date === e.date ? sum + other.amount : sum), 0) : null;
+    return <ExpenseRow key={e.id} expense={e} categories={categories} category={byId.get(e.categoryId)!} starts={starts} ends={ends} dayTotal={dayTotal} onDelete={() => remove(e)} />;
+  });
 
   return (
     <>
-      <div aria-hidden className="expense-row border-b border-line text-sm text-muted max-lg:hidden">
-        {["Date", "Expense", "Amount", "Category"].map((name) => <span key={name} className={`px-2 py-1.5 ${name === "Amount" ? "text-right" : ""}`}>{name}</span>)}
+      <div aria-hidden className="expense-row table-head mt-4">
+        {["Date", "Expense", "Amount", "Category", "Day total"].map((name) => <span key={name} className={`px-2 py-1 ${name === "Amount" || name === "Day total" ? "text-right" : ""}`}>{name}</span>)}
       </div>
-      <ul aria-label="Expenses" className="max-lg:border-t max-lg:border-line">{newestFirst && newRow}{rows}{children && <li className="row">{children}</li>}{!newestFirst && newRow}</ul>
+      <ul aria-label="Expenses" className="max-lg:mt-4">{newestFirst && newRow}{rows}{children && <li className="row">{children}</li>}{!newestFirst && newRow}</ul>
       {count > 0 && (
-        <div role="group" aria-label="Total" className="expense-row border-b border-line py-2.5 text-sm font-semibold max-lg:text-base lg:py-0">
+        <div role="group" aria-label="Total" className="expense-row border-t-2 border-ink py-2.5 text-base font-bold lg:py-0">
           <span className="lg:px-2 lg:py-2">Total<span className="font-normal text-muted lg:hidden">, {countText}</span></span>
           <span className="hidden px-2 py-2 font-normal text-muted lg:block">{countText}</span>
           <span className="text-right tabular-nums lg:px-2 lg:py-2">{peso(total)}</span>
@@ -69,18 +76,28 @@ export function ExpenseTable({ expenses, categories, newDate, category, newestFi
 }
 
 // a click on a cell opens the row for changes, with the focus in that cell
-function ExpenseRow({ expense, categories, category, onDelete }: { expense: Expense; categories: Category[]; category: Category; onDelete: () => void }) {
+function ExpenseRow({ expense, categories, category, starts, ends, dayTotal, onDelete }: { expense: Expense; categories: Category[]; category: Category; starts: boolean; ends: boolean; dayTotal: number | null; onDelete: () => void }) {
   const [field, setField] = useState<Field>();
   const [focusBack, setFocusBack] = useState(false);
   function close(byKeyboard: boolean) { setFocusBack(byKeyboard); setField(undefined); }
 
-  if (field) return <li className="row"><ExpenseForm expense={expense} categories={categories} date={expense.date ?? ""} category={category.name} focus={field} onSaved={(_, left) => close(!left)} onLeave={close} onDelete={onDelete} /></li>;
+  // a stronger line under the last expense of a day
+  const line = ends ? "border-b border-control-border" : "border-b border-line";
+  // on a phone, each day has its own line with the date and the total
+  const day = starts && <div className="flex items-baseline justify-between gap-3 pt-5 pb-1 text-sm font-semibold lg:hidden"><span>{expense.date ? formatDate(expense.date, { weekday: "short", month: "long", day: "numeric", year: "numeric" }) : "No date"}</span>{dayTotal !== null && <span className="text-muted tabular-nums">{peso(dayTotal)}</span>}</div>;
+  if (field) return <li className={line}>{day}<ExpenseForm expense={expense} categories={categories} date={expense.date ?? ""} category={category.name} focus={field} onSaved={(_, left) => close(!left)} onLeave={close} onDelete={onDelete} /></li>;
   return (
-    <li onClick={(e) => setField(((e.target as HTMLElement).closest<HTMLElement>("[data-field]")?.dataset.field ?? "name") as Field)} className="expense-row row cursor-pointer py-1.5 text-sm hover:bg-sidebar lg:py-0">
-      <span data-field="date" className="order-3 text-muted lg:order-none lg:flex lg:items-center lg:px-2 lg:text-ink">{longDate(expense.date)}</span>
-      <button autoFocus={focusBack} aria-label={`Edit ${expense.name}, ${peso(expense.amount)}, ${longDate(expense.date)}`} className="expense-cell order-1 min-h-11 cursor-pointer text-left wrap-anywhere max-lg:text-base lg:order-none lg:min-h-0 lg:px-2 lg:py-1.5">{expense.name}</button>
-      <span data-field="amount" className="expense-cell order-2 flex items-center justify-end tabular-nums max-lg:text-base lg:order-none lg:px-2">{peso(expense.amount)}</span>
-      <span data-field="category" className="expense-cell order-4 text-right lg:order-none lg:px-2 lg:py-1.5 lg:text-left"><CategoryTag name={category.name} color={category.color} /></span>
+    <li className={line}>
+      {day}
+      <div onClick={(e) => setField(((e.target as HTMLElement).closest<HTMLElement>("[data-field]")?.dataset.field ?? "name") as Field)} className="expense-row group cursor-pointer items-center py-1 text-sm hover:bg-sidebar lg:items-stretch lg:py-0">
+        <span data-field="date" className={`hidden items-center px-2 lg:flex ${starts ? "font-medium" : "text-muted opacity-0 group-hover:opacity-100"}`}>{longDate(expense.date)}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 lg:contents">
+          <button autoFocus={focusBack} aria-label={`Edit ${expense.name}, ${peso(expense.amount)}, ${longDate(expense.date)}`} className="expense-cell min-h-11 cursor-pointer text-left wrap-anywhere max-lg:text-base lg:min-h-9 lg:px-2 lg:py-1.5">{expense.name}</button>
+          <span data-field="category" className="expense-cell lg:order-1 lg:px-2 lg:py-1.5"><CategoryTag name={category.name} color={category.color} icon={category.icon} /></span>
+        </div>
+        <span data-field="amount" className="expense-cell flex items-center justify-end tabular-nums max-lg:text-base lg:px-2">{peso(expense.amount)}</span>
+        <span className="expense-cell hidden items-center justify-end px-2 font-semibold tabular-nums lg:order-2 lg:flex">{ends && dayTotal !== null && <><span className="sr-only">Day total </span>{peso(dayTotal)}</>}</span>
+      </div>
     </li>
   );
 }

@@ -6,10 +6,10 @@ import { deleteCategory, saveCategory } from "@/app/expenses/actions";
 import type { budgetRows } from "@/lib/budget";
 import { filterQuery, monthFilter } from "@/lib/filters";
 import { formatDate, peso } from "@/lib/format";
-import { ExpenseCategoryIcon } from "./CategoryTag";
+import { CategorySquare } from "./CategoryTag";
 import { ErrorText } from "./ErrorText";
 import { IconPicker } from "./IconPicker";
-import { ProgressBar } from "./ProgressBar";
+import { LimitBar } from "./SpendingSummary";
 import { StatusTag } from "./StatusTag";
 import { useSave } from "./useSave";
 
@@ -25,16 +25,17 @@ export function BudgetRow({ row, month, thisMonth }: { row: Row; month: string; 
   return (
     <li className="budget-row row gap-x-3 py-1.5 text-sm hover:bg-sidebar lg:gap-x-0 lg:py-0">
       <div className="flex items-center">
-        <button onClick={() => setEditing("icon")} aria-label={`Change icon, ${category.name}`} title="Change icon" className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-hover lg:ml-0 lg:size-8.5"><ExpenseCategoryIcon icon={category.icon} /></button>
-        <Link href={`/expenses?${new URLSearchParams([["category", category.name], ...filterQuery(monthFilter(month))])}`} aria-label={`${category.name}, see its expenses`} className="flex min-h-11 flex-1 items-center font-medium lg:min-h-9">{category.name}</Link>
+        <button onClick={() => setEditing("icon")} aria-label={`Change icon, ${category.name}`} title="Change icon" className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-hover lg:ml-0.5 lg:size-10"><CategorySquare color={category.color} icon={category.icon} /></button>
+        <Link href={`/expenses?${new URLSearchParams([["category", category.name], ...filterQuery(monthFilter(month))])}`} aria-label={`${category.name}, see its expenses`} className="flex min-h-11 flex-1 items-center text-base font-semibold lg:min-h-11">{category.name}</Link>
       </div>
-      <button autoFocus={editing === "closed"} onClick={() => setEditing("limit")} aria-label={`${limit === null ? `Set a limit, ${category.name}` : `Change ${category.name}, Limit ${peso(limit)}`} ${nextText}`.trim()} className="min-h-11 cursor-pointer rounded-md px-2 text-right tabular-nums hover:bg-hover lg:min-h-9">
+      <button autoFocus={editing === "closed"} onClick={() => setEditing("limit")} aria-label={`${limit === null ? `Set a limit, ${category.name}` : `Change ${category.name}, Limit ${peso(limit)}`} ${nextText}`.trim()} className="min-h-11 cursor-pointer rounded-md px-2 text-right tabular-nums hover:bg-hover">
         {limit === null ? <span className="text-muted">Set a limit</span> : <><span className="mr-1 text-muted lg:hidden">Limit</span>{peso(limit)}</>}
         {nextText && <span className="block pb-1 text-xs text-muted">{nextText}</span>}
       </button>
-      <div className="tabular-nums lg:px-2 lg:py-2 lg:text-right">{peso(spent)}<span className="lg:sr-only"> spent</span>{!!limit && spent > 0 && <ProgressBar share={spent / limit} className="mt-0.5 max-lg:max-w-32 lg:-mb-1.5" />}</div>
-      <span className={`hidden px-2 py-2 text-right tabular-nums lg:block ${balance !== null && balance < 0 ? "font-semibold" : ""}`}>{balance === null ? "" : peso(balance)}</span>
-      <div className="text-right lg:px-2 lg:py-1.5 lg:text-left"><StatusTag status={status} />{balance !== null && <span className="block pt-0.5 text-muted tabular-nums lg:hidden">{balance < 0 ? `${peso(-balance)} over` : `${peso(balance)} left`}</span>}</div>
+      <span className="self-center tabular-nums lg:px-2 lg:text-right">{peso(spent)}<span className="lg:sr-only"> spent</span></span>
+      <div className="self-center max-lg:order-1 max-lg:col-span-2 max-lg:pt-1.5 max-lg:pb-1 lg:px-2">{limit !== null && limit + spent > 0 && <div className="flex items-center gap-2.5"><LimitBar spent={spent} limit={limit} className="h-2 flex-1" /><span className="w-10 text-right text-xs text-muted tabular-nums">{limit > 0 && `${Math.round((spent / limit) * 100)}%`}</span></div>}</div>
+      <span className={`hidden self-center px-2 text-right tabular-nums lg:block ${balance !== null && balance < 0 ? "font-semibold text-signal-error" : ""}`}>{balance === null ? "" : peso(balance)}</span>
+      <div className="flex items-center justify-end gap-2 lg:justify-start lg:px-2">{balance !== null && <span className={`tabular-nums lg:hidden ${balance < 0 ? "text-signal-error" : "text-muted"}`}>{balance < 0 ? `${peso(-balance)} over` : `${peso(balance)} left`}</span>}<span className={balance !== null ? "max-lg:sr-only" : ""}><StatusTag status={status} /></span></div>
     </li>
   );
 }

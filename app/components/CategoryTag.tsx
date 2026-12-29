@@ -2,7 +2,7 @@ import type { Category } from "@/lib/budget";
 import { categoryIcons } from "@/lib/category-icons";
 import { Icon } from "./Icon";
 
-const colors: Record<Category["color"], string> = {
+export const tagStyles: Record<Category["color"], string> = {
   plain: "bg-(--tag-plain) text-(--tag-gray-ink)",
   gray: "bg-(--tag-gray) text-(--tag-gray-ink)",
   brown: "bg-(--tag-brown) text-(--tag-brown-ink)",
@@ -15,6 +15,12 @@ const colors: Record<Category["color"], string> = {
   red: "bg-(--tag-red) text-(--tag-red-ink)",
 };
 
-export const CategoryTag = ({ name, color }: Pick<Category, "name" | "color">) => <span className={`inline-block rounded-sm px-1.5 text-sm leading-5.5 ${colors[color]}`}>{name}</span>;
+export const ExpenseCategoryIcon = ({ icon, className }: { icon: string; className?: string }) => <Icon path={categoryIcons[icon] ?? categoryIcons.Label} className={className} />;
 
-export const ExpenseCategoryIcon = ({ icon }: { icon: string }) => <Icon path={categoryIcons[icon] ?? categoryIcons.Label} />;
+// the icon is only shown where there is room for it, and it takes the color of the text
+export const CategoryTag = ({ name, color, icon }: Pick<Category, "name" | "color"> & { icon?: string }) => (
+  <span className={`inline-flex items-center gap-1.5 rounded-sm px-1.5 text-sm leading-5.5 [--icon:currentColor] ${tagStyles[color]}`}>{icon && <ExpenseCategoryIcon icon={icon} className="size-3.5" />}{name}</span>
+);
+
+// the icon on a square with the color of the category
+export const CategorySquare = ({ color, icon }: Pick<Category, "color" | "icon">) => <span className={`flex size-7 items-center justify-center rounded-md [--icon:currentColor] ${tagStyles[color]}`}><ExpenseCategoryIcon icon={icon} className="size-4" /></span>;

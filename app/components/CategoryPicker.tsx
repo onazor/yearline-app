@@ -19,7 +19,7 @@ export function CategoryPicker({ categories, value, label, autoFocus }: { catego
   const starts = (c: Category) => c.name.toLowerCase().startsWith(search);
   const found = categories.filter((c) => c.name.toLowerCase().includes(search)).sort((a, b) => Number(starts(b)) - Number(starts(a)));
   const canCreate = search !== "" && !categories.some((c) => c.name.toLowerCase() === search);
-  const options = [...found.map((c) => ({ name: c.name, isNew: false, color: c.color })), ...(canCreate ? [{ name: typed!.trim(), isNew: true, color: "plain" as const }] : [])];
+  const options = [...found.map((c) => ({ name: c.name, isNew: false, color: c.color, icon: c.icon })), ...(canCreate ? [{ name: typed!.trim(), isNew: true, color: "plain" as const, icon: undefined }] : [])];
 
   function show() {
     setOpen(true);
@@ -63,7 +63,7 @@ export function CategoryPicker({ categories, value, label, autoFocus }: { catego
             {options.map((option, i) => (
               // the press must not move the focus away from the field
               <li key={option.name} id={`${list}-${i}`} role="option" aria-selected={i === selected} ref={(element) => { if (i === selected) element?.scrollIntoView({ block: "nearest" }); }} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(option)} className={`flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm hover:bg-hover desk:min-h-7.5 ${i === selected ? "bg-hover" : ""}`}>
-                {option.isNew && "Create"}<CategoryTag name={option.name} color={option.color} />
+                {option.isNew && "Create"}<CategoryTag name={option.name} color={option.color} icon={option.icon} />
               </li>
             ))}
           </ul>

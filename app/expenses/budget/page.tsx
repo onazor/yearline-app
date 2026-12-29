@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BudgetRow, NewCategory } from "@/app/components/BudgetRow";
-import { ProgressBar } from "@/app/components/ProgressBar";
+import { SpendingSummary } from "@/app/components/SpendingSummary";
 import { requireLogin } from "@/lib/auth";
 import { budgetRows, budgetTotal, isMonth } from "@/lib/budget";
 import { limits } from "@/lib/expense-schema";
@@ -20,6 +20,10 @@ export default async function BudgetPage({ searchParams }: PageProps<"/expenses/
   const [categories, allLimits, spent] = await Promise.all([findCategories(), expensesDb.select().from(limits), spentByCategory(month)]);
   const rows = budgetRows(categories, allLimits, spent, month);
   const total = budgetTotal(rows);
+  // categories without a plan or any spending move below the table
+  const used = rows.filter((r) => r.limit || r.spent);
+  const unused = rows.filter((r) => !r.limit && !r.spent);
+  const show = (row: (typeof rows)[number]) => <BudgetRow key={`${row.category.id} ${month}`} row={row} month={month} thisMonth={thisMonth} />;
 
   const arrow = (to: string, name: string, path: string) => <Link href={`/expenses/budget?month=${to}`} aria-label={name} className="flex size-11 items-center justify-center rounded-md hover:bg-hover lg:size-8"><svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3"><path d={path} /></svg></Link>;
 
@@ -32,18 +36,17 @@ export default async function BudgetPage({ searchParams }: PageProps<"/expenses/
         {arrow(addDays(`${month}-28`, 4).slice(0, 7), "Month after", "M4.5 3l3 3-3 3")}
         {month !== thisMonth && <Link href="/expenses/budget" className="link ml-2">This month</Link>}
       </div>
-      <div className="mt-1 max-w-md text-sm">
-        <p>{total.balance === null ? `${peso(total.spent)} spent. No limits are set for this month.` : `${peso(total.spent)} spent of ${peso(total.limit!)}, ${total.balance < 0 ? `${peso(-total.balance)} over` : `${peso(total.balance)} left`}`}</p>
-        {total.limit !== null && <ProgressBar share={total.limit ? total.spent / total.limit : 0} className="mt-1.5" />}
-      </div>
+      <SpendingSummary spent={total.spent} limit={total.limit} month={month} today={today()}>spent{total.limit === null && ", and no limits are set for this month"}</SpendingSummary>
 
-      <div aria-hidden className="budget-row mt-4 border-b border-line text-sm text-muted max-lg:hidden">
-        {["Category", "Limit", "Spent this month", "Balance", "Status"].map((name, i) => <span key={name} className={`px-2 py-1.5 ${i > 0 && i < 4 ? "text-right" : ""}`}>{name}</span>)}
+      <div aria-hidden className="budget-row table-head mt-6">
+        {["Category", "Limit", "Spent", "Used", "Balance", "Status"].map((name) => <span key={name} className={`px-2 py-1 ${["Limit", "Spent", "Balance"].includes(name) ? "text-right" : ""}`}>{name}</span>)}
       </div>
-      <ul aria-label="Budget" className="max-lg:mt-4 max-lg:border-t max-lg:border-line">{rows.map((row) => <BudgetRow key={`${row.category.id} ${month}`} row={row} month={month} thisMonth={thisMonth} />)}</ul>
-      <div className="budget-row border-b border-line text-sm font-semibold tabular-nums max-lg:hidden">
-        {["Total", total.limit === null ? "" : peso(total.limit), peso(total.spent), total.balance === null ? "" : peso(total.balance)].map((value, i) => <span key={i} className={`px-2 py-2 ${i ? "text-right" : ""}`}>{value}</span>)}
+      <ul aria-label="Budget" className="max-lg:mt-4 max-lg:border-t max-lg:border-line">{used.map(show)}</ul>
+      <div className="budget-row border-t-2 border-ink text-base font-bold tabular-nums max-lg:hidden">
+        <span className="p-2">Total</span><span className="p-2 text-right">{total.limit !== null && peso(total.limit)}</span><span className="p-2 text-right">{peso(total.spent)}</span>
+        <span className="p-2">{!!total.limit && `${Math.round((total.spent / total.limit) * 100)}%`}</span><span className={`p-2 text-right ${total.balance! < 0 ? "text-signal-error" : ""}`}>{total.balance !== null && peso(total.balance)}</span>
       </div>
+      {unused.length > 0 && <section aria-label="Not used this month" className="mt-8"><h2>Not used this month</h2><p className="text-sm text-muted">No limit above 0, and nothing spent.</p><ul className="mt-2 border-t border-line">{unused.map(show)}</ul></section>}
       <NewCategory key={month} month={month} />
     </>
   );

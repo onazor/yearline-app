@@ -16,6 +16,8 @@
   --accent: light-dark(#2383e2, #4a9ae0);
   --action: #1b6ec2;
   --signal-error: light-dark(#b3372f, #ff8f84);
+  /* the part of a bar that is over its limit */
+  --over: light-dark(#e0584c, #e8695d);
 
   /* background and text of the small colored tags */
   --tag-gray: light-dark(#ebeae8, #373737);
@@ -95,9 +97,11 @@
   /* one goal on the Year page: a table row on a laptop, stacked on a phone */
   .year-row { @apply lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11.5rem_repeat(4,6.25rem)]; }
   /* one expense, and one category of the budget: a table row on a laptop, two lines on a phone */
-  .expense-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[11rem_minmax(0,1fr)_9rem_13rem_5rem] lg:gap-x-0; }
+  .expense-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[10.5rem_minmax(0,1fr)_9rem_12rem_8rem] lg:gap-x-0; }
   .expense-cell { @apply lg:border-l lg:border-line; }
-  .budget-row { @apply grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_11rem_11rem_9rem]; }
+  .budget-row { @apply grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[13rem_9.5rem_8rem_minmax(0,1fr)_8.5rem_6.5rem]; }
+  /* the column names, white on a color near black as on the Year page, stay visible while scrolling */
+  .table-head { @apply sticky top-0 z-1 bg-(--table-head) text-xl font-bold text-white max-lg:hidden; }
   /* a filter button, blue while the filter is in use */
   .filter { @apply inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-control-border px-3 text-sm text-muted hover:bg-hover desk:min-h-7; }
   .filter-on { @apply border-transparent bg-(--tag-blue) text-(--tag-blue-ink) hover:bg-(--tag-blue); }

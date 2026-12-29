@@ -131,7 +131,7 @@ function FilterValue({ filter, categories, years, onChange, onDone }: { filter: 
       <div className="max-h-72 overflow-y-auto">
         {categories.map((c, i) => (
           <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-hover desk:min-h-7.5">
-            <input type="checkbox" autoFocus={i === 0} checked={chosen.includes(String(c.id))} onChange={() => toggle(String(c.id))} className="size-4 shrink-0 accent-action" /><CategoryTag name={c.name} color={c.color} />
+            <input type="checkbox" autoFocus={i === 0} checked={chosen.includes(String(c.id))} onChange={() => toggle(String(c.id))} className="size-4 shrink-0 accent-action" /><CategoryTag name={c.name} color={c.color} icon={c.icon} />
           </label>
         ))}
       </div>

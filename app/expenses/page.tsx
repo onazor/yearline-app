@@ -6,13 +6,14 @@ import { CategoryTabs } from "@/app/components/CategoryTabs";
 import { ExpenseFilters } from "@/app/components/ExpenseFilters";
 import { ExpenseTable } from "@/app/components/ExpenseTable";
 import { NewExpenseButton } from "@/app/components/NewExpenseButton";
+import { SpendingSummary } from "@/app/components/SpendingSummary";
 import { requireLogin } from "@/lib/auth";
-import { budgetRows, budgetTotal, roundPeso } from "@/lib/budget";
+import { budgetRows, budgetTotal } from "@/lib/budget";
 import { expenses as expenseRows, limits } from "@/lib/expense-schema";
 import { addUpExpenses, findCategories, findExpenses, matching, nameHas } from "@/lib/expenses";
 import { expensesDb } from "@/lib/expenses-db";
 import { filterQuery, onlyMonth, readFilters, startFilters } from "@/lib/filters";
-import { formatDate, formatNumber, peso } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { today, yearOf } from "@/lib/progress";
 
 export const metadata: Metadata = { title: "Expenses" };
@@ -39,7 +40,6 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   // a limit is for one month, of all categories or of the chosen one
   const month = search ? null : onlyMonth(filters, now);
   const limit = month ? budgetTotal(budgetRows(category ? [category] : categories, allLimits, new Map(), month)).limit : null;
-  const left = limit === null ? 0 : roundPeso(limit - total);
 
   function link(changes: Record<string, string>) {
     const values = { category: category?.name ?? "", sort: newestFirst ? "newest" : "", q: search, ...changes };
@@ -57,7 +57,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   return (
     <>
       <div className="flex items-center justify-between gap-4"><h1>Expenses</h1>{!search && <NewExpenseButton />}</div>
-      <div className="mt-4"><CategoryTabs current={category?.name ?? "All expenses"} tabs={[{ name: "All expenses", href: link({ category: "" }) }, ...categories.map((c) => ({ name: c.name, href: link({ category: c.name }) }))]} /></div>
+      <div className="mt-4"><CategoryTabs current={category?.name ?? "All expenses"} tabs={[{ name: "All expenses", href: link({ category: "" }) }, ...categories.map((c) => ({ name: c.name, href: link({ category: c.name }), color: c.color, icon: c.icon }))]} /></div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         {search ? order : <ExpenseFilters current={filters} categories={categories} years={years}>{order}</ExpenseFilters>}
@@ -70,12 +70,11 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
         {search && <Link href={link({ q: "" })} className="link">Clear search</Link>}
       </div>
 
-      <p className="mt-3 mb-1 text-sm">
-        <span className="text-lg font-semibold tabular-nums">{peso(total)}</span> {search && <>in all years for “{search}”, </>}{month && `in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })}, `}{formatNumber(count)} {count === 1 ? "expense" : "expenses"}
-        {limit !== null && <>, <Link href={`/expenses/budget?month=${month}`} className="text-muted underline decoration-control-border underline-offset-4 hover:text-ink">{left < 0 ? `${peso(-left)} over the limit of ${peso(limit)}` : `${peso(left)} left of ${peso(limit)}`}</Link></>}
-      </p>
+      <SpendingSummary spent={total} limit={limit} month={month} today={now} link={`/expenses/budget?month=${month}`}>
+        {search && <>in all years for “{search}”, </>}{month && `in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })}, `}{formatNumber(count)} {count === 1 ? "expense" : "expenses"}
+      </SpendingSummary>
 
-      {!count && <p className="py-3 text-sm text-muted">{search ? "No expense has this name." : month ? "Nothing here yet. Add the first one below." : "No expenses match these filters."}</p>}
+      {!count && <p className="pt-4 text-sm text-muted">{search ? "No expense has this name." : month ? "Nothing here yet. Add the first one below." : "No expenses match these filters."}</p>}
       <ExpenseTable key={`${category?.id} ${search} ${filterQuery(filters)}`} expenses={expenses} categories={categories} newDate={newDate} category={category?.name ?? ""} newestFirst={newestFirst} canAdd={!search} count={count} total={total}>
         {count > expenses.length && <Link href={link({ all: "1" })} scroll={false} className="link px-2">Show all {formatNumber(count)} expenses</Link>}
       </ExpenseTable>
