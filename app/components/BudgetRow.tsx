@@ -40,27 +40,51 @@ export function BudgetRow({ row, month, thisMonth }: { row: Row; month: string; 
   );
 }
 
+// the last row of the table, which turns into a form
 export function NewCategory({ month }: { month: string }) {
   const [open, setOpen] = useState<boolean>();
-  if (open) return <CategoryForm month={month} onClose={() => setOpen(false)} />;
-  return <button autoFocus={open === false} onClick={() => setOpen(true)} aria-expanded={false} className="text-button mt-1">Add a category</button>;
+  if (open) return <li className="row"><CategoryForm month={month} onClose={() => setOpen(false)} /></li>;
+  return (
+    <li className="row">
+      <button autoFocus={open === false} onClick={() => setOpen(true)} aria-expanded={false} className="flex min-h-11 w-full cursor-pointer items-center text-sm text-muted hover:bg-sidebar hover:text-ink lg:pl-0.5"><span aria-hidden className="w-11 text-center text-lg max-lg:-ml-2 lg:w-10">+</span>Add a category</button>
+    </li>
+  );
 }
 
+// a row of the table as a form, with each field in its own column
 function CategoryForm({ row, month, choosesIcon, onClose }: { row?: Row; month: string; choosesIcon?: boolean; onClose: () => void }) {
   const { error, pending, save } = useSave();
   const name = row?.category.name;
+  const until = row?.next ? ` until the change in ${monthName(row.next.month)}` : "";
+
+  // not a form action, because React would clear the fields after a mistake
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    if (!pending) save(() => saveCategory(row?.category.id ?? null, month, form), onClose);
+  }
+
   return (
-    <form action={(form) => save(() => saveCategory(row?.category.id ?? null, month, form), onClose)} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} className="py-3">
-      <div className="flex flex-wrap items-end gap-2">
+    <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }} className="budget-row -mx-2 items-center gap-y-2 bg-sidebar px-2 py-2 lg:mx-0 lg:gap-y-0 lg:px-0 lg:py-1">
+      <div className="flex items-center max-lg:col-span-2 max-lg:-ml-2 lg:pl-0.5">
         <IconPicker value={row?.category.icon ?? "Label"} startsOpen={choosesIcon} />
-        <label className="label max-sm:flex-1">Category<input name="name" required defaultValue={name} autoFocus={!row} autoComplete="off" className="field mt-1 block text-ink sm:w-56" /></label>
-        <label className="label max-sm:basis-full">Limit per month<input name="limit" defaultValue={row?.limit ?? ""} autoFocus={!!row && !choosesIcon} onFocus={(e) => e.target.select()} inputMode="decimal" autoComplete="off" className="field mt-1 block text-ink sm:w-40" /></label>
-        <button disabled={pending} className="button button-primary">Save</button>
-        <button type="button" onClick={onClose} className="text-button">Cancel</button>
-        {row && <button type="button" onClick={() => save(() => deleteCategory(row.category.id), onClose)} disabled={pending} aria-label={`Delete ${name}`} className="text-button sm:ml-auto">Delete</button>}
+        <input name="name" required defaultValue={name} autoFocus={!row} placeholder="Name" aria-label="Category" autoComplete="off" className="field min-w-0 flex-1 font-semibold lg:-ml-1" />
       </div>
-      <p className="mt-2 text-sm text-muted">The limit applies from {monthName(month)}{row?.next ? ` until the change in ${monthName(row.next.month)}` : " until you change it"}. Earlier months stay the same.</p>
-      <ErrorText>{error}</ErrorText>
+      <label className="flex items-center gap-3 max-lg:col-span-2 lg:pl-2">
+        <span className="w-9 shrink-0 text-sm text-muted lg:hidden">Limit</span>
+        <span className="relative flex-1">
+          <span aria-hidden className="absolute inset-y-0 left-2.5 flex items-center text-sm text-muted">₱</span>
+          <input name="limit" defaultValue={row?.limit ?? ""} autoFocus={!!row && !choosesIcon} onFocus={(e) => e.target.select()} inputMode="decimal" placeholder={row ? "" : "Optional"} aria-label="Limit per month" autoComplete="off" className="field pl-7 tabular-nums lg:text-right" />
+        </span>
+      </label>
+      <div className="flex items-center gap-1 max-lg:col-span-2 lg:col-span-4 lg:pl-2">
+        <button disabled={pending} className="button button-primary max-lg:flex-1">{row ? "Save" : "Add"}</button>
+        <button type="button" onClick={onClose} className="text-button">Cancel</button>
+        <p className="min-w-0 flex-1 px-2 text-xs text-muted max-lg:hidden">The limit starts in {monthName(month)}{until}</p>
+        {row && <button type="button" onClick={() => save(() => deleteCategory(row.category.id), onClose)} disabled={pending} aria-label={`Delete ${name}`} className="text-button">Delete</button>}
+      </div>
+      <p className="col-span-2 text-xs text-muted lg:hidden">The limit starts in {monthName(month)}{until}</p>
+      {error && <div className="col-span-full pb-1 lg:px-2"><ErrorText>{error}</ErrorText></div>}
     </form>
   );
 }

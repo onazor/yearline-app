@@ -42,13 +42,12 @@ export default async function BudgetPage({ searchParams }: PageProps<"/expenses/
       <div aria-hidden className="budget-row table-head mt-6">
         {["Category", "Limit", "Spent", "Used", "Balance", "Status"].map((name) => <span key={name} className={`px-2 py-1 ${["Limit", "Spent", "Balance"].includes(name) ? "text-right" : ""}`}>{name}</span>)}
       </div>
-      <ul aria-label="Budget" className="max-lg:mt-4 max-lg:border-t max-lg:border-line">{used.map(show)}</ul>
+      <ul aria-label="Budget" className="max-lg:mt-4 max-lg:border-t max-lg:border-line">{used.map(show)}<NewCategory key={month} month={month} /></ul>
       <div className="budget-row border-t-2 border-ink text-base font-bold tabular-nums max-lg:hidden">
         <span className="p-2">Total</span><span className="p-2 text-right">{total.limit !== null && peso(total.limit)}</span><span className="p-2 text-right">{peso(total.spent)}</span>
         <span className="p-2">{!!total.limit && `${Math.round((total.spent / total.limit) * 100)}%`}</span><span className={`p-2 text-right ${total.balance! < 0 ? "text-signal-error" : ""}`}>{total.balance !== null && peso(total.balance)}</span>
       </div>
       {unused.length > 0 && <section aria-label="Not used this month" className="mt-8"><h2>Not used this month</h2><p className="text-sm text-muted">No limit above 0, and nothing spent.</p><ul className="mt-2 border-t border-line">{unused.map(show)}</ul></section>}
-      <NewCategory key={month} month={month} />
     </>
   );
 }

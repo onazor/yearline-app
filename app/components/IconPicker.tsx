@@ -18,8 +18,7 @@ export function IconPicker({ value, startsOpen }: { value: string; startsOpen?: 
   return (
     <div className="relative" onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); close(); } }}>
       <input type="hidden" name="icon" value={icon} />
-      <span aria-hidden className="label">Icon</span>
-      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open} aria-label={`Icon, ${icon}`} className="button mt-1 flex items-center"><ExpenseCategoryIcon icon={icon} /></button>
+      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open} aria-label={`Icon, ${icon}`} title="Choose an icon" className="flex size-11 cursor-pointer items-center justify-center rounded-md hover:bg-hover lg:size-10"><ExpenseCategoryIcon icon={icon} /></button>
       {open && <>
         {/* a click anywhere else closes the icons */}
         <div className="fixed inset-0 z-10" onClick={close} />

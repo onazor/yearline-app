@@ -233,6 +233,8 @@ test("add, rename, and delete a category", async ({ page }) => {
   await page.getByLabel("Category").fill("food");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "already a category with this name" })).toBeVisible();
+  // the text stays after a mistake
+  await expect(page.getByLabel("Category")).toHaveValue("food");
   await page.getByLabel("Category").fill("Car");
   await page.getByRole("button", { name: "Icon, Label" }).click();
   await page.getByRole("button", { name: "Bike", exact: true }).click();
