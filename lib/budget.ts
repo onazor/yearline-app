@@ -5,8 +5,6 @@ export type Limit = Omit<typeof limits.$inferSelect, "id">;
 
 export const isMonth = (text: string) => /^20\d\d-(0[1-9]|1[0-2])$/.test(text);
 
-export const monthsOf = (year: number) => Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
-
 // centavos can end up as 0.30000000000000004 when they are added
 export const roundPeso = (amount: number) => Math.round(amount * 100) / 100;
 

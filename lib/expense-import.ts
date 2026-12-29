@@ -1,4 +1,5 @@
 import { count } from "drizzle-orm";
+import { isMonth, limitIn } from "./budget.ts";
 import { parseCsv } from "./csv.ts";
 import { expenseCategories, expenses, limits, tagColors } from "./expense-schema.ts";
 import type { expensesDb } from "./expenses-db.ts";
@@ -70,9 +71,19 @@ export async function importExpenses(db: Db, rows: Row[]) {
   return { added: added.length, total };
 }
 
-// the limits of the Budget Tracker start in the given month, and limits that were set before stay
-export async function importLimits(db: Db, file: string, month: string) {
+// the limits of the Budget Tracker start in the given month, or in the month of each row when the file has a Month column.
+// Limits that were set before stay, and a limit that is the same as before needs no row of its own
+export async function importLimits(db: Db, file: string, month = "") {
   const ids = new Map((await db.select().from(expenseCategories)).map((c) => [c.name, c.id]));
-  const rows = readTable(file).filter((row) => ids.has(row.Category)).map((row) => ({ categoryId: ids.get(row.Category)!, month, amount: parsePeso(row.Limit) }));
-  return (await db.insert(limits).values(rows).onConflictDoNothing().returning()).length;
+  const saved = await db.select().from(limits);
+  const rows = readTable(file).filter((row) => ids.has(row.Category)).map((row) => ({ categoryId: ids.get(row.Category)!, month: row.Month || month, amount: parsePeso(row.Limit) })).sort((a, b) => a.month.localeCompare(b.month));
+  if (rows.some((row) => !isMonth(row.month))) throw new Error("Give the month in which the limits start, such as 2027-01.");
+  let added = 0;
+  for (const row of rows) {
+    const { now } = limitIn(saved, row.categoryId, row.month);
+    if (now?.month === row.month || now?.amount === row.amount) continue;
+    saved.push(...await db.insert(limits).values(row).returning());
+    added++;
+  }
+  return added;
 }

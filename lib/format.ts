@@ -5,9 +5,6 @@ export const formatNumber = (n: number) => n.toLocaleString("en-US", { maximumFr
 // "₱1,260.00"
 export const peso = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "PHP" });
 
-// "₱1.3K" for places with little room
-export const shortPeso = (amount: number) => amount.toLocaleString("en-US", { style: "currency", currency: "PHP", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: Math.abs(amount) < 10_000 ? 1 : 0 });
-
 // "1 run" and "12 runs", units are saved as plurals
 export const unitFor = (amount: number, unit: string) => (Math.abs(amount) === 1 ? unit.replace(/s$/, "") : unit);
 

@@ -50,4 +50,6 @@ node scripts/import-expenses.ts expenses.csv
 node scripts/import-expenses.ts expenses.csv budget.csv 2027-01   # also adds the limits, from January 2027
 ```
 
+The budget file needs the columns Category and Limit. With a Month column, such as `2026-03`, one file can hold the limits of several months.
+
 It adds only the expenses that are not in the database yet, so a newer export can be imported again. An expense with several categories keeps the first one. Never commit these files.

@@ -24,6 +24,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 
 - `lib/schema.ts`: tables. Ask before adding a table.
 - `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses. The goals must keep working without it, so never read it in the layout or on a goal page.
+- `lib/filters.ts` and `app/components/ExpenseFilters.tsx`: the filters of the expense table
 - `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
 - `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
@@ -77,7 +78,8 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 
 - The table works like the one in Notion: date, expense, amount, and category, oldest first, with an empty row at the end. Enter in the category field saves the row, and the next one keeps the date. A click on a cell opens the row, and leaving it saves.
 - An expense has one category, so it counts once. The import keeps the first category of a row with several.
-- The table shows one month at a time, and the choices are in the URL. The search looks in all years.
+- The table has filters like Notion: any number of them, for each column, with "Match all" or "Match any". They are in the URL (`filter=amount.above.500`), and a cookie keeps the last ones for each device. The first visit shows this month, and "Reset" goes back to it. A filter without a value does nothing. The month is only a filter, so do not add a month chart above the table again.
+- The search looks in all years and ignores the filters. A table with more than 300 rows has a link to show them all.
 - A limit applies from its month until the next limit of the same category (`limitIn`), so past months never change. A later limit stays when an earlier one is changed. No limit is not the same as a limit of 0.
 - Only old rows from Notion can be without a date. They show under "No date".
 - An import adds only what is not in the database yet, and equal rows count separately. A row that was changed in the app after the import would be added again.
@@ -99,7 +101,6 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - Pages have a large title, then content in simple rows with thin lines. A goal shows its details as properties, and the Year page is a table grouped by category.
 - The device's own font, warm gray text, and one blue for progress and for the main button of a page or form. Buttons that repeat in rows, such as +1, stay white. No gradients, no cards, no middle dots, and shadows only on popups.
 - A category is a name with a black icon (`CategoryName.tsx`). On the Year and Quarter pages it is bold and white on a gray row (`category-row`), to stand out from its goals. A new category needs an icon. Expense categories are colored tags in the table (`CategoryTag.tsx`), and have an icon on the Budget page.
-- The months above the expenses are both the choice of month and a small bar chart (`MonthPicker.tsx`). Only the chosen month is blue.
 - The column names of the Year table are white on a color near black (`--table-head`).
 - On the Year page, a quarter is green with a tick when its target is reached or all its steps are done.
 - On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
