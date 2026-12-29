@@ -21,6 +21,3 @@ export const ExpenseCategoryIcon = ({ icon, className }: { icon: string; classNa
 export const CategoryTag = ({ name, color, icon }: Pick<Category, "name" | "color"> & { icon?: string }) => (
   <span className={`inline-flex items-center gap-1.5 rounded-sm px-1.5 text-sm leading-5.5 [--icon:currentColor] ${tagStyles[color]}`}>{icon && <ExpenseCategoryIcon icon={icon} className="size-3.5" />}{name}</span>
 );
-
-// the icon on a square with the color of the category
-export const CategorySquare = ({ color, icon }: Pick<Category, "color" | "icon">) => <span className={`flex size-7 items-center justify-center rounded-md [--icon:currentColor] ${tagStyles[color]}`}><ExpenseCategoryIcon icon={icon} className="size-4" /></span>;

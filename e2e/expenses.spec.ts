@@ -214,51 +214,16 @@ test("a limit applies from its month on, and shows what is left", async ({ page 
   await expect(row(page, "Dating")).toContainText("₱2,000.00 from Jul 2027");
   await page.goto("/expenses/budget?month=2026-12");
   await expect(row(page, "Dating")).toContainText("No limit");
-  await page.getByRole("link", { name: "Month after" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "January 2027" })).toBeVisible();
+  // the month and the year are two lists
+  await expect(page.getByLabel("Month", { exact: true })).toHaveValue("12");
+  await page.getByLabel("Year").selectOption("2027");
+  await expect(page).toHaveURL("/expenses/budget?month=2027-12");
+  await expect(row(page, "Dating")).toContainText("₱2,000.00");
+  await page.getByLabel("Month", { exact: true }).selectOption("January");
+  await expect(page).toHaveURL("/expenses/budget?month=2027-01");
+  await expect(row(page, "Dating")).toContainText("₱5,000.00");
   await page.goto("/expenses?category=Dating");
   await expect(page.getByRole("link", { name: "₱4,000.00 left of ₱5,000.00" })).toBeVisible();
-});
-
-test("filter the budget, and keep the filters in other months and for the next visit", async ({ page }) => {
-  const rows = page.getByRole("list", { name: "Budget" }).getByRole("listitem");
-  await page.goto("/expenses/budget");
-  await expect(rows).toHaveCount(3);
-  await expect(async () => {
-    await page.getByRole("button", { name: "Filter", exact: true }).click({ timeout: 500 });
-    await page.getByLabel("Filter by").fill("stat", { timeout: 500 });
-    await page.keyboard.press("Enter");
-  }).toPass();
-  await page.getByRole("checkbox", { name: "Over" }).check();
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText("Transportation");
-  await expect(page.getByRole("region", { name: "Summary" })).toContainText("₱13.00 spent in 1 of 22 categories");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Status: Over" })).toBeFocused();
-
-  await page.getByRole("button", { name: "Filter", exact: true }).click();
-  await page.getByRole("button", { name: "Used", exact: true }).click();
-  await page.getByLabel("Used value").fill("200");
-  await expect(page.locator("main")).toContainText("No categories match these filters.");
-  await page.keyboard.press("Escape");
-  await page.getByLabel("Which filters must match").selectOption("Match any");
-  await expect(rows).toHaveCount(1);
-  await page.getByRole("link", { name: "Month after" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "February 2027" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Used > 200%" })).toBeVisible();
-
-  // the expenses have their own filters
-  await page.goto("/expenses");
-  await expect(page.getByRole("button", { name: "Date: This month" })).toBeVisible();
-  await page.goto("/expenses/budget");
-  await expect(rows).toHaveCount(1);
-  await page.setViewportSize({ width: 320, height: 667 });
-  await page.getByRole("button", { name: "Status: Over" }).click();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Reset" }).click();
-  await expect(rows).toHaveCount(3);
 });
 
 test("add, rename, and delete a category", async ({ page }) => {

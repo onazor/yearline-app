@@ -6,7 +6,7 @@ import { deleteCategory, saveCategory } from "@/app/expenses/actions";
 import type { budgetRows } from "@/lib/budget";
 import { filterQuery, monthFilter } from "@/lib/filters";
 import { formatDate, peso } from "@/lib/format";
-import { CategorySquare } from "./CategoryTag";
+import { ExpenseCategoryIcon } from "./CategoryTag";
 import { ErrorText } from "./ErrorText";
 import { IconPicker } from "./IconPicker";
 import { LimitBar } from "./SpendingSummary";
@@ -25,7 +25,7 @@ export function BudgetRow({ row, month, thisMonth }: { row: Row; month: string; 
   return (
     <li className="budget-row row gap-x-3 py-1.5 text-sm hover:bg-sidebar lg:gap-x-0 lg:py-0">
       <div className="flex items-center">
-        <button onClick={() => setEditing("icon")} aria-label={`Change icon, ${category.name}`} title="Change icon" className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-hover lg:ml-0.5 lg:size-10"><CategorySquare color={category.color} icon={category.icon} /></button>
+        <button onClick={() => setEditing("icon")} aria-label={`Change icon, ${category.name}`} title="Change icon" className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-hover lg:ml-0.5 lg:size-10"><ExpenseCategoryIcon icon={category.icon} /></button>
         <Link href={`/expenses?${new URLSearchParams([["category", category.name], ...filterQuery(monthFilter(month))])}`} aria-label={`${category.name}, see its expenses`} className="flex min-h-11 flex-1 items-center text-base font-semibold lg:min-h-11">{category.name}</Link>
       </div>
       <button autoFocus={editing === "closed"} onClick={() => setEditing("limit")} aria-label={`${limit === null ? `Set a limit, ${category.name}` : `Change ${category.name}, Limit ${peso(limit)}`} ${nextText}`.trim()} className="min-h-11 cursor-pointer rounded-md px-2 text-right tabular-nums hover:bg-hover">

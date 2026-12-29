@@ -18,9 +18,9 @@ export function targetText(amount: number, unit: string, period: Period, year: n
 // reads "20,000" as 20000, and "0,5" as 0.5 because some countries write decimals with a comma
 export const parseAmount = (text: string) => Number(/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(text) ? text.replaceAll(",", "") : text.replace(",", "."));
 
-// reads "₱1,260.50" as 1260.5, "-₱1,000" as -1000, and "80%" as 80
+// reads "₱1,260.50" as 1260.5, and "-₱1,000" as -1000
 export function parsePeso(text: string) {
-  const plain = text.replace(/[₱%\s]/g, "");
+  const plain = text.replace(/[₱\s]/g, "");
   return plain.startsWith("-") ? -parseAmount(plain.slice(1)) : parseAmount(plain);
 }
 

@@ -3,28 +3,21 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
 import type { Category } from "@/lib/budget";
-import { filterQuery, filterText, isReady, operators, periods, periodText, propertyNames, statuses, type Filter, type FilterSet, type Property } from "@/lib/filters";
+import { filterQuery, filterText, isReady, operators, periods, periodText, properties, propertyNames, startFilters, type Filter, type FilterSet, type Property } from "@/lib/filters";
 import { CategoryTag } from "./CategoryTag";
 import { Icon } from "./Icon";
-import { StatusTag } from "./StatusTag";
 
 const icons: Record<Property, string> = {
   date: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4",
   expense: "M2.5 18L7.5 6l5 12M4.2 14h6.6M18 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM21.5 11v7",
   amount: "M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16",
   category: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
-  limit: "M4 20V5M4 6h13l-3 4 3 4H4",
-  spent: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 17V7.5h2.5a2.75 2.75 0 0 1 0 5.5H10M7.5 10.25h9",
-  used: "M18 6L6 18M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM16.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
-  balance: "M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z",
-  status: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.5 2.5L16 9.5",
 };
-const firstOperator: Record<Property, string> = { date: "in", expense: "contains", amount: "is", category: "is", limit: "above", spent: "above", used: "above", balance: "below", status: "is" };
+const start: Record<Property, string> = { date: "in", expense: "contains", amount: "is", category: "is" };
 const monthNames = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2027, i)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }));
 
-// filters like the ones in Notion: "+ Filter" adds one for any column, and each one opens to be changed.
-// Reset goes back to start, cookie is where the last filters are kept, and children is the button for the order
-export function ColumnFilters({ current, start, columns, cookie, categories, years = [], children }: { current: FilterSet; start: FilterSet; columns: Property[]; cookie: string; categories: Category[]; years?: number[]; children?: React.ReactNode }) {
+// filters like the ones in Notion: "+ Filter" adds one for any column, and each one opens to be changed. children is the button for the order
+export function ExpenseFilters({ current, categories, years, children }: { current: FilterSet; categories: Category[]; years: number[]; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const query = useSearchParams();
@@ -50,7 +43,7 @@ export function ColumnFilters({ current, start, columns, cookie, categories, yea
     timer.current = setTimeout(() => {
       const kept = [...query].filter(([name]) => !["filter", "match", "q", "all"].includes(name));
       const all = filterQuery(next);
-      document.cookie = `${cookie}=${encodeURIComponent(String(new URLSearchParams(all)))}; path=/; max-age=31536000; samesite=lax`;
+      document.cookie = `expense-filters=${encodeURIComponent(String(new URLSearchParams(all)))}; path=/; max-age=31536000; samesite=lax`;
       startTransition(() => router.replace(`${pathname}?${new URLSearchParams([...kept, ...all])}`, { scroll: false }));
     }, wait);
   }
@@ -62,7 +55,7 @@ export function ColumnFilters({ current, start, columns, cookie, categories, yea
     setText("");
   }
   function add(property: Property) {
-    change({ filters: [...filters, { property, operator: firstOperator[property], value: property === "date" ? "this-month" : "" }], any });
+    change({ filters: [...filters, { property, operator: start[property], value: property === "date" ? "this-month" : "" }], any });
     setText("");
     setOpen(filters.length);
   }
@@ -72,7 +65,7 @@ export function ColumnFilters({ current, start, columns, cookie, categories, yea
     area.current?.querySelector<HTMLElement>("[data-add]")?.focus();
   }
 
-  const found = columns.filter((p) => propertyNames[p].toLowerCase().includes(text.trim().toLowerCase()));
+  const found = properties.filter((p) => propertyNames[p].toLowerCase().includes(text.trim().toLowerCase()));
   const popup = "absolute top-full left-0 z-20 mt-1 rounded-md border border-line bg-paper p-2 shadow-lg max-sm:right-0";
 
   return (
@@ -115,7 +108,7 @@ export function ColumnFilters({ current, start, columns, cookie, categories, yea
           </div>
         )}
       </div>
-      {currentText !== String(new URLSearchParams(filterQuery(start))) && <button onClick={() => change(start)} className="text-button">Reset</button>}
+      {currentText !== String(new URLSearchParams(filterQuery(startFilters))) && <button onClick={() => change(startFilters)} className="text-button">Reset</button>}
     </div>
   );
 }
@@ -145,18 +138,9 @@ function FilterValue({ filter, categories, years, onChange, onDone }: { filter: 
     );
   }
 
-  if (property === "status") {
-    const chosen = value.split(",").filter(Boolean);
-    return statuses.map((status, i) => (
-      <label key={status} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-hover desk:min-h-8">
-        <input type="checkbox" autoFocus={i === 0} checked={chosen.includes(status)} onChange={() => onChange((chosen.includes(status) ? chosen.filter((s) => s !== status) : [...chosen, status]).join(","))} className="size-4 shrink-0 accent-action" /><StatusTag status={status} />
-      </label>
-    ));
-  }
+  if (property !== "date") return <input autoFocus value={value} onChange={(e) => onChange(e.target.value, 300)} onKeyDown={(e) => { if (e.key === "Enter") onDone(); }} inputMode={property === "amount" ? "decimal" : undefined} placeholder={property === "amount" ? "Type an amount" : "Type a value"} aria-label={`${name} value`} autoComplete="off" className="field" />;
 
   if (operator === "empty") return null;
-  if (property !== "date") return <input autoFocus value={value} onChange={(e) => onChange(e.target.value, 300)} onKeyDown={(e) => { if (e.key === "Enter") onDone(); }} inputMode={property === "expense" || property === "balance" ? undefined : "decimal"} placeholder={property === "expense" ? "Type a value" : property === "used" ? "Percent of the limit" : "Type an amount"} aria-label={`${name} value`} autoComplete="off" className="field" />;
-
   const dateField = (label: string, date: string, set: (date: string) => void) => <input type="date" value={date} onChange={(e) => set(e.target.value)} min="2000-01-01" max="2099-12-31" aria-label={label} className="field" />;
   if (operator === "between") {
     const [from = "", to = ""] = value.split("~");
