@@ -149,3 +149,18 @@ test("the sidebar closes, stays closed after a reload, and search still works", 
   await expect(today).toBeVisible();
   await expect(button).toHaveAttribute("aria-expanded", "true");
 });
+
+test("the top of the year shows today, each quarter, and the number of goals by status", async ({ page }) => {
+  await page.goto("/2027");
+  const quarters = page.getByRole("navigation", { name: "Quarters of 2027" });
+  await expect(page.getByText(/^\d+ goals, 350 days left$/)).toBeVisible();
+  await expect(quarters.getByRole("link")).toHaveCount(4);
+  await expect(quarters.getByRole("link", { name: /^Q1 ?, current quarter \d+ of \d+ achieved$/ })).toBeVisible();
+  const status = page.getByRole("list", { name: "Goals by status" }).getByRole("link", { name: /^On track/ });
+  const count = Number((await status.innerText()).match(/\d+/)![0]);
+  await status.click();
+  await expect(page).toHaveURL(/status=On\+track/);
+  await expect(page.locator("li.year-row")).toHaveCount(count);
+  await quarters.getByRole("link", { name: /^Q3/ }).click();
+  await expect(heading(page)).toHaveText("Q3 2027");
+});

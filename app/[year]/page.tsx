@@ -6,12 +6,15 @@ import { CategoryName } from "@/app/components/CategoryName";
 import { Filters } from "@/app/components/Filters";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { StatusTag } from "@/app/components/StatusTag";
+import { YearLine } from "@/app/components/YearLine";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, followsPlan, goalResults, notPlanned, statusText, yearResult, type Goal } from "@/lib/goals";
-import { addUp, isYearly, stepQuarter, stepShare, stepsProgress, today, topSteps } from "@/lib/progress";
+import { addUp, isYearly, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
+
+const statuses = ["On track", "Behind", "Not started", "Done", "Paused", "Dropped"];
 
 export async function generateMetadata({ params }: PageProps<"/[year]">): Promise<Metadata> {
   return { title: (await params).year };
@@ -29,16 +32,30 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
   const allGoals = await findGoals(eq(goals.year, Number(year)));
   const lastYearGoals = await db.$count(goals, eq(goals.year, Number(year) - 1));
   const shown = allGoals.filter((g) => (!category.length || category.includes(g.category)) && (!status.length || status.includes(statusText(g, now))));
+  // the top is about the whole year, so the filters do not change it
+  const allCells = allGoals.filter((g) => g.status !== "dropped").map((g) => goalCells(g, now).cells);
+  const quarters = [0, 1, 2, 3].map((i) => ({ planned: allCells.filter((cells) => cells[i].planned).length, met: allCells.filter((cells) => cells[i].achieved).length }));
+  const statusCounts = statuses.map((name) => ({ name, count: allGoals.filter((g) => statusText(g, now) === name).length })).filter((s) => s.count);
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        <h1>{year}</h1>
-        <Link href={`/goals/new?year=${year}`} className="button button-primary flex items-center">New goal</Link>
+      {/* one row on a wide screen. Otherwise the line goes under the year and the button */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5 xl:flex-nowrap xl:gap-x-8">
+        <div>
+          <h1 className="tracking-tight sm:text-[2.75rem] sm:leading-none">{year}</h1>
+          <p className="mt-1 text-sm text-muted">{allGoals.length > 0 && `${allGoals.length} ${allGoals.length === 1 ? "goal" : "goals"}, `}{daysText(Number(year), now)}</p>
+        </div>
+        {allGoals.length > 0 && <YearLine year={Number(year)} now={now} quarters={quarters} />}
+        <Link href={`/goals/new?year=${year}`} className="button button-primary flex shrink-0 items-center max-xl:order-1">New goal</Link>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         {allGoals.length > 0 && <Filters selected={{ category, status }} />}
         {allGoals.length > 0 && lastYearGoals > 0 && <Link href={`/${year}/start`} className="link">Bring goals forward from {Number(year) - 1}</Link>}
+        {allGoals.length > 0 && (
+          <ul aria-label="Goals by status" className="flex flex-wrap gap-x-4 sm:ml-auto">
+            {statusCounts.map(({ name, count }) => <li key={name}><Link href={`/${year}?${new URLSearchParams({ ...(category.length && { category: category.join(",") }), status: name })}`} scroll={false} className="flex min-h-11 items-center gap-1.5 text-sm hover:underline desk:min-h-7"><StatusTag status={name} /> <span className="font-medium tabular-nums">{count}</span></Link></li>)}
+          </ul>
+        )}
       </div>
       {!allGoals.length && <p className="mt-6">No goals for {year} yet. {lastYearGoals > 0 && <Link href={`/${year}/start`} className="underline">Bring some forward from {Number(year) - 1}?</Link>}</p>}
       {allGoals.length > 0 && !shown.length && <p className="mt-6">No goals match these filters. <Link href={`/${year}`} className="underline">Show all goals</Link></p>}
@@ -63,8 +80,17 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
   );
 }
 
+function daysText(year: number, now: string) {
+  if (yearOf(now) > year) return "finished";
+  const days = (Date.parse(yearOf(now) < year ? `${year}-01-01` : `${year}-12-31`) - Date.parse(now)) / 86_400_000;
+  const text = `${days} ${days === 1 ? "day" : "days"}`;
+  return yearOf(now) < year ? `starts in ${text}` : days ? `${text} left` : "last day";
+}
+
+const goalCells = (goal: Goal, now: string) => (goal.type === "steps" ? stepsCells(goal) : repeatingCells(goal, now));
+
 function GoalRow({ goal, now }: { goal: Goal; now: string }) {
-  const { cells, full, share, detail } = goal.type === "steps" ? stepsCells(goal) : repeatingCells(goal, now);
+  const { cells, full, share, detail } = goalCells(goal, now);
   return (
     <li className="year-row row gap-x-3 py-3 text-sm max-lg:flex max-lg:flex-wrap max-lg:items-center lg:gap-x-0 lg:py-0 lg:hover:bg-sidebar">
       <div className="max-lg:mb-1 max-lg:basis-full lg:py-1.5 lg:pr-3 lg:pl-2"><Link href={`/goals/${goal.id}`} className="title-link leading-snug max-lg:text-base">{goal.title}</Link></div>
@@ -96,9 +122,9 @@ function repeatingCells(goal: Goal, now: string) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = results.filter((r) => r.quarter === q);
     const r = addUp(inQuarter);
-    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, achieved: r.target > 0 && r.total >= r.target };
-    if (!r.target) return { text: followsPlan(goal) ? "None planned" : "No target", muted: true, achieved: false };
-    return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, achieved: false };
+    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, planned: r.target > 0, achieved: r.target > 0 && r.total >= r.target };
+    if (!r.target) return { text: followsPlan(goal) ? "None planned" : "No target", muted: true, planned: false, achieved: false };
+    return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, planned: true, achieved: false };
   });
   return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: isYearly(goal.targets) ? (unplanned ? `${unplanned} not planned` : "") : `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
 }
@@ -109,7 +135,7 @@ function stepsCells(goal: Goal) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = top.filter((s) => stepQuarter(s, goal.steps, goal.year) === q);
     const done = inQuarter.filter((s) => stepShare(s, goal.steps) === 1).length;
-    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, achieved: done === inQuarter.length } : { text: "No steps", muted: true, achieved: false, over: q > (goal.finishBy ?? 4) };
+    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, planned: true, achieved: done === inQuarter.length } : { text: "No steps", muted: true, planned: false, achieved: false, over: q > (goal.finishBy ?? 4) };
   });
   const unplanned = top.filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
   return { cells, full: `${progress.done} of ${progress.total} steps`, share: progress.share, detail: [goal.finishBy && `Finish by Q${goal.finishBy}`, unplanned && `${unplanned} not planned`].filter(Boolean).join(", ") };
