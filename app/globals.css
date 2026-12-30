@@ -108,7 +108,8 @@
   .food-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[minmax(9.5rem,10.5rem)_7rem_minmax(11rem,1fr)_4rem_minmax(11.5rem,20rem)] lg:gap-x-0; }
   .habit-row { @apply grid grid-cols-7 lg:grid-cols-[minmax(11rem,1fr)_minmax(8rem,10rem)_repeat(7,minmax(2.25rem,3.5rem))_minmax(7rem,8rem)]; }
   .weeks-row { @apply grid grid-cols-8 lg:grid-cols-[minmax(9rem,1fr)_repeat(8,minmax(3.25rem,4rem))_minmax(8rem,14rem)]; }
-  .plan-row { @apply grid grid-cols-1 lg:grid-cols-[7rem_repeat(3,minmax(0,1fr))_minmax(0,0.6fr)]; }
+  /* one habit in the weeks of a month */
+  .month-row { @apply grid grid-cols-5 lg:grid-cols-[minmax(8.5rem,1fr)_minmax(7.5rem,10rem)_repeat(5,minmax(3rem,4rem))_minmax(6.25rem,7rem)_minmax(6.5rem,8rem)]; }
   /* the column names, white on a color near black as on the Year page, stay visible while scrolling */
   .table-head { @apply sticky top-0 z-1 bg-(--table-head) text-xl font-bold text-white max-lg:hidden; }
   /* a filter button, blue while the filter is in use */

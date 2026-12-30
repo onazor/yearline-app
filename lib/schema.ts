@@ -91,14 +91,6 @@ export const foodTargets = sqliteTable("food_targets", {
   isStep: integer("is_step", { mode: "boolean" }).notNull().default(false),
 }, (t) => [unique("food_targets_habit_start").on(t.habit, t.startDate)]);
 
-// the meals of a usual week, Monday is 1. Weekday 0 holds the shopping list
-export const foodPlan = sqliteTable("food_plan", {
-  id: integer("id").primaryKey(),
-  weekday: integer("weekday").notNull(),
-  meal: text("meal").notNull(),
-  dish: text("dish").notNull(),
-}, (t) => [unique("food_plan_weekday_meal").on(t.weekday, t.meal)]);
-
 export const goalRelations = relations(goals, ({ many }) => ({ targets: many(targets), steps: many(steps), logs: many(logs) }));
 export const targetRelations = relations(targets, ({ one }) => ({ goal: one(goals, { fields: [targets.goalId], references: [goals.id] }) }));
 export const stepRelations = relations(steps, ({ one }) => ({ goal: one(goals, { fields: [steps.goalId], references: [goals.id] }) }));

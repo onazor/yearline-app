@@ -1,8 +1,9 @@
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
-import { findItems, foodWeeks, habits, isBalanced, nextMeal, resultWords, weekdayOf, type FoodTarget } from "../lib/food.ts";
+import { findItems, foodWeeks, habits, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, resultWords, searchFood, weekMonth, type FoodTarget } from "../lib/food.ts";
 import { importFood, readFood } from "../lib/food-import.ts";
+import { filterText, readFilters } from "../lib/filters.ts";
 import * as schema from "../lib/schema.ts";
 
 const habit = (key: string) => habits.find((h) => h.key === key)!;
@@ -74,8 +75,49 @@ test("the form starts with the next meal", () => {
   expect(nextMeal(true, 12, [])).toBe("Lunch");
   expect(nextMeal(true, 20, ["Dinner"])).toBe("Dinner");
   expect(nextMeal(false, 8, ["Breakfast", "Drink"])).toBe("Lunch");
-  expect(weekdayOf("2027-01-04")).toBe(1);
-  expect(weekdayOf("2027-01-10")).toBe(7);
+});
+
+test("a month has the weeks with most of their days in it", () => {
+  expect(monthMondays("2026-12")).toEqual(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+  expect(monthMondays("2027-01")).toEqual(["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]);
+  expect(weekMonth("2026-12-28")).toBe("2026-12");
+});
+
+test("a month counts finished weeks, and is met with at least 3 of them", () => {
+  const targets: FoodTarget[] = [{ habit: "fruit", startDate: "2027-01-04", amount: 1, isStep: false }];
+  const fruit = (...dates: string[]) => foodWeeks(dates.map((d) => food(d, "Fruits", ["Fruit"])), targets, "2027-01-04", "2027-01-25").weeks;
+  // the week of January 18 has no entries, so it is not in the average
+  const weeks = fruit("2027-01-04", "2027-01-05", "2027-01-11", "2027-01-25");
+  expect(habitMonth(weeks, "fruit", "2027-01", "2027-01-25")).toEqual({ average: 1.5, met: 2, weeks: 3, isMet: false });
+  expect(habitMonth(weeks, "fruit", "2027-01", "2027-02-01")).toMatchObject({ met: 3, weeks: 4, isMet: true });
+  expect(habitMonth(weeks, "pork", "2027-01", "2027-02-01")).toMatchObject({ weeks: 0, isMet: false });
+  expect(habitMonth(weeks, "fruit", "2027-02", "2027-02-01").average).toBeNull();
+});
+
+test("filters of the food log", () => {
+  const entries = [
+    { ...food("2026-12-31", "Dinner", ["Pork", "Vegetables"], 1.5), dish: "Pork Sinigang" }, { ...food("2027-01-04", "Lunch", ["Pork"], 1), dish: "Pork Adobo" },
+    { ...food("2027-01-05", "Drink", ["Coffee"]), dish: "Coffee 100%" }, { ...food("2027-01-06", "Lunch", ["Fried or fast food", "Chicken"], 1), dish: "Fried Chicken" },
+  ];
+  const set = (texts: string[], match = "") => readFilters(new URLSearchParams([...texts.map((t) => ["filter", t]), ["match", match]]), "food")!;
+  const find = (texts: string[], match?: string) => matchingFood(entries, set(texts, match), "2027-01-06").map((e) => e.dish);
+  expect(find(["date.in.this-month"])).toEqual(["Pork Adobo", "Coffee 100%", "Fried Chicken"]);
+  expect(find(["date.between.2026-12-31~2027-01-04"])).toEqual(["Pork Sinigang", "Pork Adobo"]);
+  expect(find(["date.before.2027-01-04"])).toEqual(["Pork Sinigang"]);
+  expect(find(["date.from.2027-01-05"])).toEqual(["Coffee 100%", "Fried Chicken"]);
+  expect(find(["meal.is.Lunch,Dinner", "items.is.Pork"])).toEqual(["Pork Sinigang", "Pork Adobo"]);
+  expect(find(["meal.not.Lunch"])).toEqual(["Pork Sinigang", "Coffee 100%"]);
+  expect(find(["items.all.Pork,Vegetables"])).toEqual(["Pork Sinigang"]);
+  expect(find(["items.not.Pork,Coffee"])).toEqual(["Fried Chicken"]);
+  expect(find(["rice.above.1", "items.is.Coffee"], "any")).toEqual(["Pork Sinigang", "Coffee 100%"]);
+  expect(find(["rice.is.0"])).toEqual(["Coffee 100%"]);
+  expect(find(["dish.starts.pork", "dish.without.ADOBO"])).toEqual(["Pork Sinigang"]);
+  // a filter without a value does nothing, and a column of the other table is not a filter here
+  expect(find(["items.is.", "amount.above.5"])).toHaveLength(4);
+  expect(readFilters(new URLSearchParams("filter=items.is.Pork"))!.filters).toEqual([]);
+  expect(["items.not.Pork,Beef", "items.is.Pork", "meal.is.Lunch,Dinner", "rice.least.4", "dish.contains.adobo"].map((t) => filterText(set([t]).filters[0], []))).toEqual(["Has no Pork or Beef", "Has Pork", "Meal: Lunch +1", "Rice ≥ 4", "Dish: adobo"]);
+  expect(searchFood(entries, "fried chick").map((e) => e.dish)).toEqual(["Fried Chicken"]);
+  expect(searchFood(entries, "100%")).toHaveLength(1);
 });
 
 test("imports the food table from Notion, and adds only what is missing", async () => {

@@ -60,7 +60,7 @@ Export the food table from Notion as CSV, then run:
 
 ```
 node scripts/import-food.ts food.csv
-node scripts/import-food.ts food.csv plan.json   # also adds the weekly targets and the meal plan
+node scripts/import-food.ts food.csv targets.json   # also adds the weekly targets
 ```
 
 It adds only the rows that are not in the database yet, so a newer export can be imported again. Never commit these files.

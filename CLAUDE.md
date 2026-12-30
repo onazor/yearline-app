@@ -24,11 +24,11 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 
 - `lib/schema.ts`: tables. Ask before adding a table.
 - `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses. The goals must keep working without it, so never read it in the layout or on a goal page.
-- `lib/filters.ts` and `app/components/ExpenseFilters.tsx`: the filters of the expense table
+- `lib/filters.ts` and `app/components/TableFilters.tsx`: the filters of the expense table and the food log
 - `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
 - `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
 - `lib/food.ts`: all food rules, as plain functions with tests in `tests/food.test.ts`: the words that tell what is in a dish, balanced meals, and the weekly habits
-- `lib/food-import.ts` and `scripts/import-food.ts`: import of the food table from Notion, with the targets and the meal plan from a JSON file
+- `lib/food-import.ts` and `scripts/import-food.ts`: import of the food table from Notion, with the targets from a JSON file
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
 - `lib/goals.ts`: loads goals with their targets, steps, and logs
 - `lib/format.ts`: text for numbers, dates, and results
@@ -95,11 +95,12 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - What is in a dish comes from its name (`findItems`), or from the last time the same dish was logged (except water, which depends on the day). A tick by hand always wins. The words are the same as in the food notebook of the owner, so the numbers of both agree. A new word needs a check for wrong matches, such as "mango pie" for fruit.
 - The form asks one short question at most: whether a meal without vegetables had one, and whether a coffee or tea had sugar.
 - A main meal is everything logged under the same day and the same breakfast, lunch, or dinner. It is balanced with carbs, protein, and vegetables. Drinks never count as fruit or fried food.
-- The newest day is first, and the empty row is above it. The search looks at names and at what is in the food, in all years.
+- The food log works like the expense table: the oldest day is first and the empty row is last, "Date" turns the order around, and "+ Filter" has the columns date, meal, dish, rice, and what is in it. The last filters are in the cookie `food-filters`. The search looks at names and at what is in the food, in all years. Balanced meals and the rice of a day also count the entries that the filters hide.
 - Weekly habits (`habits`) count days or meals from Monday to Sunday. Results are always calculated, never stored. A limit counts as met only in a finished week with entries on at least 4 days.
 - A target applies from its Monday, so weeks before it keep their result. A target with `isStep` starts on its date only after the target before it was met in 3 of the last 4 weeks, and never makes a target easier. A change by hand starts this week.
 - Green is for food to eat more of, and orange for food to limit. There is always a word, tick, or number next to it. "Over" is plain information, not a warning.
-- The meal plan is one usual week. Weekday 0 holds the shopping list. The food log offers the planned dish of the day as text, not as a row of buttons.
+- The Progress page has a view for a week and one for a month (`FoodMonth.tsx`). Targets are always per week. A week belongs to the month with most of its days, only finished weeks count, and a month is green when the target was met in at least 3 weeks.
+- There is no meal plan, the owner asked to remove it.
 
 ## Login
 

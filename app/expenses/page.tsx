@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { CategoryTabs } from "@/app/components/CategoryTabs";
-import { ExpenseFilters } from "@/app/components/ExpenseFilters";
 import { ExpenseTable } from "@/app/components/ExpenseTable";
 import { NewExpenseButton } from "@/app/components/NewExpenseButton";
 import { SpendingSummary } from "@/app/components/SpendingSummary";
+import { TableFilters } from "@/app/components/TableFilters";
 import { requireLogin } from "@/lib/auth";
 import { budgetRows, budgetTotal } from "@/lib/budget";
 import { expenses as expenseRows, limits } from "@/lib/expense-schema";
@@ -60,7 +60,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       <div className="mt-4"><CategoryTabs current={category?.name ?? "All expenses"} tabs={[{ name: "All expenses", href: link({ category: "" }) }, ...categories.map((c) => ({ name: c.name, href: link({ category: c.name }), color: c.color, icon: c.icon }))]} /></div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        {search ? order : <ExpenseFilters current={filters} categories={categories} years={years}>{order}</ExpenseFilters>}
+        {search ? order : <TableFilters table="expense" current={filters} categories={categories} years={years}>{order}</TableFilters>}
         <form action="/expenses" role="search" className="flex max-sm:basis-full sm:ml-auto">
           {category && <input type="hidden" name="category" value={category.name} />}
           {newestFirst && <input type="hidden" name="sort" value="newest" />}

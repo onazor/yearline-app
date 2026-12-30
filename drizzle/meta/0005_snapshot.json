@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fb1b44b2-e4cd-46f5-b1a1-be9d87ec271f",
+  "id": "fc09c325-ebf2-4f19-b364-76b9f44d4ed7",
   "prevId": "dbba7733-1acf-436a-b29a-2ea92f433156",
   "tables": {
     "food_entries": {
@@ -66,53 +66,6 @@
             "date"
           ],
           "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "food_plan": {
-      "name": "food_plan",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "weekday": {
-          "name": "weekday",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "meal": {
-          "name": "meal",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "dish": {
-          "name": "dish",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "food_plan_weekday_meal": {
-          "name": "food_plan_weekday_meal",
-          "columns": [
-            "weekday",
-            "meal"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {},

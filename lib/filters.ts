@@ -2,22 +2,29 @@ import type { Category } from "./budget.ts";
 import { formatDate, parsePeso, peso } from "./format.ts";
 import { addDays, isDate, periodStart } from "./progress.ts";
 
-// the filters of the expense table, saved in the URL as "amount.above.500"
+// the filters of the expense table and the food log, saved in the URL as "amount.above.500"
 
+const textOperators = { contains: "contains", without: "does not contain", is: "is", not: "is not", starts: "starts with", ends: "ends with" } as const;
+const numberOperators = { is: "=", not: "≠", above: ">", below: "<", least: "≥", most: "≤" } as const;
 export const operators = {
   date: { in: "is in", on: "is", before: "is before", after: "is after", until: "is on or before", from: "is on or after", between: "is between", empty: "is empty" },
-  expense: { contains: "contains", without: "does not contain", is: "is", not: "is not", starts: "starts with", ends: "ends with" },
-  amount: { is: "=", not: "≠", above: ">", below: "<", least: "≥", most: "≤" },
+  expense: textOperators,
+  amount: numberOperators,
   category: { is: "is", not: "is not" },
+  meal: { is: "is", not: "is not" },
+  dish: textOperators,
+  rice: numberOperators,
+  items: { is: "has any of", all: "has all of", not: "has none of" },
 } as const;
 export type Property = keyof typeof operators;
-export const properties = Object.keys(operators) as Property[];
-export const propertyNames: Record<Property, string> = { date: "Date", expense: "Expense", amount: "Amount", category: "Category" };
+export type Table = "expense" | "food";
+export const columns: Record<Table, Property[]> = { expense: ["date", "expense", "amount", "category"], food: ["date", "meal", "dish", "rice", "items"] };
+export const propertyNames: Record<Property, string> = { date: "Date", expense: "Expense", amount: "Amount", category: "Category", meal: "Meal", dish: "Dish", rice: "Rice", items: "What is in it" };
 
 // the value of "is in" can also be a month, such as 2027-01, or a year
 export const periods = { today: "Today", "this-week": "This week", "last-week": "Last week", "this-month": "This month", "last-month": "Last month", "this-year": "This year", "last-year": "Last year" } as const;
 
-// "between" has two dates in its value, and a category filter has the ids of its categories
+// "between" has two dates in its value, a category filter has the ids of its categories, and a filter for the meal or for what is in it has names
 export type Filter = { property: Property; operator: string; value: string };
 export type FilterSet = { filters: Filter[]; any: boolean };
 
@@ -27,13 +34,13 @@ export const monthFilter = (month: string): FilterSet => ({ filters: [{ property
 // no filters at all is written as "none", because an address without filters shows the last ones used
 export const filterQuery = ({ filters, any }: FilterSet): [string, string][] => [...(filters.length ? filters.map((f): [string, string] => ["filter", `${f.property}.${f.operator}.${f.value}`]) : [["filter", "none"] as [string, string]]), ...(any ? [["match", "any"] as [string, string]] : [])];
 
-export function readFilters(query: URLSearchParams): FilterSet | null {
+export function readFilters(query: URLSearchParams, table: Table = "expense"): FilterSet | null {
   const texts = query.getAll("filter");
   if (!texts.length) return null;
   const filters = texts.map((text) => {
     const [property, operator, ...value] = text.split(".");
     return { property: property as Property, operator, value: value.join(".") };
-  }).filter((f) => Object.hasOwn(operators, f.property) && Object.hasOwn(operators[f.property], f.operator));
+  }).filter((f) => columns[table].includes(f.property) && Object.hasOwn(operators[f.property], f.operator));
   return { filters: filters.slice(0, 20), any: query.get("match") === "any" };
 }
 
@@ -54,7 +61,7 @@ export function periodDates(value: string, today: string) {
 // a filter without a value yet does nothing, as in Notion
 export function isReady({ property, operator, value }: Filter) {
   if (property === "date") return operator === "empty" || (operator === "in" ? !!periodDates(value, "2027-01-01") : operator === "between" ? value.split("~").length === 2 && value.split("~").every(isDate) : isDate(value));
-  if (property === "amount") return value.trim() !== "" && Number.isFinite(parsePeso(value));
+  if (property === "amount" || property === "rice") return value.trim() !== "" && Number.isFinite(parsePeso(value));
   if (property === "category") return /^\d+(,\d+)*$/.test(value);
   return value.trim() !== "";
 }
@@ -79,7 +86,9 @@ export function filterText(filter: Filter, categories: Category[]) {
   const words = (operators[property] as Record<string, string>)[operator];
   if (property === "date") return operator === "empty" ? "Date is empty" : operator === "in" ? `Date: ${periodText(value)}` : operator === "on" ? `Date: ${day(value)}` : operator === "between" ? `Date: ${value.split("~").map(day).join(" to ")}` : `Date ${words} ${day(value)}`;
   if (property === "amount") return `Amount ${words} ${peso(parsePeso(value))}`;
-  if (property === "expense") return operator === "contains" ? `Expense: ${value}` : `Expense ${words} ${value}`;
-  const names = value.split(",").map((id) => categories.find((c) => c.id === Number(id))?.name ?? "Deleted");
-  return `Category${operator === "not" ? " is not" : ":"} ${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""}`;
+  if (property === "rice") return `Rice ${words} ${value.trim()}`;
+  if (property === "expense" || property === "dish") return operator === "contains" ? `${name}: ${value}` : `${name} ${words} ${value}`;
+  if (property === "items") return `Has ${operator === "not" ? "no " : ""}${value.split(",").join(operator === "all" ? " and " : " or ")}`;
+  const names = value.split(",").map((id) => (property === "meal" ? id : categories.find((c) => c.id === Number(id))?.name ?? "Deleted"));
+  return `${name}${operator === "not" ? " is not" : ":"} ${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""}`;
 }

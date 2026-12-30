@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { saveFood } from "@/app/food/actions";
-import { allItems, findItems, inOrder, itemGroups, mainMeals, mealParts, meals, nextMeal, weekdayOf } from "@/lib/food";
+import { allItems, findItems, inOrder, itemGroups, mainMeals, mealParts, meals, nextMeal } from "@/lib/food";
 import { formatDate } from "@/lib/format";
 import type { foodEntries } from "@/lib/schema";
 import { ErrorText } from "./ErrorText";
@@ -14,12 +14,15 @@ export type Entry = typeof foodEntries.$inferSelect;
 export type KnownDish = Pick<Entry, "dish" | "rice" | "items">;
 export type FoodField = "date" | "meal" | "dish" | "rice";
 
-// what every form of the page needs: logged has the entries on the page, and planned has the dishes of the meal plan by weekday and meal
-export type FormInfo = { now: string; hour: number; logged: Entry[]; known: Map<string, KnownDish>; planned: Record<string, string> };
+// what every form of the page needs: logged has all entries of the days on the page, also the ones that the filters hide
+export type FormInfo = { now: string; hour: number; logged: Entry[]; known: Map<string, KnownDish> };
+
+// scrolls to a list that opens under the end of the page
+const scrollTo = (list: HTMLElement | null) => list?.scrollIntoView({ block: "nearest" });
 
 // one row of the food log as a form. What is in a dish comes from its name, or from the last time it was logged, and can be changed
 export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave, onDelete }: { entry?: Entry; info: FormInfo; date: string; focus?: FoodField; onSaved: (form: FormData, left: boolean) => void; onLeave?: (byKeyboard: boolean) => void; onDelete?: () => void }) {
-  const { now, hour, logged, known, planned } = info;
+  const { now, hour, logged, known } = info;
   const form = useRef<HTMLFormElement>(null);
   const { error, pending, save } = useSave();
   const { leave, takeLeft } = useLeaveRow(form, pending, onLeave);
@@ -48,7 +51,6 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
   const question = !dish.trim() ? null
     : mainMeals.includes(meal) && !items.includes("Vegetables") && parts.carbs && parts.protein && !parts.vegetables ? { item: "Vegetables", label: "It had a vegetable", text: "Only a vegetable is missing for a balanced meal." }
     : (items.includes("Coffee") || items.includes("Tea")) && !items.includes("Sugary drink") && changes["Sugary drink"] === undefined ? { item: "Sugary drink", label: "It had sugar", text: "" } : null;
-  const plannedDish = !entry && !dish.trim() ? planned[`${weekdayOf(date)} ${meal}`] : undefined;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -79,7 +81,7 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
             <>
               {/* a click anywhere else closes the list */}
               <div className="fixed inset-0 z-10" onClick={closeItems} />
-              <div role="dialog" aria-label="What is in it" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeItems(); } }} className="absolute top-full right-0 z-20 mt-1 max-h-[60vh] w-88 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-line bg-paper p-3 shadow-lg">
+              <div ref={scrollTo} role="dialog" aria-label="What is in it" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeItems(); } }} className="absolute top-full right-0 z-20 mt-1 max-h-[60vh] w-88 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-line bg-paper p-3 shadow-lg">
                 {Object.entries(itemGroups).map(([group, names], g) => (
                   <fieldset key={group} className="mb-2">
                     <legend className="text-xs text-muted">{group}</legend>
@@ -97,17 +99,14 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
           {items.map((item) => <input key={item} type="hidden" name="item" value={item} />)}
         </div>
       </div>
-      {(entry || dish.trim() || plannedDish) && (
+      {(entry || dish.trim()) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm max-lg:pt-2 lg:border-t lg:border-line lg:px-2 lg:py-1">
-          {plannedDish && <p className="text-muted">Planned: <span className="text-ink">{plannedDish}</span> <button type="button" onClick={() => { setDish(plannedDish); document.getElementById("new-food")?.focus(); }} className="text-button font-medium text-ink underline decoration-control-border underline-offset-4">Use it</button></p>}
           {question && <div className="flex flex-wrap items-center gap-x-3">{question.text && <span className="text-muted">{question.text}</span>}<label className="flex min-h-11 cursor-pointer items-center gap-2 desk:min-h-8"><input type="checkbox" checked={false} onChange={() => set(question.item, true)} className="size-4 accent-action" />{question.label}</label></div>}
-          {(entry || dish.trim()) && (
-            <div className="ml-auto flex items-center gap-1 max-lg:basis-full">
-              {onDelete && <button type="button" onClick={onDelete} disabled={pending} aria-label={`Delete ${name}`} className="text-button">Delete</button>}
-              {onLeave && <button type="button" onClick={() => onLeave(true)} className="text-button">Cancel</button>}
-              <button disabled={pending} className="button button-primary max-lg:flex-1">{entry ? "Save" : "Add"}</button>
-            </div>
-          )}
+          <div className="ml-auto flex items-center gap-1 max-lg:basis-full">
+            {onDelete && <button type="button" onClick={onDelete} disabled={pending} aria-label={`Delete ${name}`} className="text-button">Delete</button>}
+            {onLeave && <button type="button" onClick={() => onLeave(true)} className="text-button">Cancel</button>}
+            <button disabled={pending} className="button button-primary max-lg:flex-1">{entry ? "Save" : "Add"}</button>
+          </div>
         </div>
       )}
       {error && <div className="lg:px-2 lg:pb-2"><ErrorText>{error}</ErrorText></div>}

@@ -9,14 +9,6 @@ CREATE TABLE `food_entries` (
 );
 --> statement-breakpoint
 CREATE INDEX `food_entries_date` ON `food_entries` (`date`);--> statement-breakpoint
-CREATE TABLE `food_plan` (
-	`id` integer PRIMARY KEY NOT NULL,
-	`weekday` integer NOT NULL,
-	`meal` text NOT NULL,
-	`dish` text NOT NULL
-);
---> statement-breakpoint
-CREATE UNIQUE INDEX `food_plan_weekday_meal` ON `food_plan` (`weekday`,`meal`);--> statement-breakpoint
 CREATE TABLE `food_targets` (
 	`id` integer PRIMARY KEY NOT NULL,
 	`habit` text NOT NULL,

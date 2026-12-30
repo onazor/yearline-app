@@ -3,7 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
 import type { Category } from "@/lib/budget";
-import { filterQuery, filterText, isReady, operators, periods, periodText, properties, propertyNames, startFilters, type Filter, type FilterSet, type Property } from "@/lib/filters";
+import { columns, filterQuery, filterText, isReady, operators, periods, periodText, propertyNames, startFilters, type Filter, type FilterSet, type Property, type Table } from "@/lib/filters";
+import { itemGroups, meals } from "@/lib/food";
 import { CategoryTag } from "./CategoryTag";
 import { Icon } from "./Icon";
 
@@ -12,12 +13,16 @@ const icons: Record<Property, string> = {
   expense: "M2.5 18L7.5 6l5 12M4.2 14h6.6M18 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM21.5 11v7",
   amount: "M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16",
   category: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
+  meal: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  dish: "M2.5 18L7.5 6l5 12M4.2 14h6.6M18 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM21.5 11v7",
+  rice: "M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16",
+  items: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
 };
-const start: Record<Property, string> = { date: "in", expense: "contains", amount: "is", category: "is" };
+const start: Record<Property, string> = { date: "in", expense: "contains", amount: "is", category: "is", meal: "is", dish: "contains", rice: "is", items: "is" };
 const monthNames = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2027, i)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }));
 
 // filters like the ones in Notion: "+ Filter" adds one for any column, and each one opens to be changed. children is the button for the order
-export function ExpenseFilters({ current, categories, years, children }: { current: FilterSet; categories: Category[]; years: number[]; children: React.ReactNode }) {
+export function TableFilters({ table, current, categories = [], years, children }: { table: Table; current: FilterSet; categories?: Category[]; years: number[]; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const query = useSearchParams();
@@ -43,7 +48,7 @@ export function ExpenseFilters({ current, categories, years, children }: { curre
     timer.current = setTimeout(() => {
       const kept = [...query].filter(([name]) => !["filter", "match", "q", "all"].includes(name));
       const all = filterQuery(next);
-      document.cookie = `expense-filters=${encodeURIComponent(String(new URLSearchParams(all)))}; path=/; max-age=31536000; samesite=lax`;
+      document.cookie = `${table}-filters=${encodeURIComponent(String(new URLSearchParams(all)))}; path=/; max-age=31536000; samesite=lax`;
       startTransition(() => router.replace(`${pathname}?${new URLSearchParams([...kept, ...all])}`, { scroll: false }));
     }, wait);
   }
@@ -65,7 +70,7 @@ export function ExpenseFilters({ current, categories, years, children }: { curre
     area.current?.querySelector<HTMLElement>("[data-add]")?.focus();
   }
 
-  const found = properties.filter((p) => propertyNames[p].toLowerCase().includes(text.trim().toLowerCase()));
+  const found = columns[table].filter((p) => propertyNames[p].toLowerCase().includes(text.trim().toLowerCase()));
   const popup = "absolute top-full left-0 z-20 mt-1 rounded-md border border-line bg-paper p-2 shadow-lg max-sm:right-0";
 
   return (
@@ -85,9 +90,10 @@ export function ExpenseFilters({ current, categories, years, children }: { curre
           {open === i && (
             <div role="dialog" aria-label={`${propertyNames[filter.property]} filter`} className={`${popup} sm:w-72`}>
               <div className="flex items-center gap-2">
-                <span className="pl-1 text-sm text-muted">{propertyNames[filter.property]}</span>
+                <span className="shrink-0 pl-1 text-sm text-muted">{propertyNames[filter.property]}</span>
                 <select autoFocus={filter.property === "date"} value={filter.operator} onChange={(e) => update(i, changeOperator(filter, e.target.value))} aria-label="Condition" className="field w-auto min-w-0">
-                  {Object.entries(operators[filter.property]).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                  {/* every food entry has a date */}
+                  {Object.entries(operators[filter.property]).filter(([id]) => table === "expense" || id !== "empty").map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
                 <button onClick={() => remove(i)} aria-label={`Delete filter, ${filterText(filter, categories)}`} className="text-button ml-auto">Delete</button>
               </div>
@@ -124,21 +130,24 @@ function FilterValue({ filter, categories, years, onChange, onDone }: { filter: 
   const { property, operator, value } = filter;
   const name = propertyNames[property];
 
-  if (property === "category") {
+  if (property === "category" || property === "meal" || property === "items") {
     const chosen = value.split(",").filter(Boolean);
     const toggle = (id: string) => onChange((chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id]).join(","));
+    const box = (id: string, label: React.ReactNode, isFirst: boolean) => (
+      <label key={id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-hover desk:min-h-7.5">
+        <input type="checkbox" autoFocus={isFirst} checked={chosen.includes(id)} onChange={() => toggle(id)} className="size-4 shrink-0 accent-action" />{label}
+      </label>
+    );
     return (
       <div className="max-h-72 overflow-y-auto">
-        {categories.map((c, i) => (
-          <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-hover desk:min-h-7.5">
-            <input type="checkbox" autoFocus={i === 0} checked={chosen.includes(String(c.id))} onChange={() => toggle(String(c.id))} className="size-4 shrink-0 accent-action" /><CategoryTag name={c.name} color={c.color} icon={c.icon} />
-          </label>
-        ))}
+        {property === "category" && categories.map((c, i) => box(String(c.id), <CategoryTag name={c.name} color={c.color} icon={c.icon} />, i === 0))}
+        {property === "meal" && meals.map((meal, i) => box(meal, meal, i === 0))}
+        {property === "items" && Object.entries(itemGroups).map(([group, names], g) => <fieldset key={group} className="mb-2"><legend className="px-2 text-xs text-muted">{group}</legend>{names.map((item, i) => box(item, item, !g && !i))}</fieldset>)}
       </div>
     );
   }
 
-  if (property !== "date") return <input autoFocus value={value} onChange={(e) => onChange(e.target.value, 300)} onKeyDown={(e) => { if (e.key === "Enter") onDone(); }} inputMode={property === "amount" ? "decimal" : undefined} placeholder={property === "amount" ? "Type an amount" : "Type a value"} aria-label={`${name} value`} autoComplete="off" className="field" />;
+  if (property !== "date") return <input autoFocus value={value} onChange={(e) => onChange(e.target.value, 300)} onKeyDown={(e) => { if (e.key === "Enter") onDone(); }} inputMode={property === "amount" || property === "rice" ? "decimal" : undefined} placeholder={property === "amount" ? "Type an amount" : property === "rice" ? "Type the cups of rice" : "Type a value"} aria-label={`${name} value`} autoComplete="off" className="field" />;
 
   if (operator === "empty") return null;
   const dateField = (label: string, date: string, set: (date: string) => void) => <input type="date" value={date} onChange={(e) => set(e.target.value)} min="2000-01-01" max="2099-12-31" aria-label={label} className="field" />;

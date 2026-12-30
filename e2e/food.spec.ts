@@ -73,7 +73,7 @@ test("change, delete, and find food", async ({ page }) => {
   await expect(page.locator("main")).toContainText("1 entry on 1 day in all years");
   await expect(row(page, "Coffee with")).toBeVisible();
   await page.goto("/food?q=100%25");
-  await expect(page.locator("main")).toContainText("0 entries");
+  await expect(page.locator("main")).toContainText("No food has this name.");
 });
 
 test("set a weekly target and see the progress", async ({ page }) => {
@@ -94,30 +94,68 @@ test("set a weekly target and see the progress", async ({ page }) => {
   await expect(page.getByRole("region", { name: "This week" })).toContainText("Vegetables 3 to go 1 of 4 days this week");
 });
 
-test("the meal plan is saved and offered in the food log", async ({ page }) => {
-  await page.goto("/food/plan");
-  const field = page.getByLabel("Breakfast, Friday");
-  await expect(async () => {
-    await field.fill("Eggs, rice, cucumber");
-    await field.press("Enter");
-    await page.reload();
-    await expect(field).toHaveValue("Eggs, rice, cucumber", { timeout: 500 });
-  }).toPass();
-  await expect(page.getByRole("region", { name: "If you follow this plan" })).toContainText("Vegetables1 day");
+test("the oldest day is first and the empty row last, until the order is turned around", async ({ page }) => {
   await page.goto("/food");
-  await expect(page.locator("main")).toContainText("Planned: Eggs, rice, cucumber");
-  await page.getByRole("button", { name: "Use it" }).click();
-  await expect(page.getByLabel("Dish, new entry")).toHaveValue("Eggs, rice, cucumber");
+  await page.getByLabel("Date, new entry").fill("2027-01-10");
+  await add(page, "Lunch", "Tinola");
+  const list = page.getByRole("list", { name: "Food log" }).getByRole("listitem");
+  await expect(list.first()).toContainText("Tinola");
+  await expect(list.last().getByLabel("Dish, new entry")).toBeVisible();
+  await page.getByRole("link", { name: "Date, oldest first" }).click();
+  await expect(page.getByRole("link", { name: "Date, newest first" })).toBeVisible();
+  await expect(list.first().getByLabel("Dish, new entry")).toBeVisible();
+  await expect(list.last()).toContainText("Tinola");
+});
+
+test("filters for any column, kept for the next visit", async ({ page }) => {
+  const filters = page.getByRole("group", { name: "Filters" });
+  await page.goto("/food");
+  await expect(filters.getByRole("button", { name: "Date: This month" })).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+    await page.getByLabel("Filter by").fill("what", { timeout: 500 });
+  }).toPass();
   await page.keyboard.press("Enter");
-  await expect(row(page, "Eggs, rice, cucumber")).toContainText("Egg");
+  const popup = page.getByRole("dialog", { name: "What is in it filter" });
+  await popup.getByLabel("Pork", { exact: true }).check();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(filters.getByRole("button", { name: "Has Pork" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("1 entry on 1 day");
+  await expect(row(page, "Tinola")).toHaveCount(0);
+  // a hidden entry says where it is
+  await add(page, "Snack", "Banana cue");
+  await expect(status(page, "Banana cue").getByRole("link", { name: "See it in January 2027" })).toBeVisible();
+
+  await page.goto("/food/progress");
+  await page.goto("/food");
+  await expect(filters.getByRole("button", { name: "Has Pork" })).toBeVisible();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(row(page, "Tinola")).toBeVisible();
+  await expect(row(page, "Banana cue")).toBeVisible();
+});
+
+test("the progress has a view for a month", async ({ page }) => {
+  await page.goto("/food/progress");
+  await page.getByRole("link", { name: "Month", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Month" })).toHaveValue("01");
+  const focus = page.getByRole("region", { name: "Focus" }).getByRole("listitem").filter({ hasText: "Vegetables" });
+  // the week of January 4 has one lunch without a vegetable, and this week is not finished
+  await expect(focus).toContainText("Week of Jan 4: 0Week of Jan 11: 1");
+  await expect(page.getByRole("region", { name: "Last months" })).toContainText("Chicken or egg");
+  await page.getByRole("combobox", { name: "Month" }).selectOption("March");
+  await expect(page.locator("main")).toContainText("No week of March 2027 is finished yet.");
+  await page.getByRole("link", { name: "This month" }).click();
+  await page.getByRole("link", { name: "Week of Jan 4" }).click();
+  await expect(page.locator("main")).toContainText("Jan 4 to Jan 10, 2027");
 });
 
 test("the food tables fit in narrow windows and on phones", async ({ page }) => {
   for (const width of [320, 375, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ["/food", "/food/progress", "/food/plan"]) {
+    for (const path of ["/food", "/food/progress", "/food/progress?month=2027-01"]) {
       await page.goto(path);
-      const wide = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".food-row > *, .habit-row > *, .weeks-row > *, .plan-row > *")].filter((e) => e.checkVisibility() && e.offsetWidth > 1 && e.scrollWidth > e.offsetWidth + 1).map((e) => e.textContent));
+      const wide = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".food-row > *, .habit-row > *, .weeks-row > *, .month-row > *")].filter((e) => e.checkVisibility() && e.offsetWidth > 1 && e.scrollWidth > e.offsetWidth + 1).map((e) => e.textContent));
       expect(await wide(), `${path} at ${width} px`).toEqual([]);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }

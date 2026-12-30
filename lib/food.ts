@@ -1,3 +1,5 @@
+import { isReady, periodDates, type Filter, type FilterSet } from "./filters.ts";
+import { parsePeso } from "./format.ts";
 import { addDays, periodStart } from "./progress.ts";
 
 // all food rules live here as plain functions, with no database or screen code
@@ -173,5 +175,52 @@ export function nextMeal(isToday: boolean, hour: number, logged: string[]): Meal
   return (mainMeals.find((meal) => !logged.includes(meal)) ?? "Snack") as Meal;
 }
 
-// Monday is 1 and Sunday is 7
-export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+// a week belongs to the month with most of its days, which is the month of its Thursday
+export const weekMonth = (monday: string) => addDays(monday, 3).slice(0, 7);
+
+// the 4 or 5 Mondays of the weeks of a month
+export function monthMondays(month: string) {
+  const first = periodStart(`${month}-04`, "week");
+  return Array.from({ length: 5 }, (_, i) => addDays(first, i * 7)).filter((monday) => weekMonth(monday) === month);
+}
+
+// one habit in the finished weeks of a month. The average leaves out weeks without entries, and the month is met with at least 3 weeks, the same rule as for the next step
+export function habitMonth(weeks: FoodWeek[], habit: string, month: string, thisMonday: string) {
+  const finished = weeks.filter((w) => w.monday < thisMonday && weekMonth(w.monday) === month);
+  const logged = finished.filter((w) => w.loggedDays);
+  const met = finished.filter((w) => w.results[habit].met).length;
+  return { average: logged.length ? logged.reduce((sum, w) => sum + w.results[habit].total, 0) / logged.length : null, met, weeks: finished.filter((w) => w.results[habit].target !== null).length, isMet: met >= 3 };
+}
+
+// filters of the food log
+
+function fits(entry: Food & { dish: string }, { property, operator, value }: Filter, today: string): boolean {
+  if (property === "date") {
+    const { date } = entry;
+    if (operator === "in" || operator === "between") {
+      const { from, to } = operator === "in" ? periodDates(value, today)! : { from: value.split("~")[0], to: value.split("~")[1] };
+      return date >= from && date <= to;
+    }
+    return { on: date === value, before: date < value, after: date > value, until: date <= value, from: date >= value }[operator] ?? false;
+  }
+  if (property === "rice") {
+    const [rice, cups] = [entry.rice, parsePeso(value)];
+    return { is: rice === cups, not: rice !== cups, above: rice > cups, below: rice < cups, least: rice >= cups, most: rice <= cups }[operator]!;
+  }
+  if (property === "dish") {
+    const [dish, text] = [entry.dish.toLowerCase(), value.trim().toLowerCase()];
+    return { contains: dish.includes(text), without: !dish.includes(text), is: dish === text, not: dish !== text, starts: dish.startsWith(text), ends: dish.endsWith(text) }[operator]!;
+  }
+  const own = property === "meal" ? [entry.meal] : entry.items;
+  const chosen = value.split(",");
+  return operator === "all" ? chosen.every((name) => own.includes(name)) : chosen.some((name) => own.includes(name)) === (operator === "is");
+}
+
+export function matchingFood<T extends Food & { dish: string }>(entries: T[], { filters, any }: FilterSet, today: string) {
+  const ready = filters.filter(isReady);
+  if (!ready.length) return entries;
+  return entries.filter((e) => (any ? ready.some((f) => fits(e, f, today)) : ready.every((f) => fits(e, f, today))));
+}
+
+// every word of the search has to be in the name or in what is in the food
+export const searchFood = <T extends Food & { dish: string }>(entries: T[], search: string) => entries.filter((e) => search.toLowerCase().split(/\s+/).every((word) => [e.dish, ...e.items].some((text) => text.toLowerCase().includes(word))));

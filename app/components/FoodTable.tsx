@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { deleteFood, saveFood } from "@/app/food/actions";
+import { filterQuery, monthFilter } from "@/lib/filters";
 import { isBalanced, mainMeals } from "@/lib/food";
 import { formatDate, formatNumber } from "@/lib/format";
 import { ErrorText } from "./ErrorText";
@@ -11,13 +13,17 @@ import { useSave } from "./useSave";
 
 const longDate = (date: string) => formatDate(date, { month: "long", day: "numeric", year: "numeric" });
 
-// the newest day is first, so today is always next to the empty row at the top
-export function FoodTable({ entries, dishes, planned, newDate, now, hour, canAdd, children }: { entries: Entry[]; dishes: KnownDish[]; planned: Record<string, string>; newDate: string; now: string; hour: number; canAdd: boolean; children?: React.ReactNode }) {
+// the empty row is next to the newest day, as in the expense table. entries are the ones that match the filters, and logged has all entries of these days
+export function FoodTable({ entries, logged, dishes, newestFirst, newDate, now, hour, canAdd, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; children?: React.ReactNode }) {
   const [date, setDate] = useState(newDate);
   const [added, setAdded] = useState<{ count: number; dish: string; date: string }>();
   const [deleted, setDeleted] = useState<Entry>();
   const { error, pending, save } = useSave();
-  const info: FormInfo = { now, hour, logged: entries, known: new Map(dishes.map((d) => [d.dish.toLowerCase(), d])), planned };
+  const info: FormInfo = { now, hour, logged, known: new Map(dishes.map((d) => [d.dish.toLowerCase(), d])) };
+  // the filters can hide what was just added
+  const isShown = added && entries.some((e) => e.dish === added.dish && e.date === added.date);
+  // the row starts again after each entry, with the same date
+  const newRow = canAdd && <li className="row"><FoodForm key={added?.count ?? 0} info={info} date={date} focus={added ? "dish" : undefined} onSaved={handleAdded} /></li>;
 
   function handleAdded(form: FormData) {
     const day = String(form.get("date"));
@@ -40,24 +46,24 @@ export function FoodTable({ entries, dishes, planned, newDate, now, hour, canAdd
       <div aria-hidden className="food-row table-head mt-4">
         {["Date", "Meal", "Dish", "Rice", "What is in it"].map((name) => <span key={name} className={`px-2 py-1 ${name === "Rice" ? "text-right" : ""}`}>{name}</span>)}
       </div>
-      {/* the row starts again after each entry, with the same date */}
-      {canAdd && <div className="max-lg:mt-4 lg:border-b lg:border-control-border"><FoodForm key={added?.count ?? 0} info={info} date={date} focus={added ? "dish" : undefined} onSaved={handleAdded} /></div>}
-      <div role="status" className="text-sm text-muted *:py-1.5 lg:*:px-2">
-        {added && <p>Added {added.dish}{added.date !== now && `, ${longDate(added.date)}`}.</p>}
-        {deleted && <p>Deleted {deleted.dish}.<button onClick={undo} disabled={pending} className="text-button">Undo</button></p>}
-      </div>
-      <ErrorText>{error}</ErrorText>
-      <ul aria-label="Food log">
+      <ul aria-label="Food log" className="max-lg:mt-4">
+        {newestFirst && newRow}
         {entries.map((entry, i) => {
           const starts = entries[i - 1]?.date !== entry.date;
-          const day = starts ? entries.filter((e) => e.date === entry.date) : [];
+          const day = starts ? logged.filter((e) => e.date === entry.date) : [];
           // a meal can have several rows, and its first one says that it is balanced
           const isFirst = starts || entries[i - 1].meal !== entry.meal;
-          const balanced = isFirst && mainMeals.includes(entry.meal) && isBalanced(entries.filter((e) => e.date === entry.date && e.meal === entry.meal));
+          const balanced = isFirst && mainMeals.includes(entry.meal) && isBalanced(logged.filter((e) => e.date === entry.date && e.meal === entry.meal));
           return <FoodRow key={entry.id} entry={entry} info={info} starts={starts} ends={entries[i + 1]?.date !== entry.date} dayRice={day.reduce((sum, e) => sum + e.rice, 0)} balanced={balanced} onDelete={() => remove(entry)} />;
         })}
         {children && <li className="row">{children}</li>}
+        {!newestFirst && newRow}
       </ul>
+      <div role="status" className="min-h-8 pt-1 text-sm text-muted">
+        {added && <>Added {added.dish}{added.date !== now && `, ${longDate(added.date)}`}.{!isShown && <> <Link href={`/food?${new URLSearchParams(filterQuery(monthFilter(added.date.slice(0, 7))))}`} className="link">See it in {formatDate(added.date, { month: "long", year: "numeric" })}</Link></>}</>}
+        {deleted && <>Deleted {deleted.dish}.<button onClick={undo} disabled={pending} className="text-button">Undo</button></>}
+      </div>
+      <ErrorText>{error}</ErrorText>
     </>
   );
 }
