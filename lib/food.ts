@@ -1,0 +1,177 @@
+import { addDays, periodStart } from "./progress.ts";
+
+// all food rules live here as plain functions, with no database or screen code
+
+export const meals = ["Breakfast", "Lunch", "Dinner", "Snack", "Fruits", "Drink"] as const;
+export const mainMeals: readonly string[] = meals.slice(0, 3);
+export type Meal = (typeof meals)[number];
+export type Food = { date: string; meal: string; rice: number; items: string[] };
+
+// what an entry can have in it, in the order of the tags
+export const itemGroups = {
+  "Eat more": ["Vegetables", "Fruit"],
+  Limit: ["Fried or fast food", "Sugary drink", "Processed meat", "Sweets"],
+  Protein: ["Pork", "Beef", "Chicken", "Egg", "Fish", "Tofu", "Other meat"],
+  Carbs: ["Noodles", "Bread", "Pasta", "Potato", "Pizza", "Pastry", "Other carbs"],
+  Drink: ["Water", "Coffee", "Tea", "Soft drink", "Juice", "Milk", "Milk tea", "Shake", "Yogurt", "Fruit drink", "Alcohol"],
+  Where: ["Meal prep", "Eating out"],
+};
+export const allItems: string[] = Object.values(itemGroups).flat();
+
+// the words to look for in a dish, and the phrases to ignore because they would give a wrong match
+const words: Record<string, [RegExp, RegExp?]> = {
+  Vegetables: [/gulay|veg|lettuce|cucumber|tomato|cabbage|kangkong|talong|eggplant|okra|togue|toge|carrot|zucchini|pak ?choy|bok choy|pechay|kalabasa|sitaw|baguio beans|ampalaya|labanos|singkamas|langka|puso ng saging|gising|chopseuy|broc+oll?i|spinach|patola|talbos|sh?akshuka|chakshuka|salad/, /carrot cake|cucumber juice|tomato penne|langka turon|potato salad|salad dressing|spinach pizza|creamy spinach/g],
+  Fruit: [/watermelon|orange|dalandan|papaya|pomelo|mango|grapes|kiat|apple|pears|dragonfruit|melon|avocado|strawberry|rambutan|kiwi|blueberry|fruits|lychee|banana/, /avocadoria|orange curry|orange juice|(dalandan|pomelo) soft drink|pomelo soda|watermelon (drink|shake)|peach mango pie|mango (pie|grahams?|gummy)|mango,|apple pie|banana (cue|bread|chips)/g],
+  Pork: [/pork|sisig|liempo|tonkatsu|chashu|katsudon|bicol express|dinakdakan|humba|menudo|lechong|lechon|spam|longganiza|hungarian|bacon|\bham\b|hotdog|\bbbq|baboy|shanghai|siomai|dumpling|gyoza|mandu|butao|kakuni|bopis|igado|pepperoni|bacsilog|tonkotsu|menchi|rosu|charsiew|koor moo yang|bulaklak|sausage|adobo\b|xiao long bao/, /(chicken|tuna|tofu) sisig|sisig hooray|chicken spam|chicken bbq|reyes bbq|chicken bopis|fish sausage|kangkong adobo|chicken (breast )?adobo|gizzard adobo|chicken siomai|siomai wrapper|pork floss|beef lechon/g],
+  Beef: [/beef|steak|pares|bulalo|kare-?kare|gyudon|tapa\b|kebab|kofta|baka|nilaga\b|burger|whopper|sukiyaki|caldereta|kaldereta|shawarma|birria|mechado/, /pork (chop )?(steak|caldereta|kaldereta|kare-kare|bulalo|nilaga|sukiyaki)|pork ribs nilaga|chicken (caldereta|fillet burger|tapa)|yellowfin steak|burger king|minute burger|omelette burger|dokito burger/g],
+  Chicken: [/chicken|inasal|wings|karaage|tinola|manok|pecho|balunbalunan|gizzard|cordon bleu|dokito/, /chicken noodles|chicken broth/g],
+  Egg: [/\beggs?\b|omelette|eggdesal|sh?akshuka|chakshuka|bacsilog|balut/, /salted egg chicken|salted and egg/g],
+  Fish: [/fish|bangus|daing|tuna|mackerel|isda|shrimp|pusit|squid|tahong|crab|salmon|tulingan|tuyo|tilapia|tanigue|calamar|prawn|sushi|scampi|yellowfin/, /squid ball|fishball|imitation crab|crab stick|fish cake|sushi pizza/g],
+  Tofu: [/tofu|tokwa|munggo|hummus/],
+  "Other meat": [/\bmeats?\b/],
+  "Fried or fast food": [/frankies|jollibee|mcdo|popeyes|chowking|burger king|minute burger|taco bell|potato corner|mang inasal|andok|chooks to go|lawson|24 chicken|pizza|supreme burger steak|burger|fries|poptato|nuggets|fried|tonkatsu|katsu|karaage|lumpia|shanghai|spring roll|calamar|cordon bleu|wings|kwek|tokneneng|kikiam|fishball|squid ball|chicharon|pritong|poppers|chicken strips|chicken tenders|cheese ?s?ticks|empanada|turon|kawali|hash brown|yabu/, /fried rice|fried eggs?\b|fried noodles|pizza bread/g],
+  Sweets: [/donut|doughnut|glazed|\bcake|cheesecake|cookie|ice cream|gumm|chips|lay's|popcorn|cheetos|cheezy|marty|dingdong|crispy nuts|junk food|sitk-o|churros|churos|butterscotch|crinkles|leche flan|mango pie|apple pie|lava puff|j pops|danish|grahams|biscuits|halo-halo|avocadoria|ube bar|pudding|maja blanca|custart|cokefloat|crema de leche|ilao|chocolate/, /hot chocolate|fish cake|cheezy af|pancake|cake bar|dunkin donuts|panda cheesecake|chips and salad/g],
+  "Processed meat": [/hungarian|spam|longganiza|hotdog|bacon|\bham\b|sausage|corned beef|pepperoni|meatloaf|bacsilog/, /fish sausage/g],
+  "Sugary drink": [/coke|coca-cola|cola\b|royal|sprite|pepsi|mountain dew|gatorade|pocari|sting|popple|soda|soft drink|iced tea|nestea|lemonade|juice|shake|milk ?tea|tuki panda|fruitas|frappe|spanish latte|oreo latte|butter cream latte|hot chocolate|oldtown|goldtown|malaysian coffee|vanilla coffee|hazelnut|mango coco|watermelon drink|matcha cloud|strawberry milk/],
+  Noodles: [/noodle|ramen|ramyun|palabok|pansit|pancit|udon|mami\b|buldak/],
+  Bread: [/bread|pita|pandesal|eggdesal|sandwich|toast|burger|whopper/, /burger king|minute burger|burger steak/g],
+  Pasta: [/pasta|spaghetti|carbonara|lasagna/],
+  Potato: [/potato|fries|hash brown/, /potato corner/g],
+  Pizza: [/pizza/, /pizza bread/g],
+  Pastry: [/donut|doughnut|\bcake|pastry|croissant|cookie/, /fish cake/g],
+  Water: [/\bwater\b/],
+  Coffee: [/coffee|nescafe|latte|americano|cappuccino|espresso|frappe/, /coffee ?mate/g],
+  Tea: [/\btea\b|matcha/, /milk ?tea/g],
+  "Soft drink": [/coke|coca-cola|cola\b|royal|sprite|pepsi|mountain dew|soda|soft drink/],
+  Juice: [/juice|lemonade/],
+  Milk: [/\bmilk\b|oatside/, /milk ?tea/g],
+  "Milk tea": [/milk ?tea/],
+  Shake: [/shake/],
+  Yogurt: [/yakult|yogh?urt/],
+  Alcohol: [/alcohol|beer|wine|soju|margarita|cocktail/],
+  "Meal prep": [/meal ?prep|pita wrap ?[-,;:]/],
+  "Eating out": [/frankies|jollibee|mcdo|popeyes|chowking|burger king|minute burger|taco bell|potato corner|mang inasal|andok|chooks to go|24 chicken|yabu|starbucks|zus coffee|krispy kreme|\bjco\b|italianni|ramen nagi|ippudo|manam/],
+};
+
+// finds what is in a dish from its name
+export function findItems(dish: string, meal: string) {
+  const text = dish.toLowerCase().replaceAll("’", "'").replace(/\s+/g, " ");
+  const has = (item: string) => words[item][0].test(words[item][1] ? text.replace(words[item][1], " ") : text);
+  const isDrink = meal === "Drink";
+  // sugar counts only in a drink, and sweetener tablets do not count
+  const sugar = (isDrink || has("Coffee") || has("Tea")) && /sugar/.test(text.replace(/artificial (tablet )?sugar|[12] tablets? of sugar|(no|without|w\/o) sugar/g, " "));
+  return Object.keys(words).filter((item) => (item === "Sugary drink" ? has(item) || sugar : has(item) && !(isDrink && (item === "Fruit" || item === "Fried or fast food"))));
+}
+
+export const inOrder = (items: string[]) => allItems.filter((item) => items.includes(item));
+
+const hasAny = (entries: Food[], items: string[]) => entries.some((e) => e.items.some((item) => items.includes(item)));
+
+// a main meal is everything logged under the same day and the same breakfast, lunch, or dinner
+export function mealParts(entries: Food[]) {
+  return { carbs: entries.some((e) => e.rice > 0) || hasAny(entries, itemGroups.Carbs), protein: hasAny(entries, itemGroups.Protein), vegetables: hasAny(entries, ["Vegetables"]) };
+}
+export const isBalanced = (entries: Food[]) => Object.values(mealParts(entries)).every(Boolean);
+
+// weekly habits
+
+type Habit = { key: string; name: string; rule: "at least" | "at most"; unit: "days" | "meals"; focus?: boolean; tip: string; count: (day: Food[], dayMeals: Food[][]) => number };
+
+const dayWith = (item: string) => (day: Food[]) => Number(hasAny(day, [item]));
+const mealsWith = (...items: string[]) => (_: Food[], dayMeals: Food[][]) => dayMeals.filter((meal) => hasAny(meal, items)).length;
+
+export const habits: Habit[] = [
+  { key: "vegetables", name: "Vegetables", rule: "at least", unit: "days", focus: true, tip: "No plate without a vegetable. Cucumber, tomato, or leftover togue is enough.", count: dayWith("Vegetables") },
+  { key: "sugary", name: "Sugary drinks", rule: "at most", unit: "days", focus: true, tip: "No sugar in homemade coffee, and water with meals outside.", count: dayWith("Sugary drink") },
+  { key: "fruit", name: "Fruit", rule: "at least", unit: "days", focus: true, tip: "Buy fruit with the weekly groceries, and eat it with lunch.", count: dayWith("Fruit") },
+  { key: "balanced", name: "Balanced meals", rule: "at least", unit: "meals", tip: "Carbs, protein, and vegetables. Prepare food on Sunday for at least 3 days.", count: (_, dayMeals) => dayMeals.filter(isBalanced).length },
+  { key: "fried", name: "Fried or fast food", rule: "at most", unit: "days", tip: "Pick the days before the week starts.", count: dayWith("Fried or fast food") },
+  { key: "pork", name: "Pork", rule: "at most", unit: "meals", tip: "Replace one pork meal with tofu, and another with fish.", count: mealsWith("Pork") },
+  { key: "processed", name: "Processed meat", rule: "at most", unit: "days", tip: "Buy sausage only once or twice a month.", count: dayWith("Processed meat") },
+  { key: "tofu", name: "Tofu and plants", rule: "at least", unit: "meals", tip: "", count: mealsWith("Tofu") },
+  { key: "fish", name: "Fish and seafood", rule: "at least", unit: "meals", tip: "", count: mealsWith("Fish") },
+  { key: "rice", name: "High-rice days", rule: "at most", unit: "days", tip: "4 or more cups of rice in one day.", count: (day) => Number(day.reduce((sum, e) => sum + e.rice, 0) >= 4) },
+  { key: "chicken", name: "Chicken or egg", rule: "at least", unit: "meals", tip: "", count: mealsWith("Chicken", "Egg") },
+];
+
+export type FoodTarget = { habit: string; startDate: string; amount: number | null; isStep: boolean };
+export type HabitWeek = { target: number | null; total: number; byDay: number[]; met: boolean };
+export type FoodWeek = { monday: string; loggedDays: number; results: Record<string, HabitWeek> };
+// weeksMet is empty for a target that starts on its date in any case
+export type NextStep = { amount: number | null; startDate: string; weeksMet: number | null };
+
+// a limit is easy to keep in a week that was not logged, so it needs at least 4 days with entries
+const isMet = (habit: Habit, total: number, target: number | null, loggedDays: number) => target !== null && (habit.rule === "at least" ? total >= target : loggedDays >= 4 && total <= target);
+
+export const targetText = (habit: Pick<Habit, "rule" | "unit">, amount: number | null) => (amount === null ? "No target" : `${habit.rule} ${amount} ${amount === 1 ? habit.unit.slice(0, -1) : habit.unit}`);
+
+// the Monday of the first entry or target, but never later than the given Monday
+export function firstFoodMonday(entries: { date: string }[], targets: { startDate: string }[], latest: string) {
+  const first = [...entries.map((e) => e.date), ...targets.map((t) => t.startDate)].reduce((a, b) => (a < b ? a : b), latest);
+  return periodStart(first, "week");
+}
+
+// goes through all weeks from the first Monday to the last one. The next step of a target starts on its date, but only after the target before it was met in 3 of the last 4 weeks
+export function foodWeeks(entries: Food[], targets: FoodTarget[], first: string, last: string) {
+  const days = Map.groupBy(entries, (e) => e.date);
+  const weeks: FoodWeek[] = [];
+  for (let monday = first; monday <= last; monday = addDays(monday, 7)) {
+    const dates = Array.from({ length: 7 }, (_, i) => days.get(addDays(monday, i)) ?? []);
+    weeks.push({ monday, loggedDays: dates.filter((d) => d.length).length, results: {} });
+    const dayMeals = dates.map((day) => mainMeals.map((name) => day.filter((e) => e.meal === name)).filter((meal) => meal.length));
+    for (const habit of habits) {
+      const byDay = dates.map((day, i) => habit.count(day, dayMeals[i]));
+      weeks.at(-1)!.results[habit.key] = { target: null, total: byDay.reduce((a, b) => a + b, 0), byDay, met: false };
+    }
+  }
+
+  const next: Record<string, NextStep | undefined> = {};
+  for (const habit of habits) {
+    const own = targets.filter((t) => t.habit === habit.key).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    let at = -1;
+    let amount: number | null = null;
+    // the weeks since the target changed, true when it was met
+    let since: boolean[] = [];
+    const weeksMet = () => since.slice(-4).filter(Boolean).length;
+    for (const { monday, loggedDays, results } of weeks) {
+      const chosen = own.findLastIndex((t) => !t.isStep && t.startDate <= monday);
+      if (chosen > at) {
+        if (own[chosen].amount !== amount) since = [];
+        [at, amount] = [chosen, own[chosen].amount];
+      }
+      while (own[at + 1]?.isStep && own[at + 1].startDate <= monday) {
+        const step = own[at + 1].amount!;
+        const isHarder = amount === null || (habit.rule === "at least" ? step > amount : step < amount);
+        if (isHarder && amount !== null && weeksMet() < 3) break;
+        if (isHarder) [amount, since] = [step, []];
+        at++;
+      }
+      const result = results[habit.key];
+      result.target = amount;
+      result.met = isMet(habit, result.total, amount, loggedDays);
+      since.push(result.met);
+    }
+    const later = own.slice(at + 1).find((t) => t.amount !== amount);
+    if (later) next[habit.key] = { amount: later.amount, startDate: later.startDate, weeksMet: later.isStep ? weeksMet() : null };
+  }
+  return { weeks, next };
+}
+
+// the result of a habit in words, isOver means that the week is finished
+export function resultWords(habit: Habit, { target, total, met }: HabitWeek, loggedDays: number, isOver: boolean) {
+  if (target === null) return "";
+  if (!loggedDays) return isOver ? "No entries" : habit.rule === "at least" ? `${target} to go` : `${target} left`;
+  if (habit.rule === "at least") return met ? "Met" : isOver ? "Not met" : `${target - total} to go`;
+  if (total > target) return "Over";
+  if (isOver) return met ? "Met" : "Too few logs";
+  return total === target ? "At the limit" : `${target - total} left`;
+}
+
+// the meal to start with: by the hour for today, or else the first main meal that is not logged yet
+export function nextMeal(isToday: boolean, hour: number, logged: string[]): Meal {
+  if (isToday) return hour < 11 ? "Breakfast" : hour < 15 ? "Lunch" : hour < 18 ? "Snack" : "Dinner";
+  return (mainMeals.find((meal) => !logged.includes(meal)) ?? "Snack") as Meal;
+}
+
+// Monday is 1 and Sunday is 7
+export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;

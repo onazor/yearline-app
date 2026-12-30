@@ -2,7 +2,7 @@
 
 # Yearline
 
-A yearly goal and expense tracking app for one user. Used on a laptop for planning and on a phone for quick logging. The menu has two parts: Goals and Expenses.
+A yearly goal, expense, and food tracking app for one user. Used on a laptop for planning and on a phone for quick logging. The menu has three parts: Goals, Expenses, and Food.
 
 A goal is created once per year. Quarter and month pages are filtered views of it. Never copy a goal for each quarter.
 
@@ -27,6 +27,8 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `lib/filters.ts` and `app/components/ExpenseFilters.tsx`: the filters of the expense table
 - `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
 - `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
+- `lib/food.ts`: all food rules, as plain functions with tests in `tests/food.test.ts`: the words that tell what is in a dish, balanced meals, and the weekly habits
+- `lib/food-import.ts` and `scripts/import-food.ts`: import of the food table from Notion, with the targets and the meal plan from a JSON file
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
 - `lib/goals.ts`: loads goals with their targets, steps, and logs
 - `lib/format.ts`: text for numbers, dates, and results
@@ -36,7 +38,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login
 - `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
 - `lib/seed.ts`: starting data for 2027
-- `yearline.db` and `expenses.db`: private data. Never commit them, and never delete them or run tests on them. The repository is public, so never commit real expenses, limits, or exports either.
+- `yearline.db` and `expenses.db`: private data. Never commit them, and never delete them or run tests on them. The repository is public, so never commit real expenses, limits, food logs, food targets, or exports either.
 
 ## Code style
 
@@ -86,6 +88,18 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Only old rows from Notion can be without a date. They show under "No date".
 - An import adds only what is not in the database yet, and equal rows count separately. A row that was changed in the app after the import would be added again.
 - A category with expenses cannot be deleted.
+
+## Food rules
+
+- The food tables are in the goals database. One row is one dish or drink, with a meal, cups of rice, and what is in it (`items`).
+- What is in a dish comes from its name (`findItems`), or from the last time the same dish was logged (except water, which depends on the day). A tick by hand always wins. The words are the same as in the food notebook of the owner, so the numbers of both agree. A new word needs a check for wrong matches, such as "mango pie" for fruit.
+- The form asks one short question at most: whether a meal without vegetables had one, and whether a coffee or tea had sugar.
+- A main meal is everything logged under the same day and the same breakfast, lunch, or dinner. It is balanced with carbs, protein, and vegetables. Drinks never count as fruit or fried food.
+- The newest day is first, and the empty row is above it. The search looks at names and at what is in the food, in all years.
+- Weekly habits (`habits`) count days or meals from Monday to Sunday. Results are always calculated, never stored. A limit counts as met only in a finished week with entries on at least 4 days.
+- A target applies from its Monday, so weeks before it keep their result. A target with `isStep` starts on its date only after the target before it was met in 3 of the last 4 weeks, and never makes a target easier. A change by hand starts this week.
+- Green is for food to eat more of, and orange for food to limit. There is always a word, tick, or number next to it. "Over" is plain information, not a warning.
+- The meal plan is one usual week. Weekday 0 holds the shopping list. The food log offers the planned dish of the day as text, not as a row of buttons.
 
 ## Login
 

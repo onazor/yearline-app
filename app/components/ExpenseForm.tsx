@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { saveExpense } from "@/app/expenses/actions";
 import type { Category } from "@/lib/budget";
 import type { Expense } from "@/lib/expenses";
 import { CategoryPicker } from "./CategoryPicker";
 import { formatDate } from "@/lib/format";
 import { ErrorText } from "./ErrorText";
+import { useLeaveRow } from "./useLeaveRow";
 import { useSave } from "./useSave";
 
 export type Field = "date" | "name" | "amount" | "category";
@@ -14,34 +15,17 @@ export type Field = "date" | "name" | "amount" | "category";
 // one row of the table as a form, for a new expense or for changing one. On a laptop, the fields look like the cells above them. Leaving a changed row saves it, as in Notion
 export function ExpenseForm({ expense, categories, date, category, focus, onSaved, onLeave, onDelete }: { expense?: Expense; categories: Category[]; date: string; category: string; focus?: Field; onSaved: (form: FormData, left: boolean) => void; onLeave?: (byKeyboard: boolean) => void; onDelete?: () => void }) {
   const form = useRef<HTMLFormElement>(null);
-  const first = useRef("");
-  const left = useRef(false);
   const [day, setDay] = useState(date);
   const { error, pending, save } = useSave();
-  const text = () => JSON.stringify([...new FormData(form.current!)]);
-  useEffect(() => { first.current = text(); }, []);
+  const { leave, takeLeft } = useLeaveRow(form, pending, onLeave);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (pending) return;
     const data = new FormData(form.current!);
-    const byLeaving = left.current;
-    left.current = false;
+    const byLeaving = takeLeft();
     save(() => saveExpense(expense?.id ?? null, data), () => onSaved(data, byLeaving));
   }
-
-  function leave() {
-    if (!onLeave || pending || !form.current) return;
-    if (text() === first.current) return onLeave(false);
-    left.current = true;
-    form.current.requestSubmit();
-  }
-  useEffect(() => {
-    if (!onLeave) return;
-    const handlePress = (event: PointerEvent) => { if (!form.current?.contains(event.target as Node)) leave(); };
-    window.addEventListener("pointerdown", handlePress);
-    return () => window.removeEventListener("pointerdown", handlePress);
-  });
 
   const name = expense?.name ?? "new expense";
   return (

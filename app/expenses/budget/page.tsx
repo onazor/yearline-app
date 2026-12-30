@@ -34,7 +34,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/expenses/
     <>
       <h1>Budget</h1>
       <div className="mt-4 flex flex-wrap items-center gap-x-3">
-        <MonthSelect month={month} years={years} />
+        <MonthSelect month={month} years={years} path="/expenses/budget" label="Month of the budget" />
         {month !== thisMonth && <Link href="/expenses/budget" className="link">This month</Link>}
       </div>
       <SpendingSummary spent={total.spent} limit={total.limit} month={month} today={today()}>spent{total.limit === null && ", and no limits are set for this month"}</SpendingSummary>

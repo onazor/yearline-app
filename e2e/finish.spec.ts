@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/expenses", "/expenses/budget", "/missing"];
+const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/expenses", "/expenses/budget", "/food", "/food/progress", "/food/plan", "/missing"];
 
 // opens every closed form except the filters, which open one at a time, and tries again when a click came before the page was ready
 async function openAll(page: Page) {
@@ -112,7 +112,7 @@ test("export all data and the logs", async ({ page }) => {
   const json = await download("Download all data as JSON");
   expect(json.name).toBe("yearline-2027-01-15.json");
   const data = JSON.parse(json.text);
-  expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews", "expenseCategories", "expenses", "limits"]);
+  expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews", "expenseCategories", "expenses", "limits", "foodEntries", "foodTargets", "foodPlan"]);
   expect(data.goals.filter((g: { year: number }) => g.year === 2027)).toHaveLength(21);
 
   const csv = await download("Download logs as CSV");

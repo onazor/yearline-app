@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, unique, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import { meals } from "./food.ts";
 
 export const categories = ["Learning", "Career", "Health", "Finance", "Relationship", "Personal"] as const;
 
@@ -68,6 +69,35 @@ export const reviews = sqliteTable("reviews", {
   gotInTheWay: text("got_in_the_way").notNull().default(""),
   toChange: text("to_change").notNull().default(""),
 }, (t) => [unique("reviews_year_month").on(t.year, t.month)]);
+
+// one row per dish or drink, items are names from lib/food.ts
+export const foodEntries = sqliteTable("food_entries", {
+  id: integer("id").primaryKey(),
+  date: text("date").notNull(),
+  meal: text("meal", { enum: meals }).notNull(),
+  dish: text("dish").notNull(),
+  // cups of rice
+  rice: real("rice").notNull().default(0),
+  items: text("items", { mode: "json" }).$type<string[]>().notNull(),
+  note: text("note").notNull().default(""),
+}, (t) => [index("food_entries_date").on(t.date)]);
+
+// a weekly food target from a Monday on, and null means no target. A step waits until the target before it goes well
+export const foodTargets = sqliteTable("food_targets", {
+  id: integer("id").primaryKey(),
+  habit: text("habit").notNull(),
+  startDate: text("start_date").notNull(),
+  amount: integer("amount"),
+  isStep: integer("is_step", { mode: "boolean" }).notNull().default(false),
+}, (t) => [unique("food_targets_habit_start").on(t.habit, t.startDate)]);
+
+// the meals of a usual week, Monday is 1. Weekday 0 holds the shopping list
+export const foodPlan = sqliteTable("food_plan", {
+  id: integer("id").primaryKey(),
+  weekday: integer("weekday").notNull(),
+  meal: text("meal").notNull(),
+  dish: text("dish").notNull(),
+}, (t) => [unique("food_plan_weekday_meal").on(t.weekday, t.meal)]);
 
 export const goalRelations = relations(goals, ({ many }) => ({ targets: many(targets), steps: many(steps), logs: many(logs) }));
 export const targetRelations = relations(targets, ({ one }) => ({ goal: one(goals, { fields: [targets.goalId], references: [goals.id] }) }));

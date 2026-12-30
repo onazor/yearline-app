@@ -16,6 +16,8 @@
   --accent: light-dark(#2383e2, #4a9ae0);
   --action: #1b6ec2;
   --signal-error: light-dark(#b3372f, #ff8f84);
+  /* the days with something to limit */
+  --limit: light-dark(#d9822b, #d08a45);
   /* the part of a bar that is over its limit */
   --over: light-dark(#e0584c, #e8695d);
 
@@ -102,6 +104,11 @@
   .expense-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[minmax(10rem,10.5rem)_minmax(10rem,1fr)_minmax(7.5rem,9rem)_minmax(9.5rem,12rem)_minmax(7rem,8rem)] lg:gap-x-0; }
   .expense-cell { @apply lg:border-l lg:border-line; }
   .budget-row { @apply grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(10rem,13rem)_minmax(7rem,9.5rem)_minmax(7rem,8rem)_minmax(6rem,1fr)_minmax(7.5rem,8.5rem)_6.5rem]; }
+  /* one entry of the food log, one weekly habit, and one habit over several weeks: table rows on a laptop, stacked on a phone */
+  .food-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 lg:grid-cols-[minmax(9.5rem,10.5rem)_7rem_minmax(11rem,1fr)_4rem_minmax(11.5rem,20rem)] lg:gap-x-0; }
+  .habit-row { @apply grid grid-cols-7 lg:grid-cols-[minmax(11rem,1fr)_minmax(8rem,10rem)_repeat(7,minmax(2.25rem,3.5rem))_minmax(7rem,8rem)]; }
+  .weeks-row { @apply grid grid-cols-8 lg:grid-cols-[minmax(9rem,1fr)_repeat(8,minmax(3.25rem,4rem))_minmax(8rem,14rem)]; }
+  .plan-row { @apply grid grid-cols-1 lg:grid-cols-[7rem_repeat(3,minmax(0,1fr))_minmax(0,0.6fr)]; }
   /* the column names, white on a color near black as on the Year page, stay visible while scrolling */
   .table-head { @apply sticky top-0 z-1 bg-(--table-head) text-xl font-bold text-white max-lg:hidden; }
   /* a filter button, blue while the filter is in use */
