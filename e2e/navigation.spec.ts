@@ -178,6 +178,12 @@ test("goal names on the year page stay readable in a narrow window with the side
       return [...(name.offsetWidth < 160 ? [`name is ${name.offsetWidth} px wide`] : []), ...[...row.children].filter((e) => e.scrollWidth > (e as HTMLElement).offsetWidth).map((e) => `too wide: ${e.textContent}`)];
     }));
     expect(problems, `at ${width} px`).toEqual([]);
+    // the column names, categories, and goals of both tables have the same columns
+    for (const [path, name] of [["/2027/q1", "quarter-row"], ["/2027", "year-row"]]) {
+      await page.goto(path);
+      const columns = await page.locator(`.${name}`).evaluateAll((rows) => [...new Set(rows.map((row) => getComputedStyle(row).gridTemplateColumns.split(" ").map((c) => Math.round(parseFloat(c))).join(" ")))]);
+      expect(columns, `${path} at ${width} px`).toHaveLength(1);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });

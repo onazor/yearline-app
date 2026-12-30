@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Arrow } from "@/app/components/FoodCells";
 import { Tick } from "@/app/components/FoodTags";
-import { CategoryName } from "@/app/components/CategoryName";
+import { CategoryRow } from "@/app/components/CategoryRow";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { StepList } from "@/app/components/StepList";
 import { StatusTag } from "@/app/components/StatusTag";
@@ -60,13 +60,13 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
       {!allGoals.length && <p className="mt-6">No goals for {year} yet.</p>}
 
       {active.length > 0 && (
-        <div aria-hidden className="quarter-row sticky top-0 z-1 mt-4 bg-(--table-head) text-xl font-bold text-white max-lg:hidden">
-          {["Goal", "Status", `Q${quarter}`, ...months.map(monthName)].map((name, i) => <span key={name} className={i ? "cell truncate lg:border-white/25 lg:py-1" : "px-2 py-1"}>{name}</span>)}
+        <div aria-hidden className="quarter-row table-head mt-4">
+          {["Goal", "Status", `Q${quarter}`, ...months.map((m) => monthName(m, "short"))].map((name, i) => <span key={name} className={i ? "cell lg:border-transparent lg:py-1" : "px-2 py-1"}>{name}{isNow && name === monthName(monthOf(now), "short") && <span className="ml-1.5 text-xs font-normal">Now</span>}</span>)}
         </div>
       )}
       {categories.filter((c) => active.some((g) => g.category === c)).map((c) => (
         <section key={c} aria-label={c} className="mt-8 lg:mt-0">
-          <h2 className="category-row lg:mx-0"><CategoryName name={c} /></h2>
+          <CategoryRow goals={active.filter((g) => g.category === c)} now={now} row="quarter-row" />
           <ul>
             {active.filter((g) => g.category === c).map((g) => (
               <li key={g.id} className="quarter-row row text-sm max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:py-3">
@@ -94,7 +94,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
   );
 }
 
-const monthName = (month: number) => formatDate(`2027-${String(month).padStart(2, "0")}-01`, { month: "long" });
+const monthName = (month: number, length: "long" | "short" = "long") => formatDate(`2027-${String(month).padStart(2, "0")}-01`, { month: length });
 
 function QuarterTotal({ goal, quarter }: { goal: Goal; quarter: number }) {
   const total = addUp(goalResults(goal).filter((r) => r.quarter === quarter));

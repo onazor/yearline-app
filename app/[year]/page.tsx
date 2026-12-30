@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CategoryName } from "@/app/components/CategoryName";
+import { CategoryRow } from "@/app/components/CategoryRow";
 import { Filters } from "@/app/components/Filters";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { StatusTag } from "@/app/components/StatusTag";
@@ -11,7 +11,7 @@ import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, followsPlan, goalResults, notPlanned, statusText, yearResult, type Goal } from "@/lib/goals";
-import { addUp, isYearly, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
+import { addUp, isYearly, quarterOf, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
 
 const statuses = ["On track", "Behind", "Not started", "Done", "Paused", "Dropped"];
@@ -62,8 +62,8 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
 
       {/* the column names stay visible while scrolling, a phone has quarter labels in each goal instead */}
       {shown.length > 0 && (
-        <div aria-hidden className="year-row sticky top-0 z-1 mt-3 bg-(--table-head) text-xl font-bold text-white max-lg:hidden">
-          {["Goal", "Status", "Full year", "Q1", "Q2", "Q3", "Q4"].map((name, i) => <span key={name} className={i ? "cell lg:border-white/25 lg:py-1" : "px-2 py-1"}>{name}</span>)}
+        <div aria-hidden className="year-row table-head mt-3">
+          {["Goal", "Status", "Full year", "Q1", "Q2", "Q3", "Q4"].map((name, i) => <span key={name} className={i ? "cell lg:border-transparent lg:py-1" : "px-2 py-1"}>{name}{yearOf(now) === Number(year) && name === `Q${quarterOf(now)}` && <span className="ml-1 text-xs font-normal">Now</span>}</span>)}
         </div>
       )}
 
@@ -71,7 +71,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
         const inCategory = shown.filter((g) => g.category === c);
         return (
           <section key={c} aria-label={c} className="mt-8 lg:mt-0">
-            <h2 className="category-row lg:mx-0"><CategoryName name={c} /></h2>
+            <CategoryRow goals={inCategory} now={now} row="year-row" />
             <ul>{inCategory.map((g) => <GoalRow key={g.id} goal={g} now={now} />)}</ul>
           </section>
         );
@@ -115,6 +115,9 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
   );
 }
 
+// large amounts leave out the cents, because a quarter is a narrow column
+const short = (amount: number) => (Math.abs(amount) >= 1000 ? Math.trunc(amount) : amount);
+
 function repeatingCells(goal: Goal, now: string) {
   const results = goalResults(goal);
   const year = yearResult(goal);
@@ -122,7 +125,7 @@ function repeatingCells(goal: Goal, now: string) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = results.filter((r) => r.quarter === q);
     const r = addUp(inQuarter);
-    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, empty: false, planned: r.target > 0, achieved: r.target > 0 && r.total >= r.target };
+    if (r.logCount) return { text: r.target ? `${formatNumber(short(r.total))} of ${formatNumber(short(r.target))}` : amountText(r.total, goal.unit!), muted: false, empty: false, planned: r.target > 0, achieved: r.target > 0 && r.total >= r.target };
     if (!r.target) return { text: followsPlan(goal) ? "None planned" : "No target", muted: true, empty: true, planned: false, achieved: false };
     return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, empty: false, planned: true, achieved: false };
   });

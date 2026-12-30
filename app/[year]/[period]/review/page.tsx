@@ -75,7 +75,7 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
     doneSteps.length > 0 && `${doneSteps.length} ${doneSteps.length === 1 ? "step" : "steps"} done`,
     missing > 0 && `${missing} ${missing === 1 ? "goal" : "goals"} without entries`,
   ].filter(Boolean).join(", ");
-  const head = "bg-(--table-head) text-xl font-bold text-white";
+  const head = "rounded-md bg-(--table-head) text-xl font-bold text-white";
 
   return (
     <>
