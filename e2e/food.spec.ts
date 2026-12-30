@@ -54,15 +54,23 @@ test("change, delete, and find food", async ({ page }) => {
   const list = page.getByRole("dialog", { name: "What is in it" });
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await list.getByLabel("Yogurt").check();
-  // own words go in the list, and a word that is already there is ticked
-  await list.getByRole("textbox", { name: "Add to the list" }).fill("chia seeds, tofu");
+  // own words go in their category, and a word that is already there is ticked
+  await list.getByRole("button", { name: "Add to Drink" }).click();
+  await page.keyboard.type("chia seeds, tofu");
   await page.keyboard.press("Enter");
-  await expect(list.getByRole("group", { name: "Added by you" }).getByLabel("Chia seeds")).toBeChecked();
+  await expect(list.getByRole("group", { name: "Drink" }).getByLabel("Chia seeds")).toBeChecked();
   await expect(list.getByLabel("Tofu")).toBeChecked();
   await list.getByLabel("Tofu").uncheck();
+  // typing the word in another category moves it, and Done adds what is still typed
+  await list.getByRole("button", { name: "Add to Protein" }).click();
+  await page.keyboard.type("chia seeds");
   await list.getByLabel("Note, optional").fill("from the market");
   await list.getByRole("button", { name: "Done" }).click();
   await expect(list).toHaveCount(0);
+  await page.getByRole("button", { name: /Change what is in it, Dalandan/ }).click();
+  await expect(list.getByRole("group", { name: "Protein" }).getByLabel("Chia seeds")).toBeChecked();
+  await expect(list.getByLabel("Chia seeds")).toHaveCount(1);
+  await page.keyboard.press("Escape");
   // leaving the row saves it
   await page.getByRole("heading", { level: 1 }).click();
   await expect(row(page, "Dalandan")).toContainText("from the market");
@@ -135,10 +143,10 @@ test("filters for any column, kept for the next visit", async ({ page }) => {
   await expect(page.locator("main")).toContainText("1 entry on 1 day");
   await expect(row(page, "Tinola")).toHaveCount(0);
   // own words are in the filter too
-  await page.goto("/food?filter=items.is.Chia+seeds");
+  await page.goto("/food?filter=items.is.Protein:+Chia+seeds");
   await expect(row(page, "Dalandan")).toContainText("Chia seeds");
   await page.getByRole("button", { name: "Has Chia seeds" }).click();
-  await expect(popup.getByRole("group", { name: "Added by you" }).getByLabel("Chia seeds")).toBeChecked();
+  await expect(popup.getByRole("group", { name: "Protein" }).getByLabel("Chia seeds")).toBeChecked();
   await popup.getByRole("checkbox", { name: "Chia seeds" }).uncheck();
   await popup.getByLabel("Pork", { exact: true }).check();
   await page.keyboard.press("Escape");
@@ -247,5 +255,33 @@ test("the food tables fit in narrow windows and on phones", async ({ page }) => 
       expect(await wide(), `${path} at ${width} px`).toEqual([]);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
+  }
+});
+
+test("typing an own word in another category moves it in all entries", async ({ page }) => {
+  await page.goto("/food?filter=date.in.2026-06");
+  const list = page.getByRole("dialog", { name: "What is in it" });
+  for (const [dish, group] of [["Trail mix", "Carbs"], ["Granola bar", "Limit"]]) {
+    await page.getByLabel("Date, new entry").fill("2026-06-01");
+    await page.getByLabel("Meal, new entry").selectOption("Snack");
+    await page.getByLabel("Dish, new entry").fill(dish);
+    await page.getByRole("button", { name: /Change what is in it, new entry/ }).click();
+    await list.getByRole("button", { name: `Add to ${group}` }).click();
+    await page.keyboard.type("cacao nibs");
+    await list.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(status(page, `Added ${dish}`)).toBeVisible();
+    await expect(row(page, dish)).toContainText("Cacao nibs");
+  }
+  await page.getByRole("button", { name: /^Edit Trail mix/ }).click();
+  await page.getByRole("button", { name: /Change what is in it, Trail mix/ }).click();
+  await expect(list.getByRole("group", { name: "Limit" }).getByLabel("Cacao nibs")).toBeChecked();
+  await expect(list.getByLabel("Cacao nibs")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  for (const dish of ["Trail mix", "Granola bar"]) {
+    await page.getByRole("button", { name: new RegExp(`^Edit ${dish}`) }).click();
+    await page.getByRole("button", { name: `Delete ${dish}` }).click();
+    await expect(row(page, dish)).toHaveCount(0);
   }
 });

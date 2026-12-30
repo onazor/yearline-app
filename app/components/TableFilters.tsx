@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
 import type { Category } from "@/lib/budget";
 import { columns, filterQuery, filterText, isReady, operators, periods, periodText, propertyNames, startFilters, type Filter, type FilterSet, type Property, type Table } from "@/lib/filters";
-import { itemGroups, meals } from "@/lib/food";
+import { itemName, meals, withOwn } from "@/lib/food";
 import { CategoryTag } from "./CategoryTag";
 import { Icon } from "./Icon";
 
@@ -142,7 +142,7 @@ function FilterValue({ filter, categories, ownItems, years, onChange, onDone }: 
       <div className="max-h-72 overflow-y-auto">
         {property === "category" && categories.map((c, i) => box(String(c.id), <CategoryTag name={c.name} color={c.color} icon={c.icon} />, i === 0))}
         {property === "meal" && meals.map((meal, i) => box(meal, meal, i === 0))}
-        {property === "items" && Object.entries({ ...itemGroups, ...(ownItems.length && { "Added by you": ownItems }) }).map(([group, names], g) => <fieldset key={group} className="mb-2"><legend className="px-2 text-xs text-muted">{group}</legend>{names.map((item, i) => box(item, item, !g && !i))}</fieldset>)}
+        {property === "items" && withOwn(ownItems).map(([group, names], g) => <fieldset key={group} className="mb-2"><legend className="px-2 text-xs text-muted">{group}</legend>{names.map((item, i) => box(item, itemName(item), !g && !i))}</fieldset>)}
       </div>
     );
   }

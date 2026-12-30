@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { allHabits, allItems, inOrder, meals, ownItems, readItems, type Habit, type Meal } from "@/lib/food";
+import { allHabits, allItems, inOrder, isSameWord, itemGroup, itemGroups, itemName, meals, ownItems, type Habit, type Meal } from "@/lib/food";
 import { parseAmount } from "@/lib/format";
 import { isDate, periodStart, today } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
@@ -23,12 +23,22 @@ export async function saveFood(id: number | null, form: FormData) {
   if (!(rice >= 0 && rice <= 20)) return "Enter the cups of rice as a number from 0 to 20.";
 
   // the ready words in their order, then the own words
-  const items = form.getAll("item").flatMap((item) => readItems(String(item), allItems));
-  if (items.some((item) => item.length > 30)) return "Use at most 30 letters for each thing that is in it.";
+  const items = form.getAll("item").map(String);
+  const own = ownItems([{ items }]);
+  if (own.some((item) => !itemName(item) || item.includes(",") || (item.includes(": ") && !Object.hasOwn(itemGroups, itemGroup(item)!)))) return "Choose what is in it from the list.";
+  if (own.some((item) => itemName(item).length > 30)) return "Use at most 30 letters for each thing that is in it.";
 
-  const values = { date, meal, dish, rice, items: [...inOrder(items), ...ownItems([{ items }])], note: text(form, "note") };
+  const values = { date, meal, dish, rice, items: [...inOrder(items), ...own], note: text(form, "note") };
   const saved = id ? await db.update(foodEntries).set(values).where(eq(foodEntries.id, id)).returning() : await db.insert(foodEntries).values(values).returning();
   if (!saved.length) return "This entry was already deleted.";
+
+  // an own word has one category, so choosing another one also moves it in the other entries
+  const chosen = own.filter(itemGroup);
+  if (chosen.length) {
+    const move = (item: string) => (allItems.includes(item) ? item : chosen.find((c) => isSameWord(c, item)) ?? item);
+    const others = (await db.select().from(foodEntries)).filter((e) => e.items.some((item) => move(item) !== item));
+    for (const e of others) await db.update(foodEntries).set({ items: [...new Set(e.items.map(move))] }).where(eq(foodEntries.id, e.id));
+  }
   revalidatePath("/food", "layout");
 }
 

@@ -88,7 +88,7 @@ export function filterText(filter: Filter, categories: Category[]) {
   if (property === "amount") return `Amount ${words} ${peso(parsePeso(value))}`;
   if (property === "rice") return `Rice ${words} ${value.trim()}`;
   if (property === "expense" || property === "dish") return operator === "contains" ? `${name}: ${value}` : `${name} ${words} ${value}`;
-  if (property === "items") return `Has ${operator === "not" ? "no " : ""}${value.split(",").join(operator === "all" ? " and " : " or ")}`;
+  if (property === "items") return `Has ${operator === "not" ? "no " : ""}${value.split(",").map((item) => item.split(": ").at(-1)).join(operator === "all" ? " and " : " or ")}`;
   const names = value.split(",").map((id) => (property === "meal" ? id : categories.find((c) => c.id === Number(id))?.name ?? "Deleted"));
   return `${name}${operator === "not" ? " is not" : ":"} ${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""}`;
 }

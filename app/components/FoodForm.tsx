@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { saveFood } from "@/app/food/actions";
-import { allItems, findItems, itemGroups, mainMeals, mealParts, meals, nextMeal, readItems } from "@/lib/food";
+import { allItems, findItems, isSameWord, itemGroups, itemName, mainMeals, mealParts, meals, nextMeal, readItems, withOwn } from "@/lib/food";
 import { formatDate } from "@/lib/format";
 import type { foodEntries } from "@/lib/schema";
 import { ErrorText } from "./ErrorText";
@@ -33,6 +33,8 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
   const [typedRice, setRice] = useState<string | undefined>(entry && String(entry.rice));
   const [note, setNote] = useState(entry?.note ?? "");
   const [open, setOpen] = useState(false);
+  // the category that gets a new word
+  const [adding, setAdding] = useState({ group: "", isOpen: false });
   const [typedItem, setTypedItem] = useState("");
   const itemsButton = useRef<HTMLButtonElement>(null);
 
@@ -43,8 +45,9 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
   const guessed = !dish.trim() ? [] : usual?.items.filter((item) => item !== "Water" || found.includes(item)) ?? found;
   // only what was ticked or unticked by hand, so the rest keeps following the name of the dish
   const [changes, setChanges] = useState<Record<string, boolean>>(() => (entry ? Object.fromEntries([...allItems, ...own].map((item) => [item, entry.items.includes(item)] as const).filter(([item, isIn]) => isIn !== guessed.includes(item))) : {}));
-  const names = [...new Set([...allItems, ...own, ...Object.keys(changes)])];
-  const ownNames = names.slice(allItems.length);
+  // a word that was typed in another category shows only there
+  const added = Object.keys(changes).filter((item) => !allItems.includes(item) && !own.includes(item));
+  const names = [...allItems, ...own.filter((item) => !added.some((a) => isSameWord(a, item))), ...added];
   const items = names.filter((item) => changes[item] ?? guessed.includes(item));
   const rice = typedRice ?? (usual ? String(usual.rice) : "");
   const set = (item: string, isIn: boolean) => setChanges({ ...changes, [item]: isIn });
@@ -63,13 +66,15 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
     const byLeaving = takeLeft();
     save(() => saveFood(entry?.id ?? null, data), () => onSaved(data, byLeaving));
   }
-  // adds the typed words to the list, and ticks them
+  // adds the typed words to their category, and ticks them
   function addTyped() {
-    setChanges({ ...changes, ...Object.fromEntries(readItems(typedItem, names).map((item) => [item, true])) });
+    const typed = readItems(typedItem, adding.group);
+    const kept = Object.entries(changes).filter(([item]) => !typed.some((t) => isSameWord(t, item)));
+    setChanges(Object.fromEntries([...kept, ...typed.map((item) => [item, true] as const)]));
     setTypedItem("");
   }
-  function closeItems() { setOpen(false); itemsButton.current?.focus(); }
-  const box = (item: string, isFirst = false) => <label key={item} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm wrap-anywhere hover:bg-hover desk:min-h-7"><input type="checkbox" autoFocus={isFirst} checked={items.includes(item)} onChange={(e) => set(item, e.target.checked)} className="size-4 shrink-0 accent-action" />{item}</label>;
+  function closeItems() { setOpen(false); setAdding({ group: "", isOpen: false }); itemsButton.current?.focus(); }
+  const box = (item: string, isFirst = false) => <label key={item} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm wrap-anywhere hover:bg-hover desk:min-h-7"><input type="checkbox" autoFocus={isFirst} checked={items.includes(item)} onChange={(e) => set(item, e.target.checked)} className="size-4 shrink-0 accent-action" />{itemName(item)}</label>;
 
   const name = entry?.dish ?? "new entry";
   return (
@@ -93,22 +98,25 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
               <div className="fixed inset-0 z-10" onClick={() => { addTyped(); closeItems(); }} />
               <div ref={scrollTo} role="dialog" aria-label="What is in it" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeItems(); } }} className="absolute top-full right-0 z-20 mt-1 flex max-h-[60vh] w-88 max-w-[calc(100vw-2rem)] flex-col rounded-md border border-line bg-paper shadow-lg">
                 <div className="min-h-0 overflow-y-auto p-3">
-                  {ownNames.length > 0 && <fieldset className="mb-2"><legend className="text-xs text-muted">Added by you</legend><div className="grid grid-cols-2">{ownNames.map((item) => box(item))}</div></fieldset>}
-                  {Object.entries(itemGroups).map(([group, names], g) => (
+                  {withOwn(names.slice(allItems.length)).map(([group, words], g) => (
                     <fieldset key={group} className="mb-2">
                       <legend className="text-xs text-muted">{group}</legend>
-                      <div className="grid grid-cols-2">{names.map((item, i) => box(item, !g && !i))}</div>
+                      <div className="grid grid-cols-2">
+                        {words.map((item, i) => box(item, !g && !i))}
+                        {group in itemGroups && (adding.isOpen && adding.group === group ? (
+                          <div className="col-span-2 flex gap-2 py-1">
+                            <input autoFocus value={typedItem} onChange={(e) => setTypedItem(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTyped(); } if (e.key === "Escape") { e.stopPropagation(); setTypedItem(""); setAdding({ group, isOpen: false }); } }} maxLength={60} placeholder={`Add to ${group}`} aria-label={`New word in ${group}`} autoComplete="off" className="field min-w-0 placeholder:text-muted" />
+                            <button type="button" onClick={addTyped} disabled={!typedItem.trim()} aria-label="Add this word" className="button shrink-0">Add</button>
+                          </div>
+                        ) : <button type="button" autoFocus={adding.group === group} onClick={() => { addTyped(); setAdding({ group, isOpen: true }); }} aria-label={`Add to ${group}`} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-left text-sm text-muted [--icon:currentColor] hover:bg-hover hover:text-ink desk:min-h-7"><PlusIcon />Add</button>)}
+                      </div>
                     </fieldset>
                   ))}
                   <label className="label">Note, optional<input value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" className="field text-ink" /></label>
                 </div>
                 {/* always visible under the list */}
                 <div className="border-t border-line p-3">
-                  <div className="flex gap-2">
-                    <input value={typedItem} onChange={(e) => setTypedItem(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTyped(); } }} maxLength={60} placeholder="Not in the list? Type it" aria-label="Add to the list" autoComplete="off" className="field min-w-0 placeholder:text-muted" />
-                    <button type="button" onClick={addTyped} disabled={!typedItem.trim()} aria-label="Add this word" className="button shrink-0">Add</button>
-                  </div>
-                  <button type="button" onClick={() => { addTyped(); closeItems(); }} className="button mt-2 w-full">Done</button>
+                  <button type="button" onClick={() => { addTyped(); closeItems(); }} className="button w-full">Done</button>
                 </div>
               </div>
             </>

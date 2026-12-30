@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
-import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, ownItems, readItems, readyHabits, resultWords, searchFood, weekMonth, type FoodTarget } from "../lib/food.ts";
+import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, ownItems, readItems, readyHabits, resultWords, searchFood, weekMonth, withOwn, type FoodTarget } from "../lib/food.ts";
 import { importFood, readFood } from "../lib/food-import.ts";
 import { filterText, readFilters } from "../lib/filters.ts";
 import * as schema from "../lib/schema.ts";
@@ -152,7 +152,10 @@ test("imports the food table from Notion, and adds only what is missing", async 
   expect(await db.$count(schema.foodEntries)).toBe(5);
 });
 
-test("own words are read from the text, and listed from the entries", () => {
-  expect(readItems(" chia  seeds, PORK,, Oats", ["Pork"])).toEqual(["Chia seeds", "Pork", "Oats"]);
-  expect(ownItems([{ items: ["Pork", "Oats"] }, { items: ["Chia seeds", "Oats"] }])).toEqual(["Chia seeds", "Oats"]);
+test("own words are stored with their category, and count for it", () => {
+  expect(readItems(" chia  seeds, PORK,, Oats", "Carbs")).toEqual(["Carbs: Chia seeds", "Pork", "Carbs: Oats"]);
+  expect(ownItems([{ items: ["Pork", "Protein: Oats"] }, { items: ["Carbs: Chia seeds", "Protein: Oats"] }])).toEqual(["Carbs: Chia seeds", "Protein: Oats"]);
+  expect(withOwn(["Lamb", "Protein: Goat"]).filter(([, names]) => names.some((n) => !readItems(n, "").includes(n)))).toEqual([["Protein", ["Pork", "Beef", "Chicken", "Egg", "Fish", "Tofu", "Other meat", "Protein: Goat"]], ["No category", ["Lamb"]]]);
+  expect(isBalanced([food("2027-01-04", "Lunch", ["Vegetables", "Protein: Lamb", "Carbs: Oats"])])).toBe(true);
+  expect(isBalanced([food("2027-01-04", "Lunch", ["Vegetables", "Lamb", "Carbs: Oats"])])).toBe(false);
 });

@@ -67,19 +67,31 @@ export function findItems(dish: string, meal: string) {
 
 export const inOrder = (items: string[]) => allItems.filter((item) => items.includes(item));
 
-// the words that were added in the app. They are only stored with the entries, so a word that no entry uses is gone
-export const ownItems = (entries: { items: string[] }[]) => [...new Set(entries.flatMap((e) => e.items))].filter((item) => !allItems.includes(item)).sort((a, b) => a.localeCompare(b));
+// a word that was added in the app is stored with its group, such as "Protein: Lamb". The first ones had no group
+export const itemName = (item: string) => item.split(": ").at(-1)!;
+export const itemGroup = (item: string) => (item.includes(": ") ? item.split(": ")[0] : Object.entries(itemGroups).find(([, names]) => names.includes(item))?.[0]);
+export const isSameWord = (a: string, b: string) => itemName(a).toLowerCase() === itemName(b).toLowerCase();
 
-// reads typed words, with commas between them, and uses the spelling of a word that is already in the list
-export function readItems(text: string, known: string[]) {
-  return text.split(",").map((word) => word.trim().replace(/\s+/g, " ")).filter(Boolean).map((word) => known.find((item) => item.toLowerCase() === word.toLowerCase()) ?? word.charAt(0).toUpperCase() + word.slice(1));
+// own words are only stored with the entries, so a word that no entry uses is gone
+export const ownItems = (entries: { items: string[] }[]) => [...new Set(entries.flatMap((e) => e.items))].filter((item) => !allItems.includes(item)).sort((a, b) => itemName(a).localeCompare(itemName(b)));
+
+// reads the words typed in a group, with commas between them. A ready word stays in its own group
+export function readItems(text: string, group: string) {
+  return text.replaceAll(":", " ").split(",").map((word) => word.trim().replace(/\s+/g, " ")).filter(Boolean).map((word) => allItems.find((item) => isSameWord(item, word)) ?? `${group}: ${word.charAt(0).toUpperCase()}${word.slice(1)}`);
+}
+
+// all groups with their ready and own words, and own words without a group at the end
+export function withOwn(own: string[]): [string, string[]][] {
+  const noGroup = own.filter((item) => !itemGroup(item));
+  return [...Object.entries(itemGroups).map(([group, names]): [string, string[]] => [group, [...names, ...own.filter((item) => itemGroup(item) === group)]]), ...(noGroup.length ? [["No category", noGroup] as [string, string[]]] : [])];
 }
 
 const hasAny = (entries: Food[], items: string[]) => entries.some((e) => e.items.some((item) => items.includes(item)));
+const hasGroup = (entries: Food[], group: string) => entries.some((e) => e.items.some((item) => itemGroup(item) === group));
 
 // a main meal is everything logged under the same day and the same breakfast, lunch, or dinner
 export function mealParts(entries: Food[]) {
-  return { carbs: entries.some((e) => e.rice > 0) || hasAny(entries, itemGroups.Carbs), protein: hasAny(entries, itemGroups.Protein), vegetables: hasAny(entries, ["Vegetables"]) };
+  return { carbs: entries.some((e) => e.rice > 0) || hasGroup(entries, "Carbs"), protein: hasGroup(entries, "Protein"), vegetables: hasAny(entries, ["Vegetables"]) };
 }
 export const isBalanced = (entries: Food[]) => Object.values(mealParts(entries)).every(Boolean);
 
@@ -241,4 +253,4 @@ export function matchingFood<T extends Food & { dish: string }>(entries: T[], { 
 }
 
 // every word of the search has to be in the name or in what is in the food
-export const searchFood = <T extends Food & { dish: string }>(entries: T[], search: string) => entries.filter((e) => search.toLowerCase().split(/\s+/).every((word) => [e.dish, ...e.items].some((text) => text.toLowerCase().includes(word))));
+export const searchFood = <T extends Food & { dish: string }>(entries: T[], search: string) => entries.filter((e) => search.toLowerCase().split(/\s+/).every((word) => [e.dish, ...e.items.map(itemName)].some((text) => text.toLowerCase().includes(word))));
