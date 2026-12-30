@@ -24,9 +24,31 @@ test("add a cover, a photo, a name, and notes to Home, then remove them", async 
   await cover.setInputFiles("app/apple-icon.png");
   await photo.setInputFiles("app/apple-icon.png");
   await expect(profile.locator("img")).toHaveCount(2);
-  await page.getByLabel("Cover position").fill("20");
-  await page.getByLabel("Name").fill("Ana Cruz, Teacher");
-  await page.getByLabel("Notes").fill("**My eyes are open**\nuntil *May*");
+  // the cover moves with the arrow keys, and by dragging it
+  const position = page.getByRole("slider", { name: "Cover position" });
+  await position.press("ArrowDown");
+  await expect(position).toHaveAttribute("aria-valuenow", "55");
+  const box = (await position.boundingBox())!;
+  await page.mouse.move(box.x + 300, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 300, box.y + 100, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await position.getAttribute("aria-valuenow"))).toBeLessThan(55);
+  await page.getByLabel("Name").fill("Ana Cruz");
+  await page.getByLabel("What you do").fill("Teacher");
+  // the buttons put stars around the selected words, and take them away again
+  const notes = page.getByLabel("Notes");
+  await notes.fill("My eyes are open");
+  await notes.selectText();
+  await page.getByRole("button", { name: "Bold" }).click();
+  await expect(notes).toHaveValue("**My eyes are open**");
+  await page.getByRole("button", { name: "Slanted" }).click();
+  await expect(notes).toHaveValue("***My eyes are open***");
+  await page.getByRole("button", { name: "Slanted" }).click();
+  // moves behind the selected words
+  await notes.press("ArrowRight");
+  await notes.pressSequentially("\nuntil *May*");
+  await expect(notes).toHaveValue("**My eyes are open**\nuntil *May*");
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.getByRole("button", { name: "Save profile" }).click();
 
@@ -44,7 +66,9 @@ test("add a cover, a photo, a name, and notes to Home, then remove them", async 
 
   // a change of the text keeps the pictures
   await page.getByRole("button", { name: "Edit profile" }).click();
+  await expect(page.getByLabel("What you do")).toHaveValue("Teacher");
   await page.getByLabel("Name").fill("Ana");
+  await page.getByLabel("What you do").fill("");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ana");
   await expect(profile.locator("img")).toHaveCount(2);

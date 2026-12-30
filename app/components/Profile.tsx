@@ -12,6 +12,8 @@ type Picture = "photo" | "cover";
 // a new file with its preview, or null for a picture that was removed
 type Changes = Partial<Record<Picture, { file: Blob; url: string } | null>>;
 
+const coverSize = "h-24 w-full bg-hover object-cover sm:h-32";
+
 // makes a picture small enough to save: a square of 480 px for the photo, and at most 1800 px wide for the cover
 async function shrink(file: File, picture: Picture) {
   const image = await createImageBitmap(file);
@@ -44,6 +46,78 @@ const Notes = ({ text }: { text: string }) => text.split("\n").map((line, i) => 
     })}
   </p>
 ));
+
+// a cover that moves by dragging it, or with the arrow keys. It has space left on one side only, so one number moves it sideways or up and down
+function CoverPosition({ src, value, onChange }: { src: string; value: number; onChange: (value: number) => void }) {
+  const image = useRef<HTMLImageElement>(null);
+  const start = useRef<{ x: number; y: number; value: number }>(null);
+  const move = (next: number) => onChange(Math.round(Math.min(100, Math.max(0, next))));
+
+  function drag(event: React.PointerEvent) {
+    if (!start.current || !image.current) return;
+    const { naturalWidth, naturalHeight, clientWidth, clientHeight } = image.current;
+    const scale = Math.max(clientWidth / naturalWidth, clientHeight / naturalHeight);
+    // how many pixels of the picture are hidden on each side
+    const [hiddenX, hiddenY] = [naturalWidth * scale - clientWidth, naturalHeight * scale - clientHeight];
+    const [moved, hidden] = hiddenX > hiddenY ? [event.clientX - start.current.x, hiddenX] : [event.clientY - start.current.y, hiddenY];
+    if (hidden > 1) move(start.current.value - (moved / hidden) * 100);
+  }
+  function press(event: React.KeyboardEvent) {
+    const step = { ArrowUp: -5, ArrowLeft: -5, ArrowDown: 5, ArrowRight: 5 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    move(value + step);
+  }
+
+  return (
+    <div role="slider" tabIndex={0} aria-label="Cover position" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} onKeyDown={press}
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); start.current = { x: e.clientX, y: e.clientY, value }; }} onPointerMove={drag} onPointerUp={() => { start.current = null; }} onPointerCancel={() => { start.current = null; }}
+      className="cursor-grab touch-none -outline-offset-2 select-none active:cursor-grabbing">
+      {/* eslint-disable-next-line @next/next/no-img-element -- the picture is private and already small */}
+      <img ref={image} src={src} alt="" draggable={false} style={{ objectPosition: `${value}% ${value}%` }} className={coverSize} />
+    </div>
+  );
+}
+
+// the notes with buttons that put stars around the selected words, or take them away
+function NotesField({ notes, autoFocus }: { notes: string; autoFocus: boolean }) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  function mark(count: 1 | 2) {
+    const area = field.current!;
+    const { selectionStart, selectionEnd, value } = area;
+    const lines = value.slice(selectionStart, selectionEnd).split("\n").map((line) => {
+      const text = line.replace(/^\*+|\*+$/g, "");
+      const stars = line.match(/^\*+/)?.[0].length ?? 0;
+      const isOn = count === 2 ? stars > 1 : stars % 2 === 1;
+      const around = "*".repeat(isOn ? stars - count : stars + count);
+      // an empty line in a longer selection stays empty
+      return text || selectionStart === selectionEnd ? around + text + around : line;
+    });
+    area.setRangeText(lines.join("\n"), selectionStart, selectionEnd, "select");
+    // without a selection, the next words go between the stars
+    if (selectionStart === selectionEnd) area.setSelectionRange(selectionStart + count, selectionStart + count);
+    area.focus();
+  }
+  function press(event: React.KeyboardEvent) {
+    if (!(event.metaKey || event.ctrlKey) || !["b", "i"].includes(event.key)) return;
+    event.preventDefault();
+    mark(event.key === "b" ? 2 : 1);
+  }
+
+  return (
+    <div>
+      <label htmlFor="profile-notes" className="label mb-1">Notes</label>
+      <div className="rounded-md border border-control-border has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-1 has-[textarea:focus-visible]:outline-accent">
+        <div className="flex items-center gap-1 border-b border-line px-1 py-0.5">
+          <button type="button" onClick={() => mark(2)} aria-label="Bold" title="Bold" className="text-button min-w-11 font-bold desk:min-w-8">B</button>
+          <button type="button" onClick={() => mark(1)} aria-label="Slanted" title="Slanted" className="text-button min-w-11 font-serif italic desk:min-w-8">I</button>
+          <span className="px-1 text-xs text-muted">Select words, then B or I. Stars mark them here.</span>
+        </div>
+        <textarea ref={field} id="profile-notes" name="notes" autoFocus={autoFocus} rows={3} maxLength={2000} defaultValue={notes} onKeyDown={press} placeholder="A few lines about you" className="block field-sizing-content min-h-24 w-full resize-none bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted desk:text-sm" />
+      </div>
+    </div>
+  );
+}
 
 // the top of Home: the cover across the page, the photo and the name with what is going on now (title and children) next to them, the notes, and the career as a line through the years
 export function Profile({ profile, jobs, now, title, link, children }: { profile: ProfileInfo; jobs: Job[]; now: string; title: string; link?: React.ReactNode; children?: React.ReactNode }) {
@@ -90,21 +164,12 @@ export function Profile({ profile, jobs, now, title, link, children }: { profile
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     form.set("coverY", String(coverY));
+    // the name and the role are one text, with a comma between them
+    form.set("name", ["name", "role"].map((field) => String(form.get(field)).trim()).filter(Boolean).join(", "));
     for (const picture of ["photo", "cover"] as const) if (changes[picture] !== undefined) form.set(picture, changes[picture]?.file ?? "");
     save(() => saveProfile(form), close);
   }
 
-  const pictureButtons = (picture: Picture, name: string) => (
-    <div className="form-row">
-      <span className="form-label">{name}</span>
-      <div className="flex flex-wrap items-center gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element -- the cover already shows on the page */}
-        {picture === "photo" && photo && <img src={photo} alt="Your photo" className="size-11 rounded-full border border-line bg-hover object-cover" />}
-        <button type="button" onClick={() => files[picture].current?.click()} className="button">{src(picture) ? `Change ${picture}` : `Choose a ${picture}`}</button>
-        {src(picture) && <button type="button" onClick={() => setChanges({ ...changes, [picture]: null })} className="text-button">Remove {picture}</button>}
-      </div>
-    </div>
-  );
   const pencil = "M4 20l1-4.5L16.5 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5";
 
   // "Ana Cruz, Teacher" shows the part after the comma on its own line
@@ -114,22 +179,39 @@ export function Profile({ profile, jobs, now, title, link, children }: { profile
   /* eslint-disable @next/next/no-img-element -- the pictures are private and already small */
   return (
     <section aria-label="Profile" className="border-b border-line">
-      {/* a cover has space left on one side only, so one number moves it sideways or up and down */}
-      {cover ? <img src={cover} alt="" style={{ objectPosition: `${coverY}% ${coverY}%` }} className="h-24 w-full bg-hover object-cover sm:h-32" />
+      {cover && editing ? (
+        <div className="relative">
+          <CoverPosition src={cover} value={coverY} onChange={setCoverY} />
+          <span aria-hidden className="pointer-events-none absolute top-2 left-2 rounded-full bg-paper px-2.5 py-0.5 text-xs">Drag to move</span>
+          <div className="absolute right-2 bottom-2 flex gap-2">
+            <button onClick={() => files.cover.current?.click()} className="button">Change cover</button>
+            <button onClick={() => setChanges({ ...changes, cover: null })} aria-label="Remove cover" className="button">Remove</button>
+          </div>
+        </div>
+      ) : cover ? <img src={cover} alt="" style={{ objectPosition: `${coverY}% ${coverY}%` }} className={coverSize} />
         : <button onClick={() => files.cover.current?.click()} className="flex h-20 w-full cursor-pointer items-center justify-center gap-2 border-b border-dashed border-control-border bg-sidebar text-sm text-muted -outline-offset-2 [--icon:currentColor] hover:bg-hover hover:text-ink sm:h-28"><Icon path={landscape} />Add a cover</button>}
       {(["cover", "photo"] as const).map((picture) => <input key={picture} ref={files[picture]} type="file" accept="image/*" hidden onChange={(e) => choose(picture, e.currentTarget)} />)}
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8">
         {editing ? (
-          <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") close(); }} aria-label="Edit profile" className="max-w-2xl">
-            <h1 className="mb-2 text-2xl sm:text-2xl">Edit profile</h1>
-            {pictureButtons("cover", "Cover")}
-            {cover && <div className="form-row"><label htmlFor="cover-y" className="form-label">Cover position</label><input id="cover-y" type="range" min="0" max="100" value={coverY} onChange={(e) => setCoverY(Number(e.target.value))} className="min-h-11 w-full max-w-64 text-base accent-(--main) desk:min-h-8" /></div>}
-            {pictureButtons("photo", "Photo")}
-            <div className="form-row"><label htmlFor="profile-name" className="form-label">Name</label><input id="profile-name" name="name" autoFocus={startAt === "name"} maxLength={80} defaultValue={profile.name} autoComplete="off" placeholder="Your name, what you do" className="field placeholder:text-muted" /></div>
-            <div className="form-row"><label htmlFor="profile-notes" className="form-label">Notes</label><div><textarea id="profile-notes" name="notes" autoFocus={startAt === "notes"} rows={6} maxLength={2000} defaultValue={profile.notes} className="field py-2" /><p className="mt-1 text-sm text-muted">Write **bold** for <b className="font-semibold">bold</b>, and *slanted* for <i>slanted</i>.</p></div></div>
-            <div className="mt-3 sm:pl-36">
-              <ErrorText>{problem || error}</ErrorText>
-              <div className="flex flex-wrap gap-2"><button disabled={pending} className="button button-primary"><CheckIcon />Save profile</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
+          <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") close(); }} aria-label="Edit profile" className="grid gap-x-6 gap-y-4 sm:grid-cols-[6rem_minmax(0,42rem)]">
+            <h1 className="sr-only">Edit profile</h1>
+            <div className="flex items-center gap-2 self-start sm:flex-col sm:gap-1">
+              <button type="button" onClick={() => files.photo.current?.click()} aria-label={photo ? "Change photo" : "Add a photo"} title={photo ? "Change photo" : "Add a photo"} className="group relative size-20 cursor-pointer rounded-full sm:size-24">
+                {photo ? <img src={photo} alt="Your photo" className="size-full rounded-full border border-line bg-hover object-cover" /> : <span className="flex size-full items-center justify-center rounded-full border border-dashed border-control-border bg-sidebar text-muted [--icon:currentColor] group-hover:bg-hover"><Icon path={person} className="size-8" /></span>}
+                <span className="absolute right-0 bottom-0 flex size-7 items-center justify-center rounded-full border border-control-border bg-paper group-hover:bg-hover">{photo ? <Icon path={pencil} className="size-3.5" /> : <PlusIcon />}</span>
+              </button>
+              {photo && <button type="button" onClick={() => setChanges({ ...changes, photo: null })} aria-label="Remove photo" className="text-button">Remove</button>}
+            </div>
+            <div className="min-w-0 space-y-4">
+              <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+                <label className="label">Name<input name="name" autoFocus={startAt === "name"} maxLength={60} defaultValue={name} autoComplete="off" placeholder="Your name" className="field mt-1 font-semibold text-ink placeholder:font-normal placeholder:text-muted" /></label>
+                <label className="label">What you do<input name="role" maxLength={58} defaultValue={role.join(", ")} autoComplete="off" placeholder="Data scientist" className="field mt-1 text-ink placeholder:text-muted" /></label>
+              </div>
+              <NotesField notes={profile.notes} autoFocus={startAt === "notes"} />
+              <div>
+                <ErrorText>{problem || error}</ErrorText>
+                <div className="flex flex-wrap gap-2"><button disabled={pending} className="button button-primary"><CheckIcon />Save profile</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
+              </div>
             </div>
           </form>
         ) : (

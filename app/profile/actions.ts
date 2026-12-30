@@ -20,7 +20,7 @@ export async function saveProfile(form: FormData) {
   await requireLogin();
   const [name, notes] = [String(form.get("name") ?? "").trim(), String(form.get("notes") ?? "").trim().replaceAll("\r\n", "\n")];
   const coverY = Number(form.get("coverY") ?? 50);
-  if (name.length > 80) return "Use a name with at most 80 letters.";
+  if (name.length > 120) return "Use at most 120 letters for the name and what you do.";
   if (notes.length > 2000) return "Use at most 2,000 letters for the notes.";
   if (!(Number.isInteger(coverY) && coverY >= 0 && coverY <= 100)) return "Choose a position from 0 to 100.";
   const [photo, cover] = [await readPicture(form.get("photo")), await readPicture(form.get("cover"))];
