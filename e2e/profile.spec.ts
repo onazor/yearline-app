@@ -24,7 +24,7 @@ test("add a cover, a photo, a name, and notes to Home, then remove them", async 
   await expect(profile).toContainText("My eyes are open");
   await expect(profile).not.toContainText("*");
   await page.reload();
-  await expect(profile.getByRole("img", { name: "Photo of Ana Cruz, Teacher" })).toBeVisible();
+  await expect(profile.getByRole("img", { name: "Photo of Ana Cruz" })).toBeVisible();
   for (const image of await profile.locator("img").all()) await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.setViewportSize({ width: 320, height: 667 });

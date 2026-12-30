@@ -25,7 +25,7 @@ export async function TodaySummary({ now }: { now: string }) {
   const today = entries.filter((e) => e.date === now).length;
 
   return (
-    <div className="mt-5 grid gap-x-8 gap-y-6 border-y border-line py-4 lg:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-6 border-b border-line py-5 lg:grid-cols-2">
       <section aria-label="Expenses this month">
         <div className="flex items-center justify-between gap-3"><h2><Link href="/expenses" className="title-link font-semibold">Expenses in {formatDate(now, { month: "long" })}</Link></h2><Link href="/expenses?new=1" className="button flex shrink-0 items-center">Add expense</Link></div>
         {money ? <p className="mt-1 text-sm"><span className="text-2xl font-bold tracking-tight tabular-nums">{peso(spent)}</span> <span className="text-muted">spent{limit === null && ", no limits set"}</span></p> : <p className="mt-1 text-sm text-muted">Could not load the expenses. Reload the page to try again.</p>}
