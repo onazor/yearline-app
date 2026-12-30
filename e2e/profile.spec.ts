@@ -5,8 +5,19 @@ test("add a cover, a photo, a name, and notes to Home, then remove them", async 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("6 days until 2027");
   const profile = page.getByRole("region", { name: "Profile" });
-  await page.getByRole("button", { name: "Add a photo, a cover, and notes about you" }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  // the empty places for the notes and the name open the form at that field
+  await page.getByRole("button", { name: "Add short notes about you" }).click();
+  await expect(page.getByLabel("Notes")).toBeFocused();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Add your name" }).click();
   await expect(page.getByLabel("Name")).toBeFocused();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  // the empty place for the photo opens the files, and the form after that
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add a photo" }).click();
+  await (await chooser).setFiles("app/apple-icon.png");
+  await expect(page.getByRole("img", { name: "Your photo" })).toBeVisible();
   const [cover, photo] = [page.locator("input[type=file]").nth(0), page.locator("input[type=file]").nth(1)];
   await cover.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
   await expect(page.getByRole("alert").filter({ hasText: "This picture cannot be opened." })).toBeVisible();
@@ -44,7 +55,8 @@ test("add a cover, a photo, a name, and notes to Home, then remove them", async 
   await page.getByLabel("Name").fill("");
   await page.getByLabel("Notes").fill("");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("button", { name: "Add a photo, a cover, and notes about you" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Add your name" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Add a cover" })).toBeVisible();
   await expect(profile.locator("img")).toHaveCount(0);
   expect((await page.request.get("/profile/cover")).status()).toBe(404);
 });
