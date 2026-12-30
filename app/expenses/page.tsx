@@ -48,7 +48,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
 
   // a new expense starts with today, or with a day of the month in the table
   const lastDate = (newestFirst ? expenses[0] : expenses.at(-1))?.date;
-  const newDate = !month || now.startsWith(month) ? now : lastDate ?? `${month}-01`;
+  const newDate = query.new || !month || now.startsWith(month) ? now : lastDate ?? `${month}-01`;
   const thisYear = yearOf(now);
   const years = Array.from({ length: thisYear + 2 - yearOf(first ?? now) }, (_, i) => thisYear + 1 - i);
 
@@ -75,7 +75,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       </SpendingSummary>
 
       {!count && <p className="pt-4 text-sm text-muted">{search ? "No expense has this name." : month ? "Nothing here yet. Add the first one below." : "No expenses match these filters."}</p>}
-      <ExpenseTable key={`${category?.id} ${search} ${filterQuery(filters)}`} expenses={expenses} categories={categories} newDate={newDate} category={category?.name ?? ""} newestFirst={newestFirst} canAdd={!search} count={count} total={total}>
+      <ExpenseTable key={`${category?.id} ${search} ${filterQuery(filters)}`} expenses={expenses} categories={categories} newDate={newDate} category={category?.name ?? ""} newestFirst={newestFirst} canAdd={!search} startNew={!!query.new} count={count} total={total}>
         {count > expenses.length && <Link href={link({ all: "1" })} scroll={false} className="link px-2">Show all {formatNumber(count)} expenses</Link>}
       </ExpenseTable>
     </>

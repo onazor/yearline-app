@@ -36,7 +36,8 @@ test("12 runs in January show in every view", async ({ page }) => {
 
   await page.goto("/2027/q1");
   const run = page.getByRole("region", { name: "Health" }).getByRole("listitem").filter({ has: page.getByRole("link", { name: "Run", exact: true }) });
-  await expect(run).toContainText("12 of 36 runs, 1 of 3 months met");
+  await expect(run).toContainText("12 of 36 runs");
+  await expect(run).toContainText("1 of 3 months met");
   await expect(run.getByRole("listitem").filter({ hasText: "January" })).toContainText("60 km");
   await expect(run.getByRole("listitem").filter({ hasText: "February" })).toContainText("Target 12 runs");
 
@@ -179,4 +180,24 @@ test("goal names on the year page stay readable in a narrow window with the side
     expect(problems, `at ${width} px`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
+});
+
+test("Home shows expenses and food, and opens their empty rows", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Expenses this month" })).toContainText("spent");
+  await page.getByRole("link", { name: "Add expense" }).click();
+  await expect(page.locator("#new-expense")).toBeFocused();
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Food this week" })).toContainText("today");
+  await page.getByRole("link", { name: "Log food" }).click();
+  await expect(page.locator("#new-food")).toBeFocused();
+});
+
+test("the quarter page moves to the quarter before and after, also into another year", async ({ page }) => {
+  await page.goto("/2027/q1");
+  await page.getByRole("link", { name: "Quarter after" }).click();
+  await expect(page).toHaveURL("/2027/q2");
+  await page.goto("/2027/q1");
+  await page.getByRole("link", { name: "Quarter before" }).click();
+  await expect(page).toHaveURL("/2026/q4");
 });

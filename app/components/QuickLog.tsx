@@ -33,13 +33,13 @@ export function QuickLog({ goal, newest, canLogToday, left }: { goal: LogGoal; n
   const openButton = <button ref={toggle} autoFocus={form === "closed"} onClick={() => { setSavedId(null); setForm("new"); }} aria-label={`${openLabel}, ${goal.title}`} className="text-button">{openLabel}</button>;
 
   return (
-    <div className={isOpen ? "basis-full" : left ? "" : "ml-auto sm:min-w-60"}>
+    <div className={isOpen ? "basis-full" : left ? "" : "ml-auto sm:min-w-60 lg:max-xl:min-w-0"}>
       {!isOpen && (
         <div className={`flex flex-wrap items-center gap-1 ${left ? "" : "justify-end"}`}>
           {!left && openButton}
           {canLogToday && (goal.unit === "PHP" ? <LogForm goal={goal} amountOnly onSaved={setSavedId} />
             : goal.todayLog ? <button onClick={() => { setSavedId(null); setForm("edit"); }} aria-label={`Edit today, ${goal.title}`} className="button">Edit today</button>
-            : <button onClick={addOne} disabled={pending} aria-label={`+1, ${goal.title}`} className="button min-w-14">+1</button>)}
+            : <button onClick={addOne} disabled={pending} aria-label={`+1, ${goal.title}`} className={`button min-w-14 ${left ? "button-primary" : ""}`}>+1</button>)}
           {left && openButton}
         </div>
       )}

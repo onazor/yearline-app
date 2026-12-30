@@ -71,6 +71,8 @@
   /* keeps the top bar of a phone from covering what has the focus */
   html { @apply scroll-pt-28 scroll-pb-4 lg:scroll-pt-12; }
   body { @apply bg-paper text-ink; }
+  /* a double tap logs twice instead of zooming in */
+  button, a, input, select, summary { touch-action: manipulation; }
   h1 { @apply text-[1.75rem] leading-tight font-bold text-balance sm:text-[2.25rem]; }
   h2 { @apply text-lg leading-snug font-semibold; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -92,6 +94,8 @@
   .nav-item { @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm text-ink hover:bg-hover lg:w-full desk:min-h-8; }
   .nav-current { @apply bg-hover font-medium text-ink; }
   .row { @apply border-b border-line; }
+  /* the name of a section, in the same colors as the column names of a table */
+  .section-head { @apply flex items-baseline justify-between gap-3 bg-(--table-head) px-2 py-1 text-xl font-bold text-white max-lg:-mx-2; }
   .toggle { @apply flex min-h-11 w-fit cursor-pointer items-center rounded-md px-1 text-sm text-muted hover:bg-hover desk:min-h-8; }
   /* a gray row with white text and a white icon, so a category stands out from its goals */
   .category-row { @apply -mx-2 bg-(--category) px-2 py-1 text-xl font-bold text-white; --icon: #ffffff; }
@@ -100,6 +104,8 @@
   .page { @apply mx-auto max-w-4xl; }
   /* one goal on the Year page: a table row on a laptop, stacked on a phone. In a narrow window the other columns shrink before the goal name does */
   .year-row { @apply lg:grid lg:grid-cols-[minmax(11rem,1fr)_7rem_minmax(7.5rem,11.5rem)_repeat(4,minmax(4.5rem,6.25rem))]; }
+  /* one goal on the Quarter page */
+  .quarter-row { @apply lg:grid lg:grid-cols-[minmax(10.5rem,1fr)_6.75rem_minmax(7.75rem,9rem)_repeat(3,minmax(6.5rem,8.5rem))]; }
   /* one goal in a monthly review */
   .review-row { @apply grid grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_minmax(8.5rem,11rem)_minmax(8.5rem,11rem)]; }
   /* one expense, and one category of the budget: a table row on a laptop, two lines on a phone. In a narrow window all columns shrink a little */

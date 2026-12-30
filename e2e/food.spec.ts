@@ -118,6 +118,9 @@ test("filters for any column, kept for the next visit", async ({ page }) => {
   await page.keyboard.press("Enter");
   const popup = page.getByRole("dialog", { name: "What is in it filter" });
   await popup.getByLabel("Pork", { exact: true }).check();
+  // the page has no title for a moment while the filter is applied
+  await expect(page.locator("main")).toContainText("1 entry on 1 day");
+  await expect(page).toHaveTitle(/Food/);
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(filters.getByRole("button", { name: "Has Pork" })).toBeVisible();

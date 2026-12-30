@@ -14,7 +14,7 @@ import { useSave } from "./useSave";
 const longDate = (date: string) => formatDate(date, { month: "long", day: "numeric", year: "numeric" });
 
 // the empty row is next to the newest day, as in the expense table. entries are the ones that match the filters, and logged has all entries of these days
-export function FoodTable({ entries, logged, dishes, newestFirst, newDate, now, hour, canAdd, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; children?: React.ReactNode }) {
+export function FoodTable({ entries, logged, dishes, newestFirst, newDate, now, hour, canAdd, startNew, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; startNew: boolean; children?: React.ReactNode }) {
   const [date, setDate] = useState(newDate);
   const [added, setAdded] = useState<{ count: number; dish: string; date: string }>();
   const [deleted, setDeleted] = useState<Entry>();
@@ -23,7 +23,7 @@ export function FoodTable({ entries, logged, dishes, newestFirst, newDate, now, 
   // the filters can hide what was just added
   const isShown = added && entries.some((e) => e.dish === added.dish && e.date === added.date);
   // the row starts again after each entry, with the same date
-  const newRow = canAdd && <li className="row"><FoodForm key={added?.count ?? 0} info={info} date={date} focus={added ? "dish" : undefined} onSaved={handleAdded} /></li>;
+  const newRow = canAdd && <li className="row"><FoodForm key={added?.count ?? 0} info={info} date={date} focus={added || startNew ? "dish" : undefined} onSaved={handleAdded} /></li>;
 
   function handleAdded(form: FormData) {
     const day = String(form.get("date"));

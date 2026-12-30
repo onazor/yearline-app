@@ -104,8 +104,8 @@ function GoalRow({ goal, now }: { goal: Goal; now: string }) {
         {cells.map((cell, i) => (
           <Link key={i} href={`/goals/${goal.id}?q=${i + 1}`} prefetch={false} className={`cell relative min-h-11 max-lg:rounded-sm max-lg:px-1.5 max-lg:py-1 ${cell.achieved ? "bg-(--tag-green) text-(--tag-green-ink) hover:brightness-95 lg:pr-5" : `hover:bg-hover ${cell.muted ? "text-muted" : ""}`}`}>
             <span className={`block text-xs lg:sr-only ${cell.achieved ? "" : "text-muted"}`}>Q{i + 1} </span>
-            {/* quarters after the goal should be finished stay empty */}
-            <span className={"over" in cell && cell.over ? "sr-only" : "text-xs"}>{cell.text}</span>
+            {/* a quarter without a plan shows a dash, and quarters after the goal should be finished stay empty */}
+            <span className={("over" in cell && cell.over) || cell.empty ? "sr-only" : "text-xs"}>{cell.text}</span>{cell.empty && !("over" in cell && cell.over) && <span aria-hidden className="text-xs">–</span>}
             {/* the color is never the only sign */}
             {cell.achieved && <><span className="sr-only">, achieved</span><svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" className="absolute top-1.5 right-1.5 size-3 lg:top-2.5"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" /></svg></>}
           </Link>
@@ -122,9 +122,9 @@ function repeatingCells(goal: Goal, now: string) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = results.filter((r) => r.quarter === q);
     const r = addUp(inQuarter);
-    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, planned: r.target > 0, achieved: r.target > 0 && r.total >= r.target };
-    if (!r.target) return { text: followsPlan(goal) ? "None planned" : "No target", muted: true, planned: false, achieved: false };
-    return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, planned: true, achieved: false };
+    if (r.logCount) return { text: r.target ? `${formatNumber(r.total)} of ${formatNumber(r.target)}` : amountText(r.total, goal.unit!), muted: false, empty: false, planned: r.target > 0, achieved: r.target > 0 && r.total >= r.target };
+    if (!r.target) return { text: followsPlan(goal) ? "None planned" : "No target", muted: true, empty: true, planned: false, achieved: false };
+    return { text: inQuarter[0].start > now ? `Target ${formatNumber(r.target)}` : "No entries", muted: true, empty: false, planned: true, achieved: false };
   });
   return { cells, full: resultText(year, goal.unit!), share: year.target ? year.total / year.target : 0, detail: isYearly(goal.targets) ? (unplanned ? `${unplanned} not planned` : "") : `${year.periodsMet} of ${year.periods} ${goal.period}s met` };
 }
@@ -135,7 +135,7 @@ function stepsCells(goal: Goal) {
   const cells = [1, 2, 3, 4].map((q) => {
     const inQuarter = top.filter((s) => stepQuarter(s, goal.steps, goal.year) === q);
     const done = inQuarter.filter((s) => stepShare(s, goal.steps) === 1).length;
-    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, planned: true, achieved: done === inQuarter.length } : { text: "No steps", muted: true, planned: false, achieved: false, over: q > (goal.finishBy ?? 4) };
+    return inQuarter.length ? { text: `${done} of ${amountText(inQuarter.length, "steps")}`, muted: false, empty: false, planned: true, achieved: done === inQuarter.length } : { text: "No steps", muted: true, empty: true, planned: false, achieved: false, over: q > (goal.finishBy ?? 4) };
   });
   const unplanned = top.filter((s) => !stepQuarter(s, goal.steps, goal.year)).length;
   return { cells, full: `${progress.done} of ${progress.total} steps`, share: progress.share, detail: [goal.finishBy && `Finish by Q${goal.finishBy}`, unplanned && `${unplanned} not planned`].filter(Boolean).join(", ") };

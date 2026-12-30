@@ -12,6 +12,7 @@ import { ProgressBar } from "./components/ProgressBar";
 import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
 import { StatusTag } from "./components/StatusTag";
+import { TodaySummary } from "./components/TodaySummary";
 
 export default async function Home() {
   await requireLogin();
@@ -51,7 +52,7 @@ export default async function Home() {
   const statuses = thisYear.map((g) => statusText(g, now));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <>
       <h1>{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h1>
       {!thisYear.length && <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>}
       {thisYear.length > 0 && (
@@ -63,19 +64,21 @@ export default async function Home() {
         </div>
       )}
 
+      <TodaySummary now={now} />
+
       {/* on a laptop, logging and the latest logs are on the left, and steps are on the right */}
-      <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,1fr)_16.5rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-8">
           {groups.map((group) => (
             <section key={group.period} aria-label={`This ${group.period}`}>
-              <h2 className="row pb-1.5">This {group.period}<span className="ml-2 text-sm font-normal text-muted">{daysLeft(group.goals[0], now)}</span></h2>
+              <h2 className="section-head">This {group.period}{" "}<span className="text-sm font-normal">{daysLeft(group.goals[0], now)}</span></h2>
               <ul>{group.goals.map((goal) => <RepeatingGoal key={goal.id} goal={goal} now={now} />)}</ul>
             </section>
           ))}
 
           {latestLogs.length > 0 && (
             <section aria-label="Latest logs">
-              <h2 className="row pb-1.5">Latest logs</h2>
+              <h2 className="section-head">Latest logs</h2>
               <ul>{latestLogs.map(({ goal, log }) => <LogRow key={log.id} log={log} goal={logGoal(goal, now)} showTitle />)}</ul>
             </section>
           )}
@@ -84,11 +87,11 @@ export default async function Home() {
         <div className="space-y-10">
           {thisYear.some((g) => g.type === "steps") && (
             <section aria-label="Steps">
-              <h2 className="row pb-1.5">Steps for Q{quarterOf(now)}</h2>
-              {!upcoming.length && <p className="mt-2 text-muted">Nothing is planned for this quarter yet. Open a goal and choose a quarter for a step.</p>}
+              <h2 className="section-head">Steps for Q{quarterOf(now)}</h2>
+              {!upcoming.length && <p className="mt-2 text-sm text-muted lg:px-2">Nothing is planned for this quarter yet. Open a goal and choose a quarter for a step.</p>}
               <ul>
                 {upcoming.map(({ goal, step, subs, toTick }) => (
-                  <li key={step.id} className="row py-1.5">
+                  <li key={step.id} className="row py-1.5 lg:px-2">
                     {toTick.map((s) => <StepCheckbox key={s.id} id={s.id} title={s.dueDate ? `${s.title}, due ${formatDate(s.dueDate)}` : s.title} done={!!s.doneDate} />)}
                     <div className="-mt-1 pl-7 text-sm text-muted">
                       {subs.length > 0 && <p>{step.title}, {subs.filter((s) => s.doneDate).length} of {subs.length} sub-steps</p>}
@@ -105,7 +108,7 @@ export default async function Home() {
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -127,7 +130,7 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
   const loggedToday = goal.logs.filter((l) => l.date === now).length;
 
   return (
-    <li className="row flex flex-wrap items-center justify-between gap-x-4 py-2.5">
+    <li className="row flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 lg:px-2 lg:hover:bg-sidebar">
       <div className="flex min-w-0 flex-1 basis-44 gap-2.5">
         <CategoryIcon name={goal.category} className="mt-0.5 size-4.5" />
         <div className="min-w-0 flex-1">

@@ -25,7 +25,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/expenses/
   // from the first expense to next year, and the year of the page
   const [firstYear, lastYear] = [Math.min(yearOf(first ?? today()), yearOf(month)), Math.max(yearOf(today()) + 1, yearOf(month))];
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i);
-  // categories without a plan or any spending move below the table
+  // categories without a plan or any spending move to a closed list below the table, which is open while the table is empty
   const used = rows.filter((r) => r.limit || r.spent);
   const unused = rows.filter((r) => !r.limit && !r.spent);
   const show = (row: (typeof rows)[number]) => <BudgetRow key={`${row.category.id} ${month}`} row={row} month={month} thisMonth={thisMonth} />;
@@ -47,7 +47,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/expenses/
         <span className="p-2">Total</span><span className="p-2 text-right">{total.limit !== null && peso(total.limit)}</span><span className="p-2 text-right">{peso(total.spent)}</span>
         <span className="p-2">{!!total.limit && `${Math.round((total.spent / total.limit) * 100)}%`}</span><span className={`p-2 text-right ${total.balance! < 0 ? "text-signal-error" : ""}`}>{total.balance !== null && peso(total.balance)}</span>
       </div>
-      {unused.length > 0 && <section aria-label="Not used this month" className="mt-8"><h2>Not used this month</h2><p className="text-sm text-muted">No limit above 0, and nothing spent.</p><ul className="mt-2 border-t border-line">{unused.map(show)}</ul></section>}
+      {unused.length > 0 && <section aria-label="Not used this month" className="mt-6"><details id="unused" open={!used.length}><summary className="toggle list-item content-center">{unused.length} {unused.length === 1 ? "category" : "categories"} not used this month</summary><p className="px-1 text-sm text-muted">No limit above 0, and nothing spent. Set a limit to bring one back to the table.</p><ul className="mt-2 border-t border-line">{unused.map(show)}</ul></details></section>}
     </>
   );
 }

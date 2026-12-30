@@ -308,6 +308,13 @@ test("monthly review saves notes, shows missing entries, and moves or drops step
   await expect(page.getByText("Saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("What went well?")).toHaveValue("I saved money.");
+  // leaving a field saves too, so nothing is lost without the button
+  await page.getByLabel("What should I change?").fill("Run in the morning.");
+  await expect(page.getByText("Not saved yet.")).toBeVisible();
+  await page.getByLabel("What went well?").focus();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("What should I change?")).toHaveValue("Run in the morning.");
 
   // the months are one click away, and a tick shows which ones have notes
   await expect(page.getByRole("link", { name: /^Jan ?, has notes$/ })).toHaveAttribute("aria-current", "page");

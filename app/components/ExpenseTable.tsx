@@ -14,8 +14,8 @@ import { useSave } from "./useSave";
 
 const longDate = (date: string | null) => (date ? formatDate(date, { month: "long", day: "numeric", year: "numeric" }) : "No date");
 
-// canAdd shows the row for a new expense, after the newest one, children is the link to more rows, and count and total are for all matching expenses, also the ones behind that link
-export function ExpenseTable({ expenses, categories, newDate, category, newestFirst, canAdd, count, total, children }: { expenses: Expense[]; categories: Category[]; newDate: string; category: string; newestFirst: boolean; canAdd: boolean; count: number; total: number; children?: React.ReactNode }) {
+// canAdd shows the row for a new expense, after the newest one, startNew puts the focus in it, children is the link to more rows, and count and total are for all matching expenses, also the ones behind that link
+export function ExpenseTable({ expenses, categories, newDate, category, newestFirst, canAdd, startNew, count, total, children }: { expenses: Expense[]; categories: Category[]; newDate: string; category: string; newestFirst: boolean; canAdd: boolean; startNew: boolean; count: number; total: number; children?: React.ReactNode }) {
   const [date, setDate] = useState(newDate);
   const [added, setAdded] = useState<{ count: number; name: string; amount: number; date: string }>();
   const [deleted, setDeleted] = useState<Expense>();
@@ -41,7 +41,7 @@ export function ExpenseTable({ expenses, categories, newDate, category, newestFi
   const newRow = canAdd && (
     <li className="row">
       {/* the row starts again after each expense, with the same date */}
-      <ExpenseForm key={added?.count ?? 0} categories={categories} date={date} category={category} focus={added ? "name" : undefined} onSaved={handleAdded} />
+      <ExpenseForm key={added?.count ?? 0} categories={categories} date={date} category={category} focus={added || startNew ? "name" : undefined} onSaved={handleAdded} />
     </li>
   );
   const rows = expenses.map((e, i) => {

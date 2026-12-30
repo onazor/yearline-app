@@ -213,6 +213,8 @@ test("a limit applies from its month on, and shows what is left", async ({ page 
   await page.goto("/expenses/budget");
   await expect(row(page, "Dating")).toContainText("₱2,000.00 from Jul 2027");
   await page.goto("/expenses/budget?month=2026-12");
+  // a category that is not used is in a closed list
+  await page.getByText(/not used this month/).click();
   await expect(row(page, "Dating")).toContainText("No limit");
   // the month and the year are two lists
   await expect(page.getByLabel("Month", { exact: true })).toHaveValue("12");

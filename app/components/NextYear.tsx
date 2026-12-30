@@ -5,6 +5,7 @@ import { lastTarget, quarterMonths, stepQuarter, topSteps } from "@/lib/progress
 import { CategoryIcon } from "./CategoryName";
 import { PlanStep } from "./PlanStep";
 import { ProgressBar } from "./ProgressBar";
+import { TodaySummary } from "./TodaySummary";
 
 // Home before a year starts: what is planned for each quarter, and the steps that still need one
 export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; now: string }) {
@@ -20,6 +21,7 @@ export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; no
       <h1>{days === 1 ? "1 day" : `${days} days`} until {year}</h1>
       <p className="mt-1 text-muted">{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
       {steps.length > 0 && <div className="mt-5 max-w-sm text-sm"><p>{planned} of {amountText(steps.length, "steps")} {steps.length === 1 ? "has" : "have"} a quarter</p><ProgressBar share={planned / steps.length} className="mt-1.5" /></div>}
+      <TodaySummary now={now} />
 
       <section aria-label="Plan by quarter" className="mt-8">
         <div className="mb-2 flex items-center justify-between gap-4"><h2>Your plan for {year}</h2><Link href={`/${year}`} className="link">See the full year</Link></div>

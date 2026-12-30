@@ -46,7 +46,7 @@ export function TableFilters({ table, current, categories = [], years, children 
     setShown(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const kept = [...query].filter(([name]) => !["filter", "match", "q", "all"].includes(name));
+      const kept = [...query].filter(([name]) => !["filter", "match", "q", "all", "new"].includes(name));
       const all = filterQuery(next);
       document.cookie = `${table}-filters=${encodeURIComponent(String(new URLSearchParams(all)))}; path=/; max-age=31536000; samesite=lax`;
       startTransition(() => router.replace(`${pathname}?${new URLSearchParams([...kept, ...all])}`, { scroll: false }));

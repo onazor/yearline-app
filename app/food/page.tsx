@@ -55,7 +55,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   // the hour in Manila, and the tests always start in the morning
   const hour = process.env.TODAY ? 8 : Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", hour: "numeric", hourCycle: "h23" }).format(new Date()));
   // a new entry starts with today, or with a day of the month in the table
-  const newDate = !month || now.startsWith(month) ? now : (newestFirst ? entries[0] : entries.at(-1))?.date ?? `${month}-01`;
+  const newDate = query.new || !month || now.startsWith(month) ? now : (newestFirst ? entries[0] : entries.at(-1))?.date ?? `${month}-01`;
 
   const order = <Link href={link({ sort: newestFirst ? "" : "newest" })} scroll={false} aria-label={`Date, ${newestFirst ? "newest" : "oldest"} first`} className="filter filter-on"><svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3"><path d={newestFirst ? "M6 2v8M3 7l3 3 3-3" : "M6 10V2M3 5l3-3 3 3"} /></svg>Date</Link>;
 
@@ -93,7 +93,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
         {entries.length > 0 ? `${formatNumber(entries.length)} ${entries.length === 1 ? "entry" : "entries"} on ${formatNumber(days)} ${days === 1 ? "day" : "days"}${search ? ` in all years for “${search}”` : month ? ` in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })}` : ""}`
           : search ? "No food has this name." : month ? `Nothing is logged in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })} yet. Add the first dish below.` : "No entries match these filters."}
       </p>
-      <FoodTable key={`${search} ${filterQuery(filters)}`} entries={shown} logged={all.filter((e) => shownDates.has(e.date) || e.date >= addDays(now, -31))} dishes={dishes} newestFirst={newestFirst} newDate={newDate} now={now} hour={hour} canAdd={!search}>
+      <FoodTable key={`${search} ${filterQuery(filters)}`} entries={shown} logged={all.filter((e) => shownDates.has(e.date) || e.date >= addDays(now, -31))} dishes={dishes} newestFirst={newestFirst} newDate={newDate} now={now} hour={hour} canAdd={!search} startNew={!!query.new}>
         {entries.length > shown.length && <Link href={link({ all: "1" })} scroll={false} className="link px-2">Show all {formatNumber(entries.length)} entries</Link>}
       </FoodTable>
     </>

@@ -1,5 +1,5 @@
 import { asc, desc } from "drizzle-orm";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { isLoggedIn } from "@/lib/auth";
@@ -10,6 +10,13 @@ import { Header } from "./components/Header";
 import "./globals.css";
 
 export const metadata: Metadata = { title: { default: "Yearline", template: "%s, Yearline" }, description: "Yearly goals, plans, and logs", robots: { index: false, follow: false } };
+
+// the bar of a phone browser gets the color of the menu
+export async function generateViewport(): Promise<Viewport> {
+  const theme = (await cookies()).get("theme")?.value;
+  const [light, dark] = ["#f8f8f7", "#202020"];
+  return { themeColor: theme === "device" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : theme === "dark" ? dark : light };
+}
 
 // every page reads the database, so build each page when it is opened
 export const dynamic = "force-dynamic";

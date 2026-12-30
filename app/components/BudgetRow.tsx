@@ -40,10 +40,10 @@ export function BudgetRow({ row, month, thisMonth }: { row: Row; month: string; 
   );
 }
 
-// the last row of the table, which turns into a form
+// the last row of the table, which turns into a form. A new category without a limit is in the list below the table, so that list opens
 export function NewCategory({ month }: { month: string }) {
   const [open, setOpen] = useState<boolean>();
-  if (open) return <li className="row"><CategoryForm month={month} onClose={() => setOpen(false)} /></li>;
+  if (open) return <li className="row"><CategoryForm month={month} onClose={() => setOpen(false)} onAdded={() => document.getElementById("unused")?.setAttribute("open", "")} /></li>;
   return (
     <li className="row">
       <button autoFocus={open === false} onClick={() => setOpen(true)} aria-expanded={false} className="flex min-h-11 w-full cursor-pointer items-center text-sm text-muted hover:bg-sidebar hover:text-ink lg:pl-0.5"><span aria-hidden className="w-11 text-center text-lg max-lg:-ml-2 lg:w-10">+</span>Add a category</button>
@@ -52,7 +52,7 @@ export function NewCategory({ month }: { month: string }) {
 }
 
 // a row of the table as a form, with each field in its own column
-function CategoryForm({ row, month, choosesIcon, onClose }: { row?: Row; month: string; choosesIcon?: boolean; onClose: () => void }) {
+function CategoryForm({ row, month, choosesIcon, onClose, onAdded }: { row?: Row; month: string; choosesIcon?: boolean; onClose: () => void; onAdded?: () => void }) {
   const { error, pending, save } = useSave();
   const name = row?.category.name;
   const until = row?.next ? ` until the change in ${monthName(row.next.month)}` : "";
@@ -61,7 +61,7 @@ function CategoryForm({ row, month, choosesIcon, onClose }: { row?: Row; month: 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (!pending) save(() => saveCategory(row?.category.id ?? null, month, form), onClose);
+    if (!pending) save(() => saveCategory(row?.category.id ?? null, month, form), () => { onClose(); onAdded?.(); });
   }
 
   return (

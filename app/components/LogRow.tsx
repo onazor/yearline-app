@@ -22,7 +22,7 @@ export function LogRow({ log, goal, showTitle, name, idea }: { log: Log; goal: L
   const close = () => setEditing(false);
 
   return (
-    <li className={`group flex flex-wrap items-center justify-between ${name ? "gap-x-2.5 py-0.5" : inList ? "-mx-2 gap-x-3 rounded-md px-2 py-0.5 hover:bg-sidebar" : "row gap-x-3 py-1.5"}`}>
+    <li className={`group flex flex-wrap items-center justify-between ${name ? "gap-x-2.5 py-0.5" : inList ? "-mx-2 gap-x-3 rounded-md px-2 py-0.5 hover:bg-sidebar" : "row gap-x-3 py-1 lg:px-2"}`}>
       {name && <span className="flex min-h-11 items-center self-start desk:min-h-8"><input id={`log-${log.id}`} type="checkbox" checked={!pending} onChange={() => save(() => reopenLog(log.id))} disabled={pending} className="size-4.5 shrink-0 accent-action" /></span>}
       {idea && <Cover idea={idea} />}
       <div className={`min-w-0 flex-1 text-sm wrap-anywhere ${idea?.review ? "max-sm:basis-3/4" : ""}`}>
@@ -35,13 +35,15 @@ export function LogRow({ log, goal, showTitle, name, idea }: { log: Log; goal: L
               {log.link && <ExternalLink link={log.link} title={log.note || goal.title} />}
             </div>
           </div>
-        ) : <>
+        ) : showTitle ? <>
+          <p className="font-medium">{goal.title}</p>
+          <p className="text-muted">{[formatDate(log.date), !isDay && amountText(log.amount, goal.unit), log.note].filter(Boolean).join(", ")}</p>
+          {log.link && <ExternalLink link={log.link} title={log.note || goal.title} />}
+        </> : <>
           {name && <label htmlFor={`log-${log.id}`} className="flex min-h-11 cursor-pointer items-center py-1 text-base leading-snug desk:min-h-8">{name}</label>}
-          {showTitle && <p className="font-medium">{goal.title}</p>}
-          {isDay && log.note && <p className="text-base leading-snug">{log.note}</p>}
-          <p className={name || (isDay && log.note) ? "text-muted" : ""}><span>{formatDate(log.date)}{!(log.amount === 1 && (name || isDay)) && `, ${amountText(log.amount, goal.unit)}`}</span></p>
-          {log.note && log.note !== name && !isDay && <p className="text-muted">{log.note}</p>}
-          {log.link && <ExternalLink link={log.link} title={name ?? (log.note || goal.title)} />}
+          <p className="text-muted">{formatDate(log.date)}{log.amount !== 1 && `, ${amountText(log.amount, goal.unit)}`}</p>
+          {log.note && log.note !== name && <p className="text-muted">{log.note}</p>}
+          {log.link && <ExternalLink link={log.link} title={name ?? goal.title} />}
           {idea?.location && <div><MapLink location={idea.location} title={idea.title} /></div>}
           {idea?.review ? <p className="max-w-2xl py-1 text-base leading-snug whitespace-pre-line">{idea.review}</p> : idea && <Description text={idea.description} title={idea.title} />}
           {name && goal.places && !idea?.review && !editing && <button onClick={() => setEditing(true)} aria-label={`Write a review, ${name}`} className="text-button -ml-2">Write a review</button>}
