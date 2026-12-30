@@ -39,7 +39,7 @@ export function ExpenseForm({ expense, categories, date, category, focus, onSave
       <div className="expense-cell relative order-2 lg:order-none"><span aria-hidden className="pointer-events-none absolute inset-y-0 left-2.5 z-1 flex items-center text-sm text-muted lg:left-2">₱</span><input name="amount" required defaultValue={expense?.amount} autoFocus={focus === "amount"} inputMode="decimal" placeholder="Amount" aria-label={`Amount in pesos, ${name}`} autoComplete="off" className="field cell-field pl-7 tabular-nums lg:pl-6 lg:text-right" /></div>
       <div className="expense-cell order-4 max-lg:col-span-2 lg:order-none"><CategoryPicker categories={categories} value={category} autoFocus={focus === "category"} label={`Category, ${name}`} /></div>
       <div className="expense-cell order-5 flex items-center gap-1 max-lg:col-span-2 lg:order-none lg:justify-end lg:px-1">
-        <button disabled={pending} className={`button button-primary max-lg:flex-1 ${expense ? "lg:sr-only lg:focus:not-sr-only" : "lg:invisible lg:group-has-[[name=name]:not(:placeholder-shown)]/form:visible"}`}>{expense ? "Save" : "Add"}</button>
+        <button disabled={pending} className={`button max-lg:flex-1 ${expense ? "lg:sr-only lg:focus:not-sr-only" : "lg:invisible lg:group-has-[[name=name]:not(:placeholder-shown)]/form:visible"}`}>{expense ? "Save" : "Add"}</button>
         {onLeave && <button type="button" onClick={() => onLeave(true)} className="text-button lg:hidden">Cancel</button>}
         {onDelete && <button type="button" onClick={onDelete} disabled={pending} aria-label={`Delete ${name}`} className="text-button">Delete</button>}
       </div>

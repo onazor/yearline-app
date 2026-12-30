@@ -15,7 +15,7 @@ export function FoodTargetForm({ habit, name, rule, unit, amount }: { habit: str
     // not a form action, because React would clear the field after a mistake
     <form onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.currentTarget); if (!pending) save(() => saveFoodTarget(habit, form), () => setOpen(false)); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} className="py-1 lg:px-2">
       <label className="flex items-center gap-2"><span className="shrink-0">{rule}</span><input name="amount" type="number" min={0} max={21} defaultValue={amount ?? ""} autoFocus onFocus={(e) => e.target.select()} aria-label={`Target per week, ${name}, ${unit}`} className="field tabular-nums" /></label>
-      <div className="mt-1 flex"><button disabled={pending} className="button button-primary">Save</button><button type="button" onClick={() => setOpen(false)} className="text-button">Cancel</button></div>
+      <div className="mt-1 flex"><button disabled={pending} className="button">Save</button><button type="button" onClick={() => setOpen(false)} className="text-button">Cancel</button></div>
       <p className="mt-1 text-xs text-muted">From this week on. Leave it empty for no target.</p>
       <ErrorText>{error}</ErrorText>
     </form>

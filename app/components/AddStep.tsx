@@ -37,8 +37,8 @@ export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!pare
         {hasLink && <label className="label flex-1 basis-52">Link, optional<input name="link" type="url" placeholder="https://" autoComplete="off" className="field mt-1 text-ink" /></label>}
       </div>
       <div className="mt-3 flex gap-2">
-        <button disabled={pending} className="button button-primary">Add {noun}</button>
-        <button type="button" onClick={() => setOpen(false)} className="button">Close</button>
+        <button disabled={pending} className="button">Add {noun}</button>
+        <button type="button" onClick={() => setOpen(false)} className="text-button">Close</button>
       </div>
       <ErrorText>{error}</ErrorText>
     </form>

@@ -30,7 +30,7 @@ export function BringForwardForm({ year, goals }: { year: number; goals: OldGoal
         ))}
       </ul>
       <ErrorText>{error}</ErrorText>
-      <button disabled={pending} className="button button-primary mt-4">Bring to {year}</button>
+      <button disabled={pending} className="button mt-4">Bring to {year}</button>
     </form>
   );
 }

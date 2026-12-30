@@ -38,7 +38,7 @@ export function AddHabit({ isFocus }: { isFocus: boolean }) {
           </div>
         </fieldset>
         <label className="label flex-1 basis-44">Name, optional<input name="name" maxLength={40} placeholder={item} autoComplete="off" className="field mt-1 text-ink" /></label>
-        <div className="flex gap-1"><button disabled={pending} className="button button-primary">Add</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
+        <div className="flex gap-1"><button disabled={pending} className="button">Add</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
       </div>
       {unit === "meals" && <p className="mt-2 text-xs text-muted">Main meals are breakfast, lunch, and dinner. Choose days to also count snacks, fruits, and drinks.</p>}
       <ErrorText>{error}</ErrorText>

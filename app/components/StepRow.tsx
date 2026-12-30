@@ -29,8 +29,8 @@ export function StepRow({ step, share, info, canReorder, finishBy }: { step: Ste
         {step.doneDate && share === null && <label className="label">Done on<input name="doneDate" type="date" required defaultValue={step.doneDate} className="field mt-1 text-ink" /></label>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button disabled={pending} className="button button-primary">Save</button>
-        <button type="button" onClick={() => setEditing(false)} className="button">Cancel</button>
+        <button disabled={pending} className="button">Save</button>
+        <button type="button" onClick={() => setEditing(false)} className="text-button">Cancel</button>
         <div className="flex flex-wrap sm:ml-auto">
           {canReorder && <button type="button" disabled={pending} onClick={() => save(() => moveStep(step.id, -1))} className="text-button">Move up</button>}
           {canReorder && <button type="button" disabled={pending} onClick={() => save(() => moveStep(step.id, 1))} className="text-button">Move down</button>}

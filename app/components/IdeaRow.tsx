@@ -37,8 +37,8 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
           <label className="label basis-full">Description, optional<textarea name="description" rows={3} defaultValue={idea.description} className="field mt-1 py-1.5 text-ink" /></label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button disabled={pending} className="button button-primary">Save</button>
-          <button type="button" onClick={() => setEditing(false)} className="button">Cancel</button>
+          <button disabled={pending} className="button">Save</button>
+          <button type="button" onClick={() => setEditing(false)} className="text-button">Cancel</button>
           <button type="button" disabled={pending} onClick={() => save(() => setStepDropped(idea.id, true))} className="text-button sm:ml-auto">Drop {noun}</button>
         </div>
         <ErrorText>{error}</ErrorText>

@@ -40,8 +40,8 @@ export function LogForm({ goal, log, amountOnly, noDate, onSaved, onCancel }: { 
         {noDate && log ? <input type="hidden" name="date" value={log.date} /> : <label className="label w-40">Date<input name="date" type="date" required defaultValue={log?.date ?? goal.newDate} min={goal.firstDate} max={goal.lastDate} className="field text-ink" /></label>}
         <label className="label min-w-0 flex-1 basis-56">What was it?<input name="note" defaultValue={log?.note} autoFocus autoComplete="off" className="field text-ink" /></label>
         <div className="flex gap-2">
-          <button disabled={pending} className="button button-primary">Save</button>
-          <button type="button" onClick={onCancel} className="button">Close</button>
+          <button disabled={pending} className="button">Save</button>
+          <button type="button" onClick={onCancel} className="text-button">Close</button>
         </div>
       </div>
       <ErrorText>{error}</ErrorText>
@@ -65,8 +65,8 @@ export function LogForm({ goal, log, amountOnly, noDate, onSaved, onCancel }: { 
         </div>
         <ErrorText>{error}</ErrorText>
         <div className="mt-3 flex gap-2">
-          <button disabled={pending} className="button button-primary">Save</button>
-          <button type="button" onClick={onCancel} className="button">Close</button>
+          <button disabled={pending} className="button">Save</button>
+          <button type="button" onClick={onCancel} className="text-button">Close</button>
         </div>
       </form>
     );
@@ -82,8 +82,8 @@ export function LogForm({ goal, log, amountOnly, noDate, onSaved, onCancel }: { 
       </div>
       <ErrorText>{error}</ErrorText>
       <div className="mt-3 flex gap-2">
-        <button disabled={pending} className="button button-primary">{log ? "Save changes" : "Save log"}</button>
-        {onCancel && <button type="button" onClick={onCancel} className="button">Cancel</button>}
+        <button disabled={pending} className="button">{log ? "Save changes" : "Save log"}</button>
+        {onCancel && <button type="button" onClick={onCancel} className="text-button">Cancel</button>}
       </div>
     </form>
   );
