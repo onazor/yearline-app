@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { allHabits, allItems, inOrder, meals, type Habit, type Meal } from "@/lib/food";
+import { allHabits, allItems, inOrder, meals, ownItems, readItems, type Habit, type Meal } from "@/lib/food";
 import { parseAmount } from "@/lib/format";
 import { isDate, periodStart, today } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
@@ -22,7 +22,11 @@ export async function saveFood(id: number | null, form: FormData) {
   if (!dish) return "Enter what you ate or drank.";
   if (!(rice >= 0 && rice <= 20)) return "Enter the cups of rice as a number from 0 to 20.";
 
-  const values = { date, meal, dish, rice, items: inOrder(form.getAll("item").map(String)), note: text(form, "note") };
+  // the ready words in their order, then the own words
+  const items = form.getAll("item").flatMap((item) => readItems(String(item), allItems));
+  if (items.some((item) => item.length > 30)) return "Use at most 30 letters for each thing that is in it.";
+
+  const values = { date, meal, dish, rice, items: [...inOrder(items), ...ownItems([{ items }])], note: text(form, "note") };
   const saved = id ? await db.update(foodEntries).set(values).where(eq(foodEntries.id, id)).returning() : await db.insert(foodEntries).values(values).returning();
   if (!saved.length) return "This entry was already deleted.";
   revalidatePath("/food", "layout");

@@ -22,7 +22,7 @@ const start: Record<Property, string> = { date: "in", expense: "contains", amoun
 const monthNames = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2027, i)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }));
 
 // filters like the ones in Notion: "+ Filter" adds one for any column, and each one opens to be changed. children is the button for the order
-export function TableFilters({ table, current, categories = [], years, children }: { table: Table; current: FilterSet; categories?: Category[]; years: number[]; children: React.ReactNode }) {
+export function TableFilters({ table, current, categories = [], ownItems = [], years, children }: { table: Table; current: FilterSet; categories?: Category[]; ownItems?: string[]; years: number[]; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const query = useSearchParams();
@@ -97,7 +97,7 @@ export function TableFilters({ table, current, categories = [], years, children 
                 </select>
                 <button onClick={() => remove(i)} aria-label={`Delete filter, ${filterText(filter, categories)}`} className="text-button ml-auto">Delete</button>
               </div>
-              <div className="mt-2"><FilterValue filter={filter} categories={categories} years={years} onChange={(value, wait) => update(i, { ...filter, value }, wait)} onDone={close} /></div>
+              <div className="mt-2"><FilterValue filter={filter} categories={categories} ownItems={ownItems} years={years} onChange={(value, wait) => update(i, { ...filter, value }, wait)} onDone={close} /></div>
             </div>
           )}
         </div>
@@ -126,7 +126,7 @@ function changeOperator(filter: Filter, operator: string): Filter {
   return { ...filter, operator, value: operator === "in" ? "this-month" : "" };
 }
 
-function FilterValue({ filter, categories, years, onChange, onDone }: { filter: Filter; categories: Category[]; years: number[]; onChange: (value: string, wait?: number) => void; onDone: () => void }) {
+function FilterValue({ filter, categories, ownItems, years, onChange, onDone }: { filter: Filter; categories: Category[]; ownItems: string[]; years: number[]; onChange: (value: string, wait?: number) => void; onDone: () => void }) {
   const { property, operator, value } = filter;
   const name = propertyNames[property];
 
@@ -142,7 +142,7 @@ function FilterValue({ filter, categories, years, onChange, onDone }: { filter: 
       <div className="max-h-72 overflow-y-auto">
         {property === "category" && categories.map((c, i) => box(String(c.id), <CategoryTag name={c.name} color={c.color} icon={c.icon} />, i === 0))}
         {property === "meal" && meals.map((meal, i) => box(meal, meal, i === 0))}
-        {property === "items" && Object.entries(itemGroups).map(([group, names], g) => <fieldset key={group} className="mb-2"><legend className="px-2 text-xs text-muted">{group}</legend>{names.map((item, i) => box(item, item, !g && !i))}</fieldset>)}
+        {property === "items" && Object.entries({ ...itemGroups, ...(ownItems.length && { "Added by you": ownItems }) }).map(([group, names], g) => <fieldset key={group} className="mb-2"><legend className="px-2 text-xs text-muted">{group}</legend>{names.map((item, i) => box(item, item, !g && !i))}</fieldset>)}
       </div>
     );
   }

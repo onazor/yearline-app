@@ -8,7 +8,7 @@ import { TableFilters } from "@/app/components/TableFilters";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { filterQuery, onlyMonth, readFilters, startFilters } from "@/lib/filters";
-import { firstFoodMonday, allHabits, foodWeeks, matchingFood, meals, resultWords, searchFood } from "@/lib/food";
+import { firstFoodMonday, allHabits, foodWeeks, matchingFood, meals, ownItems, resultWords, searchFood } from "@/lib/food";
 import { formatDate, formatNumber } from "@/lib/format";
 import { addDays, periodStart, today, yearOf } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
@@ -45,6 +45,8 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   // the last 400 different dishes, each as it was logged the last time
   const dishes = [...new Map(all.map((e) => [e.dish.toLowerCase(), { dish: e.dish, rice: e.rice, items: e.items }]))].map(([, dish]) => dish).toReversed().slice(0, 400);
 
+  const own = ownItems(all);
+
   const monday = periodStart(now, "week");
   const habits = allHabits(habitRows);
   const week = foodWeeks(all, targets, firstFoodMonday(all, targets, monday), monday, habits).weeks.at(-1)!;
@@ -80,7 +82,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        {search ? order : <TableFilters table="food" current={filters} years={years}>{order}</TableFilters>}
+        {search ? order : <TableFilters table="food" current={filters} years={years} ownItems={own}>{order}</TableFilters>}
         <form action="/food" role="search" className="flex max-sm:basis-full sm:ml-auto">
           {newestFirst && <input type="hidden" name="sort" value="newest" />}
           {filterQuery(filters).map(([name, value], i) => <input key={i} type="hidden" name={name} value={value} />)}
@@ -93,7 +95,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
         {entries.length > 0 ? `${formatNumber(entries.length)} ${entries.length === 1 ? "entry" : "entries"} on ${formatNumber(days)} ${days === 1 ? "day" : "days"}${search ? ` in all years for “${search}”` : month ? ` in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })}` : ""}`
           : search ? "No food has this name." : month ? `Nothing is logged in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })} yet. Add the first dish below.` : "No entries match these filters."}
       </p>
-      <FoodTable key={`${search} ${filterQuery(filters)}`} entries={shown} logged={all.filter((e) => shownDates.has(e.date) || e.date >= addDays(now, -31))} dishes={dishes} newestFirst={newestFirst} newDate={newDate} now={now} hour={hour} canAdd={!search} startNew={!!query.new}>
+      <FoodTable key={`${search} ${filterQuery(filters)}`} entries={shown} logged={all.filter((e) => shownDates.has(e.date) || e.date >= addDays(now, -31))} dishes={dishes} own={own} newestFirst={newestFirst} newDate={newDate} now={now} hour={hour} canAdd={!search} startNew={!!query.new}>
         {entries.length > shown.length && <Link href={link({ all: "1" })} scroll={false} className="link px-2">Show all {formatNumber(entries.length)} entries</Link>}
       </FoodTable>
     </>

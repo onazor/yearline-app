@@ -67,6 +67,14 @@ export function findItems(dish: string, meal: string) {
 
 export const inOrder = (items: string[]) => allItems.filter((item) => items.includes(item));
 
+// the words that were added in the app. They are only stored with the entries, so a word that no entry uses is gone
+export const ownItems = (entries: { items: string[] }[]) => [...new Set(entries.flatMap((e) => e.items))].filter((item) => !allItems.includes(item)).sort((a, b) => a.localeCompare(b));
+
+// reads typed words, with commas between them, and uses the spelling of a word that is already in the list
+export function readItems(text: string, known: string[]) {
+  return text.split(",").map((word) => word.trim().replace(/\s+/g, " ")).filter(Boolean).map((word) => known.find((item) => item.toLowerCase() === word.toLowerCase()) ?? word.charAt(0).toUpperCase() + word.slice(1));
+}
+
 const hasAny = (entries: Food[], items: string[]) => entries.some((e) => e.items.some((item) => items.includes(item)));
 
 // a main meal is everything logged under the same day and the same breakfast, lunch, or dinner

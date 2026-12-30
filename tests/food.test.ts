@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
-import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, readyHabits, resultWords, searchFood, weekMonth, type FoodTarget } from "../lib/food.ts";
+import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, ownItems, readItems, readyHabits, resultWords, searchFood, weekMonth, type FoodTarget } from "../lib/food.ts";
 import { importFood, readFood } from "../lib/food-import.ts";
 import { filterText, readFilters } from "../lib/filters.ts";
 import * as schema from "../lib/schema.ts";
@@ -150,4 +150,9 @@ test("imports the food table from Notion, and adds only what is missing", async 
   expect(await importFood(db, rows)).toBe(4);
   expect(await importFood(db, [...rows, { ...rows[0], date: "2026-05-03" }])).toBe(1);
   expect(await db.$count(schema.foodEntries)).toBe(5);
+});
+
+test("own words are read from the text, and listed from the entries", () => {
+  expect(readItems(" chia  seeds, PORK,, Oats", ["Pork"])).toEqual(["Chia seeds", "Pork", "Oats"]);
+  expect(ownItems([{ items: ["Pork", "Oats"] }, { items: ["Chia seeds", "Oats"] }])).toEqual(["Chia seeds", "Oats"]);
 });

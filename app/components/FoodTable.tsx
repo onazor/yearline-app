@@ -14,12 +14,12 @@ import { useSave } from "./useSave";
 const longDate = (date: string) => formatDate(date, { month: "long", day: "numeric", year: "numeric" });
 
 // the empty row is next to the newest day, as in the expense table. entries are the ones that match the filters, and logged has all entries of these days
-export function FoodTable({ entries, logged, dishes, newestFirst, newDate, now, hour, canAdd, startNew, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; startNew: boolean; children?: React.ReactNode }) {
+export function FoodTable({ entries, logged, dishes, own, newestFirst, newDate, now, hour, canAdd, startNew, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; own: string[]; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; startNew: boolean; children?: React.ReactNode }) {
   const [date, setDate] = useState(newDate);
   const [added, setAdded] = useState<{ count: number; dish: string; date: string }>();
   const [deleted, setDeleted] = useState<Entry>();
   const { error, pending, save } = useSave();
-  const info: FormInfo = { now, hour, logged, known: new Map(dishes.map((d) => [d.dish.toLowerCase(), d])) };
+  const info: FormInfo = { now, hour, logged, own, known: new Map(dishes.map((d) => [d.dish.toLowerCase(), d])) };
   // the filters can hide what was just added
   const isShown = added && entries.some((e) => e.dish === added.dish && e.date === added.date);
   // the row starts again after each entry, with the same date
@@ -42,7 +42,6 @@ export function FoodTable({ entries, logged, dishes, newestFirst, newDate, now, 
 
   return (
     <>
-      <datalist id="known-dishes">{dishes.map((d) => <option key={d.dish} value={d.dish} />)}</datalist>
       <div aria-hidden className="food-row table-head mt-4">
         {["Date", "Meal", "Dish", "Rice", "What is in it"].map((name) => <span key={name} className={`px-2 py-1 ${name === "Rice" ? "text-right" : ""}`}>{name}</span>)}
       </div>

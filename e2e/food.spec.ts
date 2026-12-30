@@ -54,13 +54,21 @@ test("change, delete, and find food", async ({ page }) => {
   const list = page.getByRole("dialog", { name: "What is in it" });
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await list.getByLabel("Yogurt").check();
+  // own words go in the list, and a word that is already there is ticked
+  await list.getByRole("textbox", { name: "Add to the list" }).fill("chia seeds, tofu");
+  await page.keyboard.press("Enter");
+  await expect(list.getByRole("group", { name: "Added by you" }).getByLabel("Chia seeds")).toBeChecked();
+  await expect(list.getByLabel("Tofu")).toBeChecked();
+  await list.getByLabel("Tofu").uncheck();
   await list.getByLabel("Note, optional").fill("from the market");
   await list.getByRole("button", { name: "Done" }).click();
   await expect(list).toHaveCount(0);
   // leaving the row saves it
   await page.getByRole("heading", { level: 1 }).click();
   await expect(row(page, "Dalandan")).toContainText("from the market");
-  await expect(row(page, "Dalandan")).toContainText("Fruit Yogurt");
+  await expect(row(page, "Dalandan")).toContainText("Fruit Yogurt Chia seeds");
+  // earlier dishes are not suggested
+  await expect(page.locator("datalist")).toHaveCount(0);
 
   await page.getByRole("button", { name: /^Edit Dalandan/ }).press("Enter");
   await page.getByRole("button", { name: "Delete Dalandan" }).click();
@@ -126,6 +134,16 @@ test("filters for any column, kept for the next visit", async ({ page }) => {
   await expect(filters.getByRole("button", { name: "Has Pork" })).toBeVisible();
   await expect(page.locator("main")).toContainText("1 entry on 1 day");
   await expect(row(page, "Tinola")).toHaveCount(0);
+  // own words are in the filter too
+  await page.goto("/food?filter=items.is.Chia+seeds");
+  await expect(row(page, "Dalandan")).toContainText("Chia seeds");
+  await page.getByRole("button", { name: "Has Chia seeds" }).click();
+  await expect(popup.getByRole("group", { name: "Added by you" }).getByLabel("Chia seeds")).toBeChecked();
+  await popup.getByRole("checkbox", { name: "Chia seeds" }).uncheck();
+  await popup.getByLabel("Pork", { exact: true }).check();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("main")).toContainText("1 entry on 1 day");
+  await expect(row(page, "Pork adobo")).toBeVisible();
   // a hidden entry says where it is
   await add(page, "Snack", "Banana cue");
   await expect(status(page, "Banana cue").getByRole("link", { name: "See it in January 2027" })).toBeVisible();
