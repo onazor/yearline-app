@@ -57,10 +57,10 @@ export function FoodMonth({ habits, month, weeks, thisMonday, years, dates }: { 
       </div>
       {!finished && <p className="mt-3 text-sm text-muted">No week of {monthName(month)} is finished yet. The averages start after the first one.</p>}
 
-      <div className="month-row sticky top-0 z-1 mt-3 rounded-md bg-(--table-head) font-bold text-white">
-        {["Habit", "Target"].map((name) => <span key={name} aria-hidden className="px-2 py-1 text-xl max-lg:hidden">{name}</span>)}
-        {Array.from({ length: 5 }, (_, i) => (mondays[i] && byMonday.has(mondays[i]) ? <Link key={i} href={`/food/progress?week=${mondays[i]}`} aria-label={`Week of ${shortDate(mondays[i])}`} className={`flex items-center min-h-11 justify-center text-center text-xs leading-tight underline-offset-4 lg:min-h-9 hover:underline ${mondays[i] === thisMonday ? "underline" : ""}`}>{shortDate(mondays[i])}</Link> : <span key={i} aria-hidden className="flex items-center justify-center text-center text-xs leading-tight">{mondays[i] && shortDate(mondays[i])}</span>))}
-        {["Average", "Met"].map((name) => <span key={name} aria-hidden className="px-2 py-1 text-xl max-lg:hidden">{name}</span>)}
+      <div className="month-row sticky top-0 z-1 mt-3 column-names">
+        {["Habit", "Target"].map((name) => <span key={name} aria-hidden className="px-2 self-center py-1 max-lg:hidden">{name}</span>)}
+        {Array.from({ length: 5 }, (_, i) => (mondays[i] && byMonday.has(mondays[i]) ? <Link key={i} href={`/food/progress?week=${mondays[i]}`} aria-label={`Week of ${shortDate(mondays[i])}`} className={`flex items-center min-h-11 justify-center text-center text-xs leading-tight underline-offset-4 lg:min-h-9 hover:underline ${mondays[i] === thisMonday ? "font-semibold text-ink underline" : ""}`}>{shortDate(mondays[i])}</Link> : <span key={i} aria-hidden className="flex items-center justify-center text-center text-xs leading-tight">{mondays[i] && shortDate(mondays[i])}</span>))}
+        {["Average", "Met"].map((name) => <span key={name} aria-hidden className="px-2 self-center py-1 max-lg:hidden">{name}</span>)}
       </div>
       <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row">Focus</h2>{!habits.some((h) => h.focus) && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{habits.filter((h) => h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus />}</section>
       <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus={false} />}</section>
@@ -69,10 +69,10 @@ export function FoodMonth({ habits, month, weeks, thisMonday, years, dates }: { 
         <section aria-label="Last months" className="mt-10">
           <h2>{months.length === 1 ? "This month" : `Last ${months.length} months`}</h2>
           <p className="mt-1 text-sm text-muted">Each number is the average per week. Green with a tick means that the target was met in at least 3 weeks. A week belongs to the month with most of its days, and only finished weeks count.</p>
-          <div className="weeks-row mt-3 rounded-md bg-(--table-head) font-bold text-white">
-            <span aria-hidden className="px-2 py-1 text-xl max-lg:hidden">Habit</span>
-            {months.map((m) => <Link key={m} href={link(m)} aria-label={monthName(m, { month: "short", year: "numeric" })} aria-current={m === month ? "true" : undefined} className={`flex min-h-11 items-center justify-center text-sm underline-offset-4 hover:underline lg:min-h-9 ${m === month ? "underline" : ""}`}>{monthName(m, { month: "short" })}</Link>)}
-            <span aria-hidden className="px-2 py-1 text-xl max-lg:hidden" style={{ gridColumn: 10 }}>Change</span>
+          <div className="weeks-row mt-3 column-names">
+            <span aria-hidden className="px-2 self-center py-1 max-lg:hidden">Habit</span>
+            {months.map((m) => <Link key={m} href={link(m)} aria-label={monthName(m, { month: "short", year: "numeric" })} aria-current={m === month ? "true" : undefined} className={`flex min-h-11 items-center justify-center text-sm underline-offset-4 hover:underline lg:min-h-9 ${m === month ? "font-semibold text-ink underline" : ""}`}>{monthName(m, { month: "short" })}</Link>)}
+            <span aria-hidden className="px-2 self-center py-1 max-lg:hidden" style={{ gridColumn: 10 }}>Change</span>
           </div>
           <ul>
             {habits.map((habit) => {

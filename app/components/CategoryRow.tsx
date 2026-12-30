@@ -7,7 +7,7 @@ export function CategoryRow({ goals, now, row }: { goals: Goal[]; now: string; r
   return (
     <h2 className={`category-row ${row} items-center max-lg:flex max-lg:justify-between lg:px-0`}>
       <span className="flex lg:pl-2"><CategoryName name={goals[0].category} /></span>{" "}
-      <span className="text-sm font-normal whitespace-nowrap lg:w-max lg:pl-2.25">{goals.length} {goals.length === 1 ? "goal" : "goals"}{behind > 0 && `, ${behind} behind`}</span>
+      <span className="text-sm font-normal text-muted whitespace-nowrap lg:w-max lg:pl-2.25">{goals.length} {goals.length === 1 ? "goal" : "goals"}{behind > 0 && `, ${behind} behind`}</span>
       {/* browsers give the columns other widths when cells are missing, so the rest of the row has empty ones */}
       {Array.from({ length: row === "year-row" ? 5 : 4 }, (_, i) => <span key={i} className="max-lg:hidden" />)}
     </h2>

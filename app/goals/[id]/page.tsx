@@ -148,7 +148,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
       {list ? <NamedList goal={goal} quarter={quarter} now={now} /> : <>
         <table className="mt-3 w-full text-left text-sm">
           <caption className="sr-only">Results for {quarter ? `Q${quarter}` : "the year"}</caption>
-          <thead className="bg-(--table-head) text-base text-white sm:text-xl"><tr>{[quarter ? "Period" : "Quarter", "Result", "Target met"].map((name) => <th key={name} className="px-2 py-1 font-bold first:rounded-l-md last:rounded-r-md">{name}</th>)}</tr></thead>
+          <thead className="column-names"><tr>{[quarter ? "Period" : "Quarter", "Result", "Target met"].map((name) => <th key={name} className="px-2 py-1 font-normal">{name}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.start} className="border-b border-line hover:bg-sidebar">
