@@ -7,9 +7,18 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
   await page.goto("/2027");
   await page.getByRole("link", { name: "New goal" }).click();
   await page.getByLabel("Title").fill("Swim");
-  await page.getByLabel("Category").selectOption("Health");
-  await page.getByLabel(/^Unit/).fill("swims");
+  await page.getByRole("radio", { name: "Health" }).check();
+  await page.getByLabel("Unit").fill("swims");
   await page.getByLabel("Target", { exact: true }).fill("12");
+  await expect(page.locator("form")).toContainText("This adds up to 144 swims in 2027.");
+  await page.getByLabel("Starting from").selectOption("2027-07-01");
+  await expect(page.locator("form")).toContainText("This adds up to 72 swims in 2027.");
+  // a target for the whole year does not ask for a start
+  await page.getByLabel("For each").selectOption("year");
+  await expect(page.locator("form")).toContainText("Your target is 12 swims in 2027.");
+  await expect(page.getByLabel("Starting from")).toHaveCount(0);
+  await page.getByLabel("For each").selectOption("month");
+  await page.getByLabel("Starting from").selectOption("2027-01-01");
   await expect(page.getByLabel("Starting from")).toHaveValue("2027-01-01");
   await page.getByRole("button", { name: "Create goal" }).click();
   await expect(heading(page)).toHaveText("Swim");
@@ -25,7 +34,7 @@ test("create a repeating goal, change its target, pause it, resume it, and delet
 
   for (const [status, total] of [["paused", "0 of 12 swims this year"], ["active", "0 of 144 swims this year"]]) {
     await page.getByRole("link", { name: "Edit goal" }).click();
-    await page.getByLabel("Status").selectOption(status);
+    await page.getByRole("radio", { name: status }).check();
     await page.getByRole("button", { name: "Save goal" }).click();
     await expect(heading(page)).toHaveText("Swim");
     await expect(region(page, "Progress")).toContainText(total);
@@ -130,8 +139,9 @@ test("finish a goal by Q2, before the end of the year", async ({ page }) => {
 test("create a steps goal, and keep a goal that has logs", async ({ page }) => {
   await page.goto("/goals/new?year=2027");
   await page.getByLabel("Title").fill("Learn to cook");
-  await page.getByRole("radio", { name: /^Steps/ }).check();
-  await expect(page.getByLabel("Finish by")).toHaveValue("");
+  await page.getByRole("radio", { name: "Learning" }).check();
+  await page.getByRole("radio", { name: /^Finish steps/ }).check();
+  await expect(page.getByRole("radio", { name: "Q4" })).toBeChecked();
   await page.getByRole("button", { name: "Create goal" }).click();
   await expect(page.locator("main")).toContainText("No steps yet. Add the first one below.");
   await page.getByRole("link", { name: "Edit goal" }).click();

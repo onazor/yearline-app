@@ -94,6 +94,12 @@
   /* a field that looks like a cell of the table on a laptop, until it has the focus */
   .cell-field { @apply lg:h-full lg:min-h-9 lg:rounded-none lg:border-transparent lg:bg-transparent lg:px-2 lg:-outline-offset-2 lg:focus:bg-paper; }
   .label { @apply block text-sm text-muted; }
+  /* one line of the goal form: the name on the left, or above the field on a phone */
+  .form-row { @apply grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[8rem_minmax(0,1fr)]; }
+  .form-label { @apply text-sm text-muted sm:pt-2.5 desk:pt-1.5; }
+  /* a choice that is visible right away, instead of in a dropdown. The chosen one is gray with a thicker, dark border */
+  .choice { @apply relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-control-border px-3 text-sm hover:bg-hover has-checked:border-ink has-checked:bg-hover has-checked:inset-ring has-checked:inset-ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent desk:min-h-8; }
+  .choice-input { @apply absolute inset-0 cursor-pointer appearance-none rounded-full outline-none; }
   .tab { @apply flex min-h-11 items-center px-2.5 text-sm desk:min-h-9; }
   .tab-current { @apply border-b-2 border-ink font-medium text-ink; }
   .nav-item { @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm text-ink hover:bg-hover lg:w-full desk:min-h-8; }
