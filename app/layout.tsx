@@ -31,7 +31,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className={loggedIn ? "transition-[padding] duration-200 motion-reduce:transition-none lg:pl-12 lg:has-[[data-open=true]]:pl-60" : ""}>
         <a href="#content" className="sr-only focus:not-sr-only focus:block focus:p-3">Skip to content</a>
         {loggedIn && <Header goals={allGoals} now={today()} startsOpen={store.get("sidebar")?.value !== "closed"} />}
-        <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-8 lg:pt-8 lg:pb-4">{children}</main>
+        {/* Home sets its own width, so its cover fills the window */}
+        <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-8 has-data-wide:max-w-none has-data-wide:px-0 has-data-wide:pt-0 sm:px-8 lg:pt-8 lg:pb-4">{children}</main>
         {loggedIn && <footer className="px-4 pb-4 sm:px-8 lg:hidden"><Link href="/settings" className="link">Settings and export</Link></footer>}
       </body>
     </html>

@@ -25,8 +25,10 @@ test("the menu has Goals and Expenses", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Budget");
 
   await page.setViewportSize({ width: 375, height: 667 });
-  await expect(page.getByRole("link", { name: "Today", exact: true })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Q1 2027", exact: true })).toBeHidden();
   await page.getByRole("link", { name: "Goals", exact: true }).click();
+  await expect(page).toHaveURL("/2027");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Expenses", exact: true }).click();
   await expect(page).toHaveURL("/expenses");

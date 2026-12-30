@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { quarterMonths, quarterOf, yearOf } from "@/lib/progress";
-import { calendar, checkedCalendar, cutlery, Icon, table } from "./Icon";
+import { calendar, cutlery, Icon, table } from "./Icon";
 import { Logo } from "./Logo";
 import { Search } from "./Search";
 
 export type GoalLink = { id: number; year: number; title: string };
 
+const house = "M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20.5V14h5v6.5";
 const coin = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 17V7.5h2.5a2.75 2.75 0 0 1 0 5.5H10M7.5 10.25h9";
 const chart = "M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6";
 const upAndDown = "M8 9l4-4 4 4M8 15l4 4 4-4";
@@ -55,6 +56,7 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
     return <Link key={href} href={href} aria-current={current ? "page" : undefined} className={`nav-item ${current ? "nav-current" : ""}`}>{content}</Link>;
   }
   // a phone shows the items of one area at a time, and a laptop shows all of them under their names
+  const isHome = pathname === "/";
   const inExpenses = first === "expenses";
   const inFood = first === "food";
   const area = (name: string, href: string, current: boolean) => <Link href={href} aria-current={current ? "true" : undefined} className={`nav-item font-medium lg:hidden ${current ? "nav-current" : "text-muted"}`}>{name}</Link>;
@@ -69,13 +71,14 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
       <div data-open={open} className={`sticky top-0 z-10 border-b border-line bg-sidebar transition-[translate,visibility] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? "" : "lg:invisible lg:-translate-x-full"}`}>
         <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2.5">
           <p className="mb-3 hidden h-8 items-center gap-2 px-1.5 font-semibold tracking-tight lg:flex"><Logo className="size-5.5" />Yearline</p>
-          {area("Goals", "/", !inExpenses && !inFood)}
+          {area("Home", "/", isHome)}
+          {area("Goals", `/${year}`, !isHome && !inExpenses && !inFood)}
           {area("Expenses", "/expenses", inExpenses)}
           {area("Food", "/food", inFood)}
           <div className="max-lg:ml-auto"><Search goals={goals} year={year} /></div>
-          <div className={`flex basis-full items-center lg:basis-auto lg:flex-col lg:items-stretch lg:gap-0.5 ${inExpenses || inFood ? "max-lg:hidden" : ""}`}>
+          <div className="hidden lg:block">{item("/", <>{icon(house)}Home</>)}</div>
+          <div className={`flex basis-full items-center lg:basis-auto lg:flex-col lg:items-stretch lg:gap-0.5 ${isHome || inExpenses || inFood ? "max-lg:hidden" : ""}`}>
             {areaName("Goals")}
-            {item("/", <>{icon(checkedCalendar)}Today</>)}
             {item(`/${year}`, <>{icon(calendar)}{year}</>)}
             <nav aria-label="Quarters" className="flex flex-1 lg:ml-4 lg:flex-none lg:flex-col lg:gap-0.5 lg:border-l lg:border-control-border lg:pl-2.5">
               {[1, 2, 3, 4].map((q) => (

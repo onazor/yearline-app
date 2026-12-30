@@ -34,6 +34,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `lib/format.ts`: text for numbers, dates, and results
 - `app/components/Header.tsx`: year picker and quarter tabs, shown on every page
 - `app/actions.ts`: everything that changes data. Check all input here.
+- `app/profile`: saves the profile on Home and serves its two pictures, only after the login. The browser makes them small first, and they are stored in the table `profile`. Never commit the real pictures or notes.
 - `lib/csv.ts` and `app/export`: export of all data to JSON and logs to CSV. Add new tables to the JSON export.
 - `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login
 - `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
@@ -130,7 +131,8 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - A goal page starts with the results in large numbers and the button to log, then its properties.
 - On a goal page, each step is bold, and its sub-steps hang on a line under it, with "Add sub-step" at the end of that line. "Add step" is a button with a border below all steps. Both open a field in the same place (`AddStep.tsx`), and Edit turns the row itself into a form.
 - A repeating goal of up to 50 a year, such as books or hikes, shows its things as a list for each quarter (`NamedList`). Other repeating goals show a table of results, and their logs grouped by week, month, or quarter, with the result of each. A log is one line there, with the date on the left. The target is a property that opens with "Change".
-- Home starts with the expenses of this month and the Focus habits of this week (`TodaySummary.tsx`). "Add expense" and "Log food" open the page with the focus in the empty row (`?new=1`).
+- Home is the first item of the menu, above Goals. It starts with a cover, a photo, a name, and notes, as in the Notion page of the owner (`Profile.tsx`), and "Edit profile" changes them in place. The name is then the title of the page, and the date is under it. The cover fills the window (`data-wide`). On a phone, long notes are cut to three lines.
+- Under the profile, Home has the expenses of this month and the Focus habits of this week (`TodaySummary.tsx`). "Add expense" and "Log food" open the page with the focus in the empty row (`?new=1`).
 - Home has two forms. During the year, logging and the latest logs are on the left, and steps are on the right. Before the first goals start (`NextYear.tsx`), it shows the plan for each quarter, and steps without a quarter get one with a single click.
 - The goal form (`GoalForm.tsx`) starts with the title in large text, then one line for each property, with the name on the left. Category, status, and quarter are choices that are visible right away (`choice`), not dropdowns. The target reads like a sentence, with the total of the year under it. A target per year does not ask for a start.
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.

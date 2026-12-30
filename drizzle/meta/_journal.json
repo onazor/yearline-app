@@ -50,6 +50,13 @@
       "when": 1798632953758,
       "tag": "0006_nebulous_blackheart",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798644258727,
+      "tag": "0007_left_butterfly",
+      "breakpoints": true
     }
   ]
 }

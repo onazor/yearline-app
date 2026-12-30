@@ -8,7 +8,7 @@ import { ProgressBar } from "./ProgressBar";
 import { TodaySummary } from "./TodaySummary";
 
 // Home before a year starts: what is planned for each quarter, and the steps that still need one
-export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; now: string }) {
+export function NextYear({ goals, year, now, Title }: { goals: Goal[]; year: number; now: string; Title: "h1" | "h2" }) {
   const days = (Date.parse(`${year}-01-01`) - Date.parse(now)) / 86_400_000;
   const all = goals.flatMap((goal) => topSteps(goal.steps).map((step) => ({ goal, step, quarter: stepQuarter(step, goal.steps, year) })));
   const steps = all.filter((s) => s.goal.type === "steps");
@@ -17,8 +17,8 @@ export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; no
   const repeating = goals.filter((g) => g.type === "repeating");
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1>{days === 1 ? "1 day" : `${days} days`} until {year}</h1>
+    <>
+      <Title className={Title === "h2" ? "text-2xl font-bold" : ""}>{days === 1 ? "1 day" : `${days} days`} until {year}</Title>
       <p className="mt-1 text-muted">{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
       {steps.length > 0 && <div className="mt-5 max-w-sm text-sm"><p>{planned} of {amountText(steps.length, "steps")} {steps.length === 1 ? "has" : "have"} a quarter</p><ProgressBar share={planned / steps.length} className="mt-1.5" /></div>}
       <TodaySummary now={now} />
@@ -84,6 +84,6 @@ export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; no
           </section>
         )}
       </div>
-    </div>
+    </>
   );
 }

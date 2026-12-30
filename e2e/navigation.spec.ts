@@ -134,7 +134,7 @@ test("wrong addresses show a clear page", async ({ page }) => {
 
 test("the sidebar closes, stays closed after a reload, and search still works", async ({ page }) => {
   await page.goto("/2027");
-  const today = page.getByRole("link", { name: "Today", exact: true });
+  const today = page.getByRole("link", { name: "Q1 2027", exact: true });
   const button = page.getByRole("button", { name: "Sidebar" });
   await expect(async () => {
     await button.click();

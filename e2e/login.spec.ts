@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028/start", "/goals/10", "/goals/10/edit", "/goals/new", "/settings", "/export/json", "/export/csv", "/expenses", "/expenses/budget", "/export/expenses"];
+const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028/start", "/goals/10", "/goals/10/edit", "/goals/new", "/settings", "/export/json", "/profile/photo", "/export/csv", "/expenses", "/expenses/budget", "/export/expenses"];
 
 async function logIn(page: Page, password = "only for the tests") {
   await page.goto("/login");

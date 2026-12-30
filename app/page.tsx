@@ -1,13 +1,15 @@
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import Link from "next/link";
 import { requireLogin } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { formatDate, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
 import { addUp, isStepBehind, isStepUpcoming, isYearly, nextPeriodStart, periodResults, periodStart, periodStarts, quarterOf, subSteps, today, topSteps, yearOf, type Period } from "@/lib/progress";
-import { goals } from "@/lib/schema";
+import { goals, profile } from "@/lib/schema";
 import { CategoryIcon } from "./components/CategoryName";
 import { LogRow } from "./components/LogRow";
 import { NextYear } from "./components/NextYear";
+import { Profile } from "./components/Profile";
 import { ProgressBar } from "./components/ProgressBar";
 import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
@@ -16,6 +18,18 @@ import { TodaySummary } from "./components/TodaySummary";
 
 export default async function Home() {
   await requireLogin();
+  // the pictures have their own address, so they are not read here
+  const [saved] = await db.select({ name: profile.name, notes: profile.notes, coverY: profile.coverY, version: profile.version, hasPhoto: isNotNull(profile.photo).mapWith(Boolean), hasCover: isNotNull(profile.cover).mapWith(Boolean) }).from(profile);
+  return (
+    <div data-wide>
+      <Profile profile={saved ?? { name: "", notes: "", coverY: 50, version: 0, hasPhoto: false, hasCover: false }} />
+      <div className="mx-auto mt-6 max-w-6xl px-4 sm:px-8"><Today Title={saved?.name ? "h2" : "h1"} /></div>
+    </div>
+  );
+}
+
+// what to log and do now. The title of the page is the name in the profile, or else the date
+async function Today({ Title }: { Title: "h1" | "h2" }) {
   const now = today();
   const year = yearOf(now);
   const weekYear = yearOf(periodStart(now, "week"));
@@ -46,14 +60,14 @@ export default async function Home() {
   if (!active.length) {
     const later = (await findGoals(gt(goals.year, year))).filter((g) => g.status === "active");
     const nextYear = Math.min(...later.map((g) => g.year));
-    if (later.length) return <NextYear goals={later.filter((g) => g.year === nextYear)} year={nextYear} now={now} />;
+    if (later.length) return <NextYear goals={later.filter((g) => g.year === nextYear)} year={nextYear} now={now} Title={Title} />;
   }
 
   const statuses = thisYear.map((g) => statusText(g, now));
 
   return (
     <>
-      <h1>{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h1>
+      <Title className={Title === "h2" ? "text-2xl font-bold" : ""}>{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</Title>
       {!thisYear.length && <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>}
       {thisYear.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">

@@ -112,7 +112,7 @@ test("export all data and the logs", async ({ page }) => {
   const json = await download("Download backup of all data as JSON");
   expect(json.name).toBe("yearline-2027-01-15.json");
   const data = JSON.parse(json.text);
-  expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews", "expenseCategories", "expenses", "limits", "foodEntries", "foodTargets", "foodHabits"]);
+  expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews", "expenseCategories", "expenses", "limits", "foodEntries", "foodTargets", "foodHabits", "profile"]);
   expect(data.goals.filter((g: { year: number }) => g.year === 2027)).toHaveLength(21);
 
   const csv = await download("Download logs as CSV");

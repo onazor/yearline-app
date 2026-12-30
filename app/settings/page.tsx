@@ -28,7 +28,7 @@ export default async function SettingsPage() {
       <section aria-label="Backup" className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
           <h2>Backup</h2>
-          <p className="text-sm text-muted">Everything in one JSON file: goals, reviews, expenses, limits, and food.</p>
+          <p className="text-sm text-muted">Everything in one JSON file: goals, reviews, expenses, limits, food, and your profile.</p>
         </div>
         <a href="/export/json" download aria-label="Download backup of all data as JSON" className="button button-primary"><DownloadIcon />Download backup</a>
       </section>

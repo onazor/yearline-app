@@ -101,6 +101,18 @@ export const foodHabits = sqliteTable("food_habits", {
   unit: text("unit", { enum: ["days", "meals"] }),
 });
 
+// one row with the top of Home. The pictures are small JPEG files as base64 text, and the version changes their address
+export const profile = sqliteTable("profile", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  photo: text("photo"),
+  cover: text("cover"),
+  // which part of the cover shows, from 0 for its top to 100 for its bottom
+  coverY: integer("cover_y").notNull().default(50),
+  version: integer("version").notNull().default(1),
+});
+
 export const goalRelations = relations(goals, ({ many }) => ({ targets: many(targets), steps: many(steps), logs: many(logs) }));
 export const targetRelations = relations(targets, ({ one }) => ({ goal: one(goals, { fields: [targets.goalId], references: [goals.id] }) }));
 export const stepRelations = relations(steps, ({ one }) => ({ goal: one(goals, { fields: [steps.goalId], references: [goals.id] }) }));
