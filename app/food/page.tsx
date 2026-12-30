@@ -8,10 +8,10 @@ import { TableFilters } from "@/app/components/TableFilters";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { filterQuery, onlyMonth, readFilters, startFilters } from "@/lib/filters";
-import { firstFoodMonday, foodWeeks, habits, matchingFood, meals, resultWords, searchFood } from "@/lib/food";
+import { firstFoodMonday, allHabits, foodWeeks, matchingFood, meals, resultWords, searchFood } from "@/lib/food";
 import { formatDate, formatNumber } from "@/lib/format";
 import { addDays, periodStart, today, yearOf } from "@/lib/progress";
-import { foodEntries, foodTargets } from "@/lib/schema";
+import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
 
 export const metadata: Metadata = { title: "Food log" };
 
@@ -28,7 +28,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const filters = readFilters(asked, "food") ?? readFilters(new URLSearchParams(saved), "food") ?? startFilters;
   const month = search ? null : onlyMonth(filters, now);
 
-  const [all, targets] = await Promise.all([db.select().from(foodEntries).orderBy(asc(foodEntries.date), asc(foodEntries.id)), db.select().from(foodTargets)]);
+  const [all, targets, habitRows] = await Promise.all([db.select().from(foodEntries).orderBy(asc(foodEntries.date), asc(foodEntries.id)), db.select().from(foodTargets), db.select().from(foodHabits)]);
   const found = search ? searchFood(all, search) : matchingFood(all, filters, now);
   // the meals of a day stay in their order, also with the newest day first
   const entries = found.toSorted((a, b) => (newestFirst ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || meals.indexOf(a.meal) - meals.indexOf(b.meal) || a.id - b.id);
@@ -46,7 +46,8 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const dishes = [...new Map(all.map((e) => [e.dish.toLowerCase(), { dish: e.dish, rice: e.rice, items: e.items }]))].map(([, dish]) => dish).toReversed().slice(0, 400);
 
   const monday = periodStart(now, "week");
-  const week = foodWeeks(all, targets, firstFoodMonday(all, targets, monday), monday).weeks.at(-1)!;
+  const habits = allHabits(habitRows);
+  const week = foodWeeks(all, targets, firstFoodMonday(all, targets, monday), monday, habits).weeks.at(-1)!;
   const focus = habits.filter((h) => h.focus && week.results[h.key].target !== null);
 
   const thisYear = yearOf(now);
@@ -69,7 +70,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
             return (
               <Link key={habit.key} href="/food/progress" className="group block">
                 <span className="flex items-baseline justify-between gap-2 text-sm"><span className="font-semibold underline decoration-transparent underline-offset-4 group-hover:decoration-control-border">{habit.name}</span>{" "}<span className="text-muted">{resultWords(habit, week.results[habit.key], week.loggedDays, false)}</span></span>{" "}
-                <span className="block text-sm">{total} of {habit.rule === "at most" && "at most "}{target} days this week</span>
+                <span className="block text-sm">{total} of {habit.rule === "at most" && "at most "}{target} {habit.unit} this week</span>
                 {/* the seven days of this week */}
                 <span aria-hidden className="mt-1.5 grid grid-cols-7 gap-1">{byDay.map((count, i) => <span key={i} className={`h-1.5 rounded-full ${count ? (habit.rule === "at least" ? "bg-accent" : "bg-(--limit)") : "bg-line"} ${addDays(monday, i) === now ? "outline-1 outline-offset-2 outline-control-border" : ""}`} />)}</span>
               </Link>

@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { habitMonth, habits, monthMondays, targetText, weekMonth, type FoodWeek } from "@/lib/food";
+import { habitMonth, monthMondays, targetText, weekMonth, type FoodWeek, type Habit } from "@/lib/food";
 import { formatDate } from "@/lib/format";
 import { addDays } from "@/lib/progress";
+import { AddHabit } from "./AddHabit";
 import { Arrow, WeekCell } from "./FoodCells";
 import { Tick } from "./FoodTags";
 import { FoodTargetForm } from "./FoodTargetForm";
+import { HabitMenu } from "./HabitMenu";
 import { MonthSelect } from "./MonthSelect";
 
 const shortDate = (date: string) => formatDate(date, { month: "short", day: "numeric" });
@@ -14,7 +16,7 @@ const link = (month: string) => `/food/progress?month=${month}`;
 const monthBefore = (month: string) => addDays(`${month}-01`, -1).slice(0, 7);
 
 // the habits in the weeks of a month, then the last months next to each other. dates has the days with entries
-export function FoodMonth({ month, weeks, thisMonday, years, dates }: { month: string; weeks: FoodWeek[]; thisMonday: string; years: number[]; dates: Set<string> }) {
+export function FoodMonth({ habits, month, weeks, thisMonday, years, dates }: { habits: Habit[]; month: string; weeks: FoodWeek[]; thisMonday: string; years: number[]; dates: Set<string> }) {
   const mondays = monthMondays(month);
   const thisMonth = weekMonth(thisMonday);
   const isThisMonth = month === thisMonth;
@@ -26,13 +28,13 @@ export function FoodMonth({ month, weeks, thisMonday, years, dates }: { month: s
   const after = addDays(`${month}-28`, 4).slice(0, 7);
   const months = [...new Set(weeks.map((w) => weekMonth(w.monday)))].filter((m) => m <= month).slice(-8);
 
-  function row(habit: (typeof habits)[number]) {
+  function row(habit: Habit) {
     const { average, met, weeks: count, isMet } = habitMonth(weeks, habit.key, month, thisMonday);
     // a target can change inside a month, and then both numbers are shown
     const amounts = [...new Set(mondays.flatMap((monday) => byMonday.get(monday)?.results[habit.key].target ?? []))];
     return (
-      <li key={habit.key} className="month-row row items-stretch py-2 text-sm lg:py-0">
-        <p className="font-medium max-lg:col-span-5 max-lg:text-base lg:self-center lg:px-2 lg:py-1.5">{habit.name}</p>
+      <li key={habit.key} className="month-row group row items-stretch py-2 text-sm lg:py-0">
+        <div className="relative flex items-center justify-between gap-1 max-lg:col-span-5 lg:pl-2"><p className="min-w-0 font-medium wrap-anywhere max-lg:text-base lg:py-1.5">{habit.name}</p><HabitMenu habit={habit.key} name={habit.name} isFocus={!!habit.focus} isOwn={!!habit.isOwn} /></div>
         <div className="max-lg:col-span-3 lg:border-l lg:border-line">{isThisMonth ? <FoodTargetForm habit={habit.key} name={habit.name} rule={habit.rule} unit={habit.unit} amount={byMonday.get(thisMonday)!.results[habit.key].target} /> : <p className="flex h-full items-center py-1.5 lg:px-2">{amounts.length > 1 ? `${habit.rule} ${amounts.join(", then ")} ${habit.unit}` : targetText(habit, amounts[0] ?? null)}</p>}</div>
         <p className={`flex items-center gap-1 max-lg:col-span-2 max-lg:justify-end lg:order-2 lg:border-l lg:border-line lg:px-2 ${isMet ? "font-semibold" : "text-muted"}`}>{count > 0 && <>{isMet && <Tick />}<span>{met} of {count}<span className="lg:max-xl:sr-only"> {count === 1 ? "week" : "weeks"}</span></span></>}</p>
         <p className="flex items-center tabular-nums max-lg:order-1 max-lg:col-span-5 max-lg:pt-1 lg:order-1 lg:border-l lg:border-line lg:px-2">{average !== null && <><span className="text-muted lg:sr-only">Average per week:&nbsp;</span>{oneDecimal(average)}</>}</p>
@@ -60,8 +62,8 @@ export function FoodMonth({ month, weeks, thisMonday, years, dates }: { month: s
         {Array.from({ length: 5 }, (_, i) => (mondays[i] && byMonday.has(mondays[i]) ? <Link key={i} href={`/food/progress?week=${mondays[i]}`} aria-label={`Week of ${shortDate(mondays[i])}`} className={`flex items-center min-h-11 justify-center text-center text-xs leading-tight underline-offset-4 lg:min-h-9 hover:underline ${mondays[i] === thisMonday ? "underline" : ""}`}>{shortDate(mondays[i])}</Link> : <span key={i} aria-hidden className="flex items-center justify-center text-center text-xs leading-tight">{mondays[i] && shortDate(mondays[i])}</span>))}
         {["Average", "Met"].map((name) => <span key={name} aria-hidden className="px-2 py-1 text-xl max-lg:hidden">{name}</span>)}
       </div>
-      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row lg:mx-0">Focus</h2><ul>{habits.filter((h) => h.focus).map(row)}</ul></section>
-      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row lg:mx-0">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul></section>
+      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row lg:mx-0">Focus</h2>{!habits.some((h) => h.focus) && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{habits.filter((h) => h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus />}</section>
+      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row lg:mx-0">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus={false} />}</section>
 
       {months.length > 0 && (
         <section aria-label="Last months" className="mt-10">
@@ -79,7 +81,7 @@ export function FoodMonth({ month, weeks, thisMonday, years, dates }: { month: s
               const change = now.month === month && now.average !== null && last && last.average !== null ? Math.round((now.average - last.average) * 10) / 10 : null;
               return (
                 <li key={habit.key} className="weeks-row row items-stretch text-sm max-lg:py-2">
-                  <p className="font-medium max-lg:col-span-8 max-lg:pb-1 lg:self-center lg:px-2 lg:py-1.5">{habit.name}</p>
+                  <p className="font-medium max-lg:col-span-8 max-lg:pb-1 wrap-anywhere lg:self-center lg:px-2 lg:py-1.5">{habit.name}</p>
                   {results.map((r) => <div key={r.month} className={`relative flex min-h-9 items-center justify-center tabular-nums max-lg:mx-0.5 max-lg:rounded-sm lg:border-l lg:border-line ${r.isMet ? "bg-(--tag-green) font-medium text-(--tag-green-ink)" : "text-muted max-lg:bg-sidebar"}`}><span className="sr-only">{monthName(r.month)}: </span>{r.average === null ? <><span aria-hidden>-</span><span className="sr-only">no finished week</span></> : oneDecimal(r.average)}{r.isMet && <><span className="sr-only">, met</span><Tick className="absolute top-0.5 right-0.5 size-2 lg:top-1 lg:right-1 lg:size-3" /></>}</div>)}
                   <p className="text-xs text-muted max-lg:col-span-8 max-lg:pt-1 lg:col-start-10 lg:flex lg:items-center lg:border-l lg:border-line lg:px-2 lg:py-1.5">{change !== null && (change ? `${oneDecimal(Math.abs(change))} ${change > 0 ? "more" : "fewer"} ${habit.unit} than in ${monthName(last!.month, { month: "short" })}` : `Same as in ${monthName(last!.month, { month: "short" })}`)}</p>
                 </li>

@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AddHabit } from "@/app/components/AddHabit";
 import { Arrow, WeekCell } from "@/app/components/FoodCells";
 import { FoodMonth } from "@/app/components/FoodMonth";
 import { FoodTargetForm } from "@/app/components/FoodTargetForm";
+import { HabitMenu } from "@/app/components/HabitMenu";
 import { Tick } from "@/app/components/FoodTags";
 import { requireLogin } from "@/lib/auth";
 import { isMonth } from "@/lib/budget";
 import { db } from "@/lib/db";
-import { firstFoodMonday, foodWeeks, habits, resultWords, targetText, weekMonth } from "@/lib/food";
+import { firstFoodMonday, allHabits, foodWeeks, resultWords, targetText, weekMonth, type Habit } from "@/lib/food";
 import { formatDate } from "@/lib/format";
 import { addDays, isDate, periodStart, today, yearOf } from "@/lib/progress";
-import { foodEntries, foodTargets } from "@/lib/schema";
+import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
 
 export const metadata: Metadata = { title: "Food progress" };
 
@@ -22,9 +24,10 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
   const thisMonday = periodStart(now, "week");
   const query = await searchParams;
   const asked = String(query.week ?? "");
-  const [entries, targets] = await Promise.all([db.select().from(foodEntries), db.select().from(foodTargets)]);
+  const [entries, targets, habitRows] = await Promise.all([db.select().from(foodEntries), db.select().from(foodTargets), db.select().from(foodHabits)]);
   const first = firstFoodMonday(entries, targets, thisMonday);
-  const { weeks, next } = foodWeeks(entries, targets, first, thisMonday);
+  const habits = allHabits(habitRows);
+  const { weeks, next } = foodWeeks(entries, targets, first, thisMonday, habits);
 
   const link = (monday: string) => (monday === thisMonday ? "/food/progress" : `/food/progress?week=${monday}`);
   const title = (current: "Week" | "Month", week: string, month: string) => (
@@ -40,7 +43,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
     const month = isMonth(String(query.month)) ? String(query.month) : latest;
     const years = [...new Set([yearOf(month), ...Array.from({ length: yearOf(now) - yearOf(first) + 1 }, (_, i) => yearOf(now) - i)])].sort((a, b) => b - a);
     const lastMonday = weeks.findLast((w) => weekMonth(w.monday) === month)?.monday ?? thisMonday;
-    return <>{title("Month", link(lastMonday), month)}<FoodMonth month={month} weeks={weeks} thisMonday={thisMonday} years={years} dates={new Set(entries.map((e) => e.date))} /></>;
+    return <>{title("Month", link(lastMonday), month)}<FoodMonth habits={habits} month={month} weeks={weeks} thisMonday={thisMonday} years={years} dates={new Set(entries.map((e) => e.date))} /></>;
   }
 
   const at = Math.max(0, isDate(asked) ? weeks.findIndex((w) => w.monday === periodStart(asked, "week")) : weeks.length - 1);
@@ -52,12 +55,12 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
   const met = withTarget.filter((h) => week.results[h.key].met).length;
   const focus = habits.filter((h) => h.focus);
 
-  function row(habit: (typeof habits)[number]) {
+  function row(habit: Habit) {
     const result = week.results[habit.key];
     const words = resultWords(habit, result, week.loggedDays, !isThisWeek);
     return (
-      <li key={habit.key} className="habit-row row items-stretch py-2 text-sm lg:py-0">
-        <div className="max-lg:col-span-7 lg:px-2 lg:self-center lg:py-1.5"><p className="font-medium max-lg:text-base">{habit.name}</p>{isThisWeek && habit.tip && <p className="text-xs text-muted">{habit.tip}</p>}</div>
+      <li key={habit.key} className="habit-row group row items-stretch py-2 text-sm lg:py-0">
+        <div className="max-lg:col-span-7 lg:self-center lg:py-1.5 lg:pl-2"><div className="relative flex items-center justify-between gap-1 lg:-my-1 lg:min-h-7"><p className="min-w-0 font-medium wrap-anywhere max-lg:text-base">{habit.name}</p><HabitMenu habit={habit.key} name={habit.name} isFocus={!!habit.focus} isOwn={!!habit.isOwn} /></div>{isThisWeek && habit.tip && <p className="text-xs text-muted lg:pr-2">{habit.tip}</p>}</div>
         <div className="max-lg:col-span-4 lg:border-l lg:border-line">{isThisWeek ? <FoodTargetForm habit={habit.key} name={habit.name} rule={habit.rule} unit={habit.unit} amount={result.target} /> : <p className="flex h-full items-center py-1.5 lg:px-2">{targetText(habit, result.target)}</p>}</div>
         <div className={`flex items-center text-sm max-lg:col-span-3 max-lg:justify-end lg:order-1 lg:border-l lg:border-line lg:px-2 ${result.met ? "font-semibold" : ""}`}>{result.target !== null ? <span className="flex items-center gap-1">{result.met && (!isThisWeek || habit.rule === "at least") && <Tick />}{words}</span> : <span className="text-muted">{result.total} {result.total === 1 ? habit.unit.slice(0, -1) : habit.unit}</span>}</div>
         {result.byDay.map((count, i) => <Day key={i} count={count} habit={habit} date={days[i]} now={now} />)}
@@ -79,8 +82,8 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
       <div aria-hidden className="habit-row table-head mt-3">
         {["Habit", "Target", ...days.map((d) => formatDate(d, { weekday: "narrow" })), "Result"].map((name, i) => <span key={i} className={`py-1 ${i > 1 && i < 9 ? `text-center ${days[i - 2] === now ? "underline underline-offset-4" : ""}` : "px-2"}`}>{name}</span>)}
       </div>
-      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row lg:mx-0">Focus</h2><ul>{focus.map(row)}</ul></section>
-      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row lg:mx-0">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul></section>
+      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row lg:mx-0">Focus</h2>{!focus.length && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{focus.map(row)}</ul>{isThisWeek && <AddHabit isFocus />}</section>
+      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row lg:mx-0">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisWeek && <AddHabit isFocus={false} />}</section>
 
       <section aria-label="Last weeks" className="mt-10">
         <h2>Last {lastWeeks.length} weeks</h2>
@@ -95,7 +98,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
             const step = isThisWeek ? next[habit.key] : undefined;
             return (
               <li key={habit.key} className="weeks-row row items-stretch text-sm max-lg:py-2">
-                <p className="font-medium max-lg:col-span-8 max-lg:pb-1 lg:self-center lg:px-2 lg:py-1.5">{habit.name}</p>
+                <p className="font-medium max-lg:col-span-8 max-lg:pb-1 wrap-anywhere lg:self-center lg:px-2 lg:py-1.5">{habit.name}</p>
                 {lastWeeks.map((w) => <WeekCell key={w.monday} week={w} habit={habit.key} thisMonday={thisMonday} />)}
                 <p className="text-xs text-muted max-lg:col-span-8 max-lg:pt-1 lg:col-start-10 lg:flex lg:items-center lg:border-l lg:border-line lg:px-2 lg:py-1.5">{step && <span>{targetText(habit, step.amount)}, from {shortDate(step.startDate)}{step.weeksMet !== null && step.startDate <= now && `. Met in ${step.weeksMet} of the 3 weeks needed`}</span>}</p>
               </li>
@@ -108,7 +111,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
 }
 
 // a day with the food: green when it is good to have, orange when it is something to limit
-function Day({ count, habit, date, now }: { count: number; habit: (typeof habits)[number]; date: string; now: string }) {
+function Day({ count, habit, date, now }: { count: number; habit: Habit; date: string; now: string }) {
   const color = !count ? "text-muted" : habit.rule === "at least" ? "bg-(--tag-green) text-(--tag-green-ink)" : "bg-(--tag-orange) text-(--tag-orange-ink)";
   const text = count && (habit.unit === "meals" ? count : habit.rule === "at least" ? <Tick /> : "1");
   return (

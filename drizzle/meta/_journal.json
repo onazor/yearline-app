@@ -43,6 +43,13 @@
       "when": 1798632214866,
       "tag": "0005_chubby_scarlet_witch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798632953758,
+      "tag": "0006_nebulous_blackheart",
+      "breakpoints": true
     }
   ]
 }

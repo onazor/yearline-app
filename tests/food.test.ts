@@ -1,12 +1,12 @@
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
-import { findItems, foodWeeks, habits, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, resultWords, searchFood, weekMonth, type FoodTarget } from "../lib/food.ts";
+import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, readyHabits, resultWords, searchFood, weekMonth, type FoodTarget } from "../lib/food.ts";
 import { importFood, readFood } from "../lib/food-import.ts";
 import { filterText, readFilters } from "../lib/filters.ts";
 import * as schema from "../lib/schema.ts";
 
-const habit = (key: string) => habits.find((h) => h.key === key)!;
+const habit = (key: string) => readyHabits.find((h) => h.key === key)!;
 const food = (date: string, meal: string, items: string[], rice = 0) => ({ date, meal, items, rice });
 
 test("finds what is in a dish from its name", () => {
@@ -68,6 +68,17 @@ test("the next step waits until the target before it was met in 3 of the last 4 
   // a change by hand starts at once, and a step never makes a target easier
   targets.push({ habit: "fruit", startDate: "2027-01-25", amount: 5, isStep: false }, { habit: "fruit", startDate: "2027-02-01", amount: 3, isStep: true });
   expect(amounts(fruit("2027-01-04"))).toEqual([1, 1, 1, 5, 5]);
+});
+
+test("habits can move to Focus, and own habits count one item, also in weeks before they were added", () => {
+  const none = { name: null, item: null, rule: null, unit: null };
+  const habits = allHabits([{ ...none, key: "pork", isFocus: true }, { ...none, key: "fruit", isFocus: false }, { key: "a", isFocus: true, name: "Sweets", item: "Sweets", rule: "at most", unit: "days" }, { key: "b", isFocus: false, name: "Beef meals", item: "Beef", rule: "at least", unit: "meals" }]);
+  expect(habits.filter((h) => h.focus).map((h) => h.name)).toEqual(["Vegetables", "Sugary drinks", "Pork", "Sweets"]);
+  expect(habits.filter((h) => h.isOwn).map((h) => h.name)).toEqual(["Sweets", "Beef meals"]);
+  expect(allHabits([])).toHaveLength(readyHabits.length);
+  const entries = [food("2027-01-04", "Snack", ["Sweets"]), food("2027-01-04", "Drink", ["Sweets"]), food("2027-01-05", "Lunch", ["Beef"]), food("2027-01-05", "Dinner", ["Beef"]), food("2027-01-11", "Snack", ["Sweets", "Beef"])];
+  const { weeks } = foodWeeks(entries, [{ habit: "a", startDate: "2027-01-11", amount: 2, isStep: false }], "2027-01-04", "2027-01-11", habits);
+  expect(weeks.map((w) => [w.results.a.total, w.results.a.target, w.results.b.total])).toEqual([[1, null, 2], [1, 2, 0]]);
 });
 
 test("the form starts with the next meal", () => {

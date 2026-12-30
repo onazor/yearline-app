@@ -91,6 +91,16 @@ export const foodTargets = sqliteTable("food_targets", {
   isStep: integer("is_step", { mode: "boolean" }).notNull().default(false),
 }, (t) => [unique("food_targets_habit_start").on(t.habit, t.startDate)]);
 
+// a weekly habit that was added in the app, or the changed place of a ready one. A ready habit has its name, item, rule, and unit in lib/food.ts
+export const foodHabits = sqliteTable("food_habits", {
+  key: text("key").primaryKey(),
+  isFocus: integer("is_focus", { mode: "boolean" }).notNull(),
+  name: text("name"),
+  item: text("item"),
+  rule: text("rule", { enum: ["at least", "at most"] }),
+  unit: text("unit", { enum: ["days", "meals"] }),
+});
+
 export const goalRelations = relations(goals, ({ many }) => ({ targets: many(targets), steps: many(steps), logs: many(logs) }));
 export const targetRelations = relations(targets, ({ one }) => ({ goal: one(goals, { fields: [targets.goalId], references: [goals.id] }) }));
 export const stepRelations = relations(steps, ({ one }) => ({ goal: one(goals, { fields: [steps.goalId], references: [goals.id] }) }));

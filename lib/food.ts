@@ -77,12 +77,13 @@ export const isBalanced = (entries: Food[]) => Object.values(mealParts(entries))
 
 // weekly habits
 
-type Habit = { key: string; name: string; rule: "at least" | "at most"; unit: "days" | "meals"; focus?: boolean; tip: string; count: (day: Food[], dayMeals: Food[][]) => number };
+export type Habit = { key: string; name: string; rule: "at least" | "at most"; unit: "days" | "meals"; focus?: boolean; isOwn?: boolean; tip: string; count: (day: Food[], dayMeals: Food[][]) => number };
 
 const dayWith = (item: string) => (day: Food[]) => Number(hasAny(day, [item]));
 const mealsWith = (...items: string[]) => (_: Food[], dayMeals: Food[][]) => dayMeals.filter((meal) => hasAny(meal, items)).length;
 
-export const habits: Habit[] = [
+// the ready habits. Pages use allHabits, which also has the ones that were added in the app
+export const readyHabits: Habit[] = [
   { key: "vegetables", name: "Vegetables", rule: "at least", unit: "days", focus: true, tip: "No plate without a vegetable. Cucumber, tomato, or leftover togue is enough.", count: dayWith("Vegetables") },
   { key: "sugary", name: "Sugary drinks", rule: "at most", unit: "days", focus: true, tip: "No sugar in homemade coffee, and water with meals outside.", count: dayWith("Sugary drink") },
   { key: "fruit", name: "Fruit", rule: "at least", unit: "days", focus: true, tip: "Buy fruit with the weekly groceries, and eat it with lunch.", count: dayWith("Fruit") },
@@ -95,6 +96,15 @@ export const habits: Habit[] = [
   { key: "rice", name: "High-rice days", rule: "at most", unit: "days", tip: "4 or more cups of rice in one day.", count: (day) => Number(day.reduce((sum, e) => sum + e.rice, 0) >= 4) },
   { key: "chicken", name: "Chicken or egg", rule: "at least", unit: "meals", tip: "", count: mealsWith("Chicken", "Egg") },
 ];
+
+// a row without an item only says if a ready habit is in Focus
+export type HabitRow = { key: string; isFocus: boolean; name: string | null; item: string | null; rule: Habit["rule"] | null; unit: Habit["unit"] | null };
+
+export function allHabits(rows: HabitRow[]): Habit[] {
+  const ready = readyHabits.map((habit) => ({ ...habit, focus: rows.find((r) => r.key === habit.key)?.isFocus ?? habit.focus }));
+  const own = rows.filter((r) => r.item).map((r) => ({ key: r.key, name: r.name!, rule: r.rule!, unit: r.unit!, focus: r.isFocus, tip: "", isOwn: true, count: r.unit === "days" ? dayWith(r.item!) : mealsWith(r.item!) }));
+  return [...ready, ...own];
+}
 
 export type FoodTarget = { habit: string; startDate: string; amount: number | null; isStep: boolean };
 export type HabitWeek = { target: number | null; total: number; byDay: number[]; met: boolean };
@@ -114,7 +124,7 @@ export function firstFoodMonday(entries: { date: string }[], targets: { startDat
 }
 
 // goes through all weeks from the first Monday to the last one. The next step of a target starts on its date, but only after the target before it was met in 3 of the last 4 weeks
-export function foodWeeks(entries: Food[], targets: FoodTarget[], first: string, last: string) {
+export function foodWeeks(entries: Food[], targets: FoodTarget[], first: string, last: string, habits = readyHabits) {
   const days = Map.groupBy(entries, (e) => e.date);
   const weeks: FoodWeek[] = [];
   for (let monday = first; monday <= last; monday = addDays(monday, 7)) {

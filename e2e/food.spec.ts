@@ -150,6 +150,73 @@ test("the progress has a view for a month", async ({ page }) => {
   await expect(page.locator("main")).toContainText("Jan 4 to Jan 10, 2027");
 });
 
+test("move a habit to Focus, and add and delete an own habit", async ({ page }) => {
+  const group = (name: string) => page.getByRole("region", { name }).getByRole("listitem");
+  const thisWeek = page.getByRole("region", { name: "This week" });
+  await page.goto("/food/progress");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Options, Pork, in Other habits" }).click();
+    await page.getByRole("button", { name: "Move to Focus" }).click({ timeout: 500 });
+  }).toPass();
+  await expect(group("Focus").filter({ hasText: "Pork" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Options, Pork, in Focus" })).toBeFocused();
+  // the Food log shows it only with a target
+  await page.goto("/food");
+  await expect(thisWeek).not.toContainText("Pork");
+  await page.goto("/food/progress");
+  await expect(async () => {
+    await page.getByRole("button", { name: /^Change target, Pork/ }).click();
+    await page.getByLabel(/^Target per week, Pork/).fill("3", { timeout: 500 });
+  }).toPass();
+  await page.keyboard.press("Enter");
+  await expect(group("Focus").filter({ hasText: "Pork" })).toContainText("at most 3 meals");
+  await page.goto("/food");
+  await expect(thisWeek).toContainText(/Pork .* of at most 3 meals this week/);
+
+  await page.goto("/food/progress");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add a habit to Focus" }).click();
+    await expect(page.getByLabel("What to count")).toBeFocused({ timeout: 500 });
+  }).toPass();
+  await page.getByLabel("What to count").selectOption("Sweets");
+  await expect(page.getByLabel("At least or at most")).toHaveValue("at most");
+  await page.getByLabel("Number", { exact: true }).fill("2");
+  await page.getByLabel("Name, optional").fill("pork");
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("form", { name: "New habit in Focus" })).toContainText("There is already a habit with the name pork.");
+  await page.getByLabel("Name, optional").fill("");
+  await page.getByLabel("Name, optional").press("Enter");
+  await expect(group("Focus").filter({ hasText: "Sweets" })).toContainText("at most 2 days");
+  await page.goto("/food");
+  await expect(thisWeek).toContainText("of at most 2 days this week");
+
+  // an own habit can be deleted, a ready one can only be moved
+  await page.goto("/food/progress?month=2027-01");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Options, Sweets, in Focus" }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click({ timeout: 500 });
+  }).toPass();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "Delete habit" }).click();
+  await expect(group("Focus").filter({ hasText: "Sweets" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Options, Pork, in Focus" }).click();
+  await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Move to Other habits" }).click();
+  await expect(group("Other habits").filter({ hasText: "Pork" })).toBeVisible();
+});
+
+test("the form for a habit fits on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/food/progress");
+  const form = page.getByRole("form", { name: "New habit in Focus" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add a habit to Focus" }).click();
+    await expect(form).toBeVisible({ timeout: 500 });
+  }).toPass();
+  expect(await form.evaluate((e) => [...e.querySelectorAll("input, select, button")].filter((field) => field.getBoundingClientRect().right > e.getBoundingClientRect().right - 8).length)).toBe(0);
+});
+
 test("the food tables fit in narrow windows and on phones", async ({ page }) => {
   for (const width of [320, 375, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
