@@ -100,7 +100,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Weekly habits (`readyHabits` in the code, and own ones in `food_habits`, together `allHabits`) count days or meals from Monday to Sunday. Results are always calculated, never stored. A limit counts as met only in a finished week with entries on at least 4 days.
 - A habit can move between Focus and Other habits. The Food log shows every Focus habit with a target. An own habit counts one item of the food log in days or main meals, also in past weeks, and only own habits can be deleted.
 - A target applies from its Monday, so weeks before it keep their result. A target with `isStep` starts on its date only after the target before it was met in 3 of the last 4 weeks, and never makes a target easier. A change by hand starts this week.
-- Green is for food to eat more of, and orange for food to limit. There is always a word, tick, or number next to it. "Over" is plain information, not a warning.
+- The tags in the food log are all plain, the owner asked for this. On the Progress page, green is for food to eat more of, and orange for food to limit. There is always a word, tick, or number next to it. "Over" is plain information, not a warning.
 - The Progress page has a view for a week and one for a month (`FoodMonth.tsx`). Targets are always per week. A week belongs to the month with most of its days, only finished weeks count, and a month is green when the target was met in at least 3 weeks.
 - There is no meal plan, the owner asked to remove it.
 
