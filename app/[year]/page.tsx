@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryRow } from "@/app/components/CategoryRow";
 import { Filters } from "@/app/components/Filters";
+import { Icon } from "@/app/components/Icon";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { StatusTag } from "@/app/components/StatusTag";
 import { YearLine } from "@/app/components/YearLine";
@@ -46,7 +47,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
           <p className="mt-1 text-sm text-muted">{allGoals.length > 0 && `${allGoals.length} ${allGoals.length === 1 ? "goal" : "goals"}, `}{daysText(Number(year), now)}</p>
         </div>
         {allGoals.length > 0 && <YearLine year={Number(year)} now={now} quarters={quarters} />}
-        <Link href={`/goals/new?year=${year}`} className="button button-primary flex shrink-0 items-center max-xl:order-1">New goal</Link>
+        <Link href={`/goals/new?year=${year}`} className="button button-primary shrink-0 max-xl:order-1"><Icon path="M12 5v14M5 12h14" className="size-4" />New goal</Link>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         {allGoals.length > 0 && <Filters selected={{ category, status }} />}

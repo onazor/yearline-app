@@ -17,7 +17,7 @@ test("log food, and the app fills in what is in it", async ({ page }) => {
   await page.getByRole("link", { name: "Food log" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Food");
   await expect(page.locator("main")).toContainText("Nothing is logged in January 2027 yet.");
-  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Log food" }).click();
   await expect(page.getByLabel("Dish, new entry")).toBeFocused();
   await expect(page.getByLabel("Meal, new entry")).toHaveValue("Breakfast");
 

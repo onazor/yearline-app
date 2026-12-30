@@ -14,7 +14,10 @@
   --line: light-dark(#e9e9e7, #2f2f2f);
   --control-border: light-dark(#d3d2ce, #474747);
   --accent: light-dark(#2383e2, #4a9ae0);
-  --action: #1b6ec2;
+  /* the main buttons, and darker while the mouse is on them or presses them */
+  --action: #1f75d1;
+  --action-hover: #1a63b5;
+  --action-press: #165499;
   --signal-error: light-dark(#b3372f, #ff8f84);
   /* the days with something to limit */
   --limit: light-dark(#d9822b, #d08a45);
@@ -81,7 +84,11 @@
 @layer components {
   /* phones need controls that are at least 44 px high, and field text of 16 px or an iPhone zooms in */
   .button { @apply min-h-11 cursor-pointer rounded-md border border-control-border px-3 text-sm font-medium transition-colors duration-100 hover:bg-hover disabled:cursor-default disabled:text-muted desk:min-h-8; }
-  .button-primary { @apply border-action bg-action text-white hover:bg-action hover:brightness-110 disabled:border-line disabled:bg-hover; }
+  /* while it saves, it stays blue, and after a short wait a turning ring takes the place of the text */
+  .button-primary { @apply relative inline-flex items-center justify-center gap-1.5 border-transparent bg-action px-4 font-semibold text-white hover:bg-(--action-hover) active:bg-(--action-press) disabled:bg-action disabled:text-white; --icon: currentColor; }
+  .button-primary:focus-visible { outline-offset: 2px; }
+  .button-primary:disabled { animation: hide-text 0s 0.3s forwards; }
+  .button-primary:disabled::after { content: ""; @apply absolute top-1/2 left-1/2 -mt-2 -ml-2 size-4 rounded-full border-2 border-white/40 border-t-white opacity-0; animation: show 0s 0.3s forwards, turn 0.7s linear infinite; }
   .text-button { @apply min-h-11 cursor-pointer rounded-md px-2 text-sm text-muted hover:bg-hover hover:text-ink disabled:cursor-default desk:min-h-8; }
   .link { @apply inline-flex min-h-11 items-center rounded-md text-sm text-muted underline decoration-control-border underline-offset-4 hover:text-ink desk:min-h-8; }
   .title-link { @apply font-medium underline decoration-transparent underline-offset-4 hover:decoration-control-border; }
@@ -125,3 +132,8 @@
   .filter-on { @apply border-transparent bg-(--tag-blue) text-(--tag-blue-ink) hover:bg-(--tag-blue); }
   .cell { @apply lg:border-l lg:border-line lg:px-2 lg:py-1.5; }
 }
+
+@keyframes hide-text { to { color: transparent; } }
+@keyframes show { to { opacity: 1; } }
+@keyframes turn { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .button-primary:disabled::after { animation: show 0s 0.3s forwards; } }

@@ -27,7 +27,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Category" }).click();
     expect(await issues(page), "open filter").toEqual([]);
     await page.goto("/expenses");
-    await page.getByRole("button", { name: "New", exact: true }).click();
+    await page.getByRole("button", { name: "Add expense" }).click();
     await page.getByRole("combobox", { name: "Category, new expense" }).click();
     expect(await issues(page), "open category list").toEqual([]);
     await page.goto("/goals/15");

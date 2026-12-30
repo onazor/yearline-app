@@ -35,7 +35,7 @@ test("the menu has Goals and Expenses", async ({ page }) => {
 test("add expenses with only the keyboard, and see them in the table and the budget", async ({ page }) => {
   await page.goto("/expenses");
   await expect(page.locator("main")).toContainText("Nothing here yet.");
-  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Add expense" }).click();
   await expect(page.getByLabel("Date, new expense")).toHaveValue("2027-01-15");
   await add(page, "Lunch", "₱1,260.50", "foo");
   await expect(page.getByLabel("Expense, new expense")).toBeFocused();
