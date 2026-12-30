@@ -135,7 +135,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.
 - Edit and Delete buttons of a row show on hover or focus on a laptop, and always on a phone.
 - On a phone, buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in. The `desk:` variant makes them smaller for a mouse.
-- Pages are white by default. Dark, or the theme of the device, can be chosen on the Settings page.
+- Pages are white by default. Dark, or the theme of the device, can be chosen on the Settings page, from small drawings of each theme (`ThemePicker.tsx`). The backup has the main button there, and the CSV files are rows with a "Download" button.
 - When a form closes, the focus goes back to the button that opened it.
 
 ## Not in this version

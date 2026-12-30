@@ -4,17 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { quarterMonths, quarterOf, yearOf } from "@/lib/progress";
-import { Icon } from "./Icon";
+import { calendar, checkedCalendar, cutlery, Icon, table } from "./Icon";
 import { Logo } from "./Logo";
 import { Search } from "./Search";
 
 export type GoalLink = { id: number; year: number; title: string };
 
-const calendar = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4";
-const checkedCalendar = `${calendar}M9 15.5l2 2 4-4`;
-const table = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9.5h18M3 15h18M9.5 9.5V20";
 const coin = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 17V7.5h2.5a2.75 2.75 0 0 1 0 5.5H10M7.5 10.25h9";
-const cutlery = "M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18M18.5 21V3c-3 1-4 4-4 7v3h4";
 const chart = "M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6";
 const upAndDown = "M8 9l4-4 4 4M8 15l4 4 4-4";
 const sliders = "M4 8h9M19 8h1M4 16h1M11 16h9M16 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 13.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z";

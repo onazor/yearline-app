@@ -85,13 +85,13 @@ test("pages are white until another theme is chosen, and the choice stays after 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/settings");
   expect(await background()).toBe("rgb(255, 255, 255)");
-  await page.getByLabel("Theme on this device").selectOption("dark");
+  await page.getByRole("radio", { name: "Dark" }).check();
   await expect.poll(background).toBe("rgb(25, 25, 25)");
   await page.reload();
   expect(await background()).toBe("rgb(25, 25, 25)");
-  await page.getByLabel("Theme on this device").selectOption("");
+  await page.getByRole("radio", { name: "Light" }).check();
   await expect.poll(background).toBe("rgb(255, 255, 255)");
-  await page.getByLabel("Theme on this device").selectOption("device");
+  await page.getByRole("radio", { name: "Same as device" }).check();
   await expect.poll(background).toBe("rgb(25, 25, 25)");
   await page.emulateMedia({ colorScheme: "light" });
   expect(await background()).toBe("rgb(255, 255, 255)");
@@ -109,7 +109,7 @@ test("export all data and the logs", async ({ page }) => {
     const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name }).click()]);
     return { name: file.suggestedFilename(), text: readFileSync(await file.path(), "utf8") };
   };
-  const json = await download("Download all data as JSON");
+  const json = await download("Download backup of all data as JSON");
   expect(json.name).toBe("yearline-2027-01-15.json");
   const data = JSON.parse(json.text);
   expect(Object.keys(data)).toEqual(["exportedOn", "goals", "targets", "steps", "logs", "reviews", "expenseCategories", "expenses", "limits", "foodEntries", "foodTargets", "foodHabits"]);
