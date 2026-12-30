@@ -37,9 +37,9 @@ export function QuickLog({ goal, newest, canLogToday, left }: { goal: LogGoal; n
       {!isOpen && (
         <div className={`flex flex-wrap items-center gap-1 ${left ? "" : "justify-end"}`}>
           {!left && openButton}
-          {canLogToday && (goal.unit === "PHP" ? <LogForm goal={goal} amountOnly onSaved={setSavedId} />
+          {canLogToday && (goal.unit === "PHP" ? <LogForm goal={goal} amountOnly isMain={left} onSaved={setSavedId} />
             : goal.todayLog ? <button onClick={() => { setSavedId(null); setForm("edit"); }} aria-label={`Edit today, ${goal.title}`} className="button">Edit today</button>
-            : <button onClick={addOne} disabled={pending} aria-label={`+1, ${goal.title}`} className="button min-w-14">+1</button>)}
+            : <button onClick={addOne} disabled={pending} aria-label={`+1, ${goal.title}`} className={`button min-w-14 ${left ? "button-primary" : ""}`}>+1</button>)}
           {left && openButton}
         </div>
       )}

@@ -9,6 +9,7 @@ import { ErrorText } from "./ErrorText";
 import { FoodTags } from "./FoodTags";
 import { useLeaveRow } from "./useLeaveRow";
 import { useSave } from "./useSave";
+import { CheckIcon, PlusIcon } from "./Icon";
 
 export type Entry = typeof foodEntries.$inferSelect;
 export type KnownDish = Pick<Entry, "dish" | "rice" | "items">;
@@ -105,7 +106,7 @@ export function FoodForm({ entry, info, date: startDate, focus, onSaved, onLeave
           <div className="ml-auto flex items-center gap-1 max-lg:basis-full">
             {onDelete && <button type="button" onClick={onDelete} disabled={pending} aria-label={`Delete ${name}`} className="text-button">Delete</button>}
             {onLeave && <button type="button" onClick={() => onLeave(true)} className="text-button">Cancel</button>}
-            <button disabled={pending} className="button max-lg:flex-1">{entry ? "Save" : "Add"}</button>
+            <button disabled={pending} className="button button-primary max-lg:flex-1">{entry ? <CheckIcon /> : <PlusIcon />}{entry ? "Save" : "Add"}</button>
           </div>
         </div>
       )}

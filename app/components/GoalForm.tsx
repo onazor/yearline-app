@@ -9,6 +9,7 @@ import { categories } from "@/lib/schema";
 import { ErrorText } from "./ErrorText";
 import { finishOptions } from "./FinishBy";
 import { useSave } from "./useSave";
+import { CheckIcon, PlusIcon } from "./Icon";
 
 // creates a goal, or edits the given one
 export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: number; now: string }) {
@@ -66,7 +67,7 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
       <label className="label">Notes, optional<textarea name="notes" rows={4} defaultValue={goal?.notes} className="field py-2 text-ink" /></label>
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-wrap gap-2">
-        <button disabled={pending} className="button">{goal ? "Save goal" : "Create goal"}</button>
+        <button disabled={pending} className="button button-primary">{goal ? <CheckIcon /> : <PlusIcon />}{goal ? "Save goal" : "Create goal"}</button>
         <button type="button" onClick={() => router.back()} className="text-button">Cancel</button>
         {goal && !confirming && <button type="button" onClick={() => setConfirming(true)} className="button ml-auto">Delete goal</button>}
         {goal && confirming && <button type="button" disabled={pending} onClick={() => save(() => deleteGoal(goal.id), () => router.push(`/${goal.year}`))} className="button ml-auto">Yes, delete this goal and its steps</button>}

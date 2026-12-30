@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { addStep } from "@/app/actions";
 import type { Step } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
-import { Icon } from "./Icon";
+import { PlusIcon } from "./Icon";
 import { useSave } from "./useSave";
 
 // a button at the end of a list that opens a field in the same place, for a step, a sub-step of parent, or an idea such as a book
@@ -24,7 +24,7 @@ export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!pare
   // open is false only after closing, so the focus goes back to the button then
   if (!open) return (
     <button onClick={() => setOpen(true)} autoFocus={open === false} aria-label={`Add ${noun}${place}`} className={`inline-flex items-center gap-3 [--icon:currentColor] ${quiet ? "text-button -ml-2" : "button mt-4"}`}>
-      <Icon path="M12 5v14M5 12h14" className="size-4" />Add {noun}
+      <PlusIcon />Add {noun}
     </button>
   );
 
@@ -37,7 +37,7 @@ export function AddStep({ goalId, parent, quarter, noun = "step", quiet = !!pare
         {hasLink && <label className="label flex-1 basis-52">Link, optional<input name="link" type="url" placeholder="https://" autoComplete="off" className="field mt-1 text-ink" /></label>}
       </div>
       <div className="mt-3 flex gap-2">
-        <button disabled={pending} className="button">Add {noun}</button>
+        <button disabled={pending} className="button button-primary"><PlusIcon />Add {noun}</button>
         <button type="button" onClick={() => setOpen(false)} className="text-button">Close</button>
       </div>
       <ErrorText>{error}</ErrorText>

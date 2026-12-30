@@ -8,6 +8,7 @@ import { ErrorText } from "./ErrorText";
 import { ExternalLink, MapLink } from "./ExternalLink";
 import type { LogGoal } from "./LogForm";
 import { useSave } from "./useSave";
+import { CheckIcon } from "./Icon";
 
 // a named thing to do, such as a book, that is logged by ticking it
 export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goal: LogGoal; noun: string; canLog: boolean; canPlan: boolean }) {
@@ -37,7 +38,7 @@ export function IdeaRow({ idea, goal, noun, canLog, canPlan }: { idea: Step; goa
           <label className="label basis-full">Description, optional<textarea name="description" rows={3} defaultValue={idea.description} className="field mt-1 py-1.5 text-ink" /></label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button disabled={pending} className="button">Save</button>
+          <button disabled={pending} className="button button-primary"><CheckIcon />Save</button>
           <button type="button" onClick={() => setEditing(false)} className="text-button">Cancel</button>
           <button type="button" disabled={pending} onClick={() => save(() => setStepDropped(idea.id, true))} className="text-button sm:ml-auto">Drop {noun}</button>
         </div>

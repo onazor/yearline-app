@@ -12,6 +12,7 @@ import { IconPicker } from "./IconPicker";
 import { LimitBar } from "./SpendingSummary";
 import { StatusTag } from "./StatusTag";
 import { useSave } from "./useSave";
+import { CheckIcon, PlusIcon } from "./Icon";
 
 type Row = ReturnType<typeof budgetRows>[number];
 const monthName = (month: string) => formatDate(`${month}-01`, { month: "long", year: "numeric" });
@@ -78,7 +79,7 @@ function CategoryForm({ row, month, choosesIcon, onClose, onAdded }: { row?: Row
         </span>
       </label>
       <div className="flex items-center gap-1 max-lg:col-span-2 lg:col-span-4 lg:pl-2">
-        <button disabled={pending} className="button max-lg:flex-1">{row ? "Save" : "Add"}</button>
+        <button disabled={pending} className="button button-primary max-lg:flex-1">{row ? <CheckIcon /> : <PlusIcon />}{row ? "Save" : "Add"}</button>
         <button type="button" onClick={onClose} className="text-button">Cancel</button>
         <p className="min-w-0 flex-1 px-2 text-xs text-muted max-lg:hidden">The limit starts in {monthName(month)}{until}</p>
         {row && <button type="button" onClick={() => save(() => deleteCategory(row.category.id), onClose)} disabled={pending} aria-label={`Delete ${name}`} className="text-button">Delete</button>}

@@ -13,6 +13,7 @@ import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, followsPlan, goalResults, notPlanned, statusText, yearResult, type Goal } from "@/lib/goals";
 import { addUp, isYearly, quarterOf, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
+import { PlusIcon } from "@/app/components/Icon";
 
 const statuses = ["On track", "Behind", "Not started", "Done", "Paused", "Dropped"];
 
@@ -46,7 +47,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
           <p className="mt-1 text-sm text-muted">{allGoals.length > 0 && `${allGoals.length} ${allGoals.length === 1 ? "goal" : "goals"}, `}{daysText(Number(year), now)}</p>
         </div>
         {allGoals.length > 0 && <YearLine year={Number(year)} now={now} quarters={quarters} />}
-        <Link href={`/goals/new?year=${year}`} className="button flex shrink-0 items-center max-xl:order-1">New goal</Link>
+        <Link href={`/goals/new?year=${year}`} className="button button-primary shrink-0 max-xl:order-1"><PlusIcon />New goal</Link>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         {allGoals.length > 0 && <Filters selected={{ category, status }} />}

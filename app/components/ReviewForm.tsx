@@ -4,6 +4,7 @@ import { useState } from "react";
 import { saveReview } from "@/app/actions";
 import { ErrorText } from "./ErrorText";
 import { useSave } from "./useSave";
+import { CheckIcon } from "./Icon";
 
 type Review = { wentWell: string; gotInTheWay: string; toChange: string };
 
@@ -27,7 +28,7 @@ export function ReviewForm({ year, month, review }: { year: number; month: numbe
       {field("gotInTheWay", "What got in the way?")}
       {field("toChange", "What should I change?")}
       <ErrorText>{error}</ErrorText>
-      <div className="flex items-center gap-3"><button className="button">Save review</button><p role="status" className="text-sm text-muted">{state === "changed" ? "Not saved yet." : state === "saved" && !pending && !error ? "Saved." : ""}</p></div>
+      <div className="flex items-center gap-3"><button className="button button-primary"><CheckIcon />Save review</button><p role="status" className="text-sm text-muted">{state === "changed" ? "Not saved yet." : state === "saved" && !pending && !error ? "Saved." : ""}</p></div>
     </form>
   );
 }

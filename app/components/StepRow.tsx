@@ -6,6 +6,7 @@ import type { Step } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
 import { StepCheckbox } from "./StepCheckbox";
 import { useSave } from "./useSave";
+import { CheckIcon } from "./Icon";
 
 // share is how much of its sub-steps is done, or null without sub-steps, and info is a short line such as "2 of 4 sub-steps, due Mar 10"
 export function StepRow({ step, share, info, canReorder, finishBy }: { step: Step; share: number | null; info: string; canReorder: boolean; finishBy?: number | null }) {
@@ -29,7 +30,7 @@ export function StepRow({ step, share, info, canReorder, finishBy }: { step: Ste
         {step.doneDate && share === null && <label className="label">Done on<input name="doneDate" type="date" required defaultValue={step.doneDate} className="field mt-1 text-ink" /></label>}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button disabled={pending} className="button">Save</button>
+        <button disabled={pending} className="button button-primary"><CheckIcon />Save</button>
         <button type="button" onClick={() => setEditing(false)} className="text-button">Cancel</button>
         <div className="flex flex-wrap sm:ml-auto">
           {canReorder && <button type="button" disabled={pending} onClick={() => save(() => moveStep(step.id, -1))} className="text-button">Move up</button>}
