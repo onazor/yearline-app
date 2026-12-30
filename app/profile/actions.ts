@@ -1,10 +1,11 @@
 "use server";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { profile } from "@/lib/schema";
+import { isDate } from "@/lib/progress";
+import { jobs, profile } from "@/lib/schema";
 
 // a picture is a new file, an empty text to remove it, or missing to keep the old one. The browser makes it a small JPEG first
 async function readPicture(value: FormDataEntryValue | null) {
@@ -28,5 +29,25 @@ export async function saveProfile(form: FormData) {
   // undefined keeps the picture that is already there
   const values = { name, notes, coverY, photo: photo.data, cover: cover.data };
   await db.insert(profile).values({ id: 1, ...values }).onConflictDoUpdate({ target: profile.id, set: { ...values, version: sql`${profile.version} + 1` } });
+  revalidatePath("/");
+}
+
+// adds a job to the career on Home, or changes the one with this id
+export async function saveJob(id: number | null, form: FormData) {
+  await requireLogin();
+  const [title, startDate, endDate] = ["title", "startDate", "endDate"].map((name) => String(form.get(name) ?? "").trim());
+  if (!title || title.length > 100) return "Enter a job with at most 100 letters.";
+  if (!isDate(startDate) || (endDate && !isDate(endDate))) return "Enter a valid date.";
+  if ([startDate, endDate || startDate].some((date) => date < "1950" || date >= "2101")) return "Use years from 1950 to 2100.";
+  if (endDate && endDate < startDate) return "The end cannot be before the start.";
+  const values = { title, startDate, endDate: endDate || null };
+  if (id === null) await db.insert(jobs).values(values);
+  else if (!(await db.update(jobs).set(values).where(eq(jobs.id, id)).returning()).length) return "This was already deleted.";
+  revalidatePath("/");
+}
+
+export async function deleteJob(id: number) {
+  await requireLogin();
+  await db.delete(jobs).where(eq(jobs.id, id));
   revalidatePath("/");
 }

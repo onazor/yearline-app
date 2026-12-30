@@ -48,3 +48,49 @@ test("add a cover, a photo, a name, and notes to Home, then remove them", async 
   await expect(profile.locator("img")).toHaveCount(0);
   expect((await page.request.get("/profile/cover")).status()).toBe(404);
 });
+
+test("add, change, and delete jobs on the career line", async ({ page }) => {
+  await page.goto("/");
+  const career = page.getByRole("region", { name: "Career" });
+  const add = async (title: string, start: string, end = "") => {
+    await career.getByRole("button", { name: /^Add (job|your career)$/ }).click();
+    await page.getByLabel("Job", { exact: true }).fill(title);
+    await page.getByLabel("Start", { exact: true }).fill(start);
+    await page.getByLabel("End, or planned end").fill(end);
+    await career.getByRole("button", { name: "Add job" }).click();
+  };
+  await add("Teacher", "2025-03-01", "2024-01-01");
+  await expect(career.getByRole("alert")).toHaveText("The end cannot be before the start.");
+  await page.getByLabel("End, or planned end").fill("2026-05-31");
+  await career.getByRole("button", { name: "Add job" }).click();
+  await expect(career.getByRole("button", { name: "Add job" })).toBeFocused();
+  await add("Writer", "2026-06-15", "2029-05-15");
+  await expect(career.getByRole("listitem")).toHaveText(["Teacher, Mar 1, 2025 to May 31, 2026", "Writer, Jun 15, 2026 to May 15, 2029"]);
+  // only the job that goes on after today has a dashed part
+  await expect(career.locator(".border-dashed")).toHaveCount(1);
+  await expect(career.getByRole("listitem").nth(1).locator(".border-dashed")).toHaveCount(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  await career.getByRole("button", { name: /^Writer/ }).click();
+  await expect(page.getByLabel("Job", { exact: true })).toBeFocused();
+  await page.getByLabel("Job", { exact: true }).fill("Editor");
+  await page.getByLabel("End, or planned end").fill("");
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await career.getByRole("button", { name: "Save job" }).click();
+  await expect(career.getByRole("button", { name: /^Editor/ })).toBeFocused();
+  await page.reload();
+  await expect(career.getByRole("listitem").nth(1)).toHaveText("Editor, Jun 15, 2026 on, no end date");
+
+  // a long name still fits on a small phone
+  await add("Coordinator of the regional library and reading program", "2026-12-01", "2026-12-20");
+  await expect(career.getByRole("listitem")).toHaveCount(3);
+  await page.setViewportSize({ width: 320, height: 667 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  for (const left of [2, 1, 0]) {
+    await career.getByRole("listitem").first().getByRole("button").click();
+    await career.getByRole("button", { name: "Delete job" }).click();
+    await expect(career.getByRole("listitem")).toHaveCount(left);
+  }
+  await expect(career.getByRole("button", { name: "Add your career" })).toBeVisible();
+});

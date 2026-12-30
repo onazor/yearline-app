@@ -1,12 +1,13 @@
-import { and, eq, gt, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
 import Link from "next/link";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, resultText } from "@/lib/format";
 import { findGoals, logGoal, newestLog, statusText, type Goal } from "@/lib/goals";
 import { addUp, isStepBehind, isStepUpcoming, isYearly, nextPeriodStart, periodResults, periodStart, periodStarts, quarterOf, subSteps, today, topSteps, yearOf, type Period } from "@/lib/progress";
-import { goals, profile as profiles } from "@/lib/schema";
+import { goals, jobs as allJobs, profile as profiles } from "@/lib/schema";
 import { CategoryIcon } from "./components/CategoryName";
+import type { Job } from "./components/CareerLine";
 import { LogRow } from "./components/LogRow";
 import { NextYear } from "./components/NextYear";
 import { Profile, type ProfileInfo } from "./components/Profile";
@@ -20,11 +21,12 @@ export default async function Home() {
   await requireLogin();
   // the pictures have their own address, so they are not read here
   const [saved] = await db.select({ name: profiles.name, notes: profiles.notes, coverY: profiles.coverY, version: profiles.version, hasPhoto: isNotNull(profiles.photo).mapWith(Boolean), hasCover: isNotNull(profiles.cover).mapWith(Boolean) }).from(profiles);
-  return <div data-wide><Today profile={saved ?? { name: "", notes: "", coverY: 50, version: 0, hasPhoto: false, hasCover: false }} /></div>;
+  const jobs = await db.select().from(allJobs).orderBy(asc(allJobs.startDate), asc(allJobs.id));
+  return <div data-wide><Today jobs={jobs} profile={saved ?? { name: "", notes: "", coverY: 50, version: 0, hasPhoto: false, hasCover: false }} /></div>;
 }
 
 // the profile, then what to log and do now
-async function Today({ profile }: { profile: ProfileInfo }) {
+async function Today({ profile, jobs }: { profile: ProfileInfo; jobs: Job[] }) {
   const now = today();
   const year = yearOf(now);
   const weekYear = yearOf(periodStart(now, "week"));
@@ -55,20 +57,17 @@ async function Today({ profile }: { profile: ProfileInfo }) {
   if (!active.length) {
     const later = (await findGoals(gt(goals.year, year))).filter((g) => g.status === "active");
     const nextYear = Math.min(...later.map((g) => g.year));
-    if (later.length) return <NextYear goals={later.filter((g) => g.year === nextYear)} year={nextYear} now={now} profile={profile} />;
+    if (later.length) return <NextYear goals={later.filter((g) => g.year === nextYear)} year={nextYear} now={now} profile={profile} jobs={jobs} />;
   }
 
   const statuses = thisYear.map((g) => statusText(g, now));
 
   return (
     <>
-      <Profile profile={profile} title={formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}>
-        {thisYear.length > 0 && <>
-          {["On track", "Behind", "Done"].map((status) => ({ status, count: statuses.filter((s) => s === status).length })).filter((s) => s.count).map(({ status, count }) => (
-            <Link key={status} href={`/${year}?status=${status}`} className="flex min-h-11 items-center gap-2 hover:underline desk:min-h-8"><StatusTag status={status} />{count} {count === 1 ? "goal" : "goals"}</Link>
-          ))}
-          <Link href={`/${year}/${now.slice(5, 7)}/review`} className="link">Review {formatDate(now, { month: "long" })}</Link>
-        </>}
+      <Profile profile={profile} jobs={jobs} now={now} title={formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })} link={thisYear.length > 0 && <Link href={`/${year}/${now.slice(5, 7)}/review`} className="link">Review {formatDate(now, { month: "long" })}</Link>}>
+        {["On track", "Behind", "Done"].map((status) => ({ status, count: statuses.filter((s) => s === status).length })).filter((s) => s.count).map(({ status, count }) => (
+          <Link key={status} href={`/${year}?status=${status}`} className="flex min-h-11 items-center gap-2 hover:underline desk:min-h-8"><StatusTag status={status} />{count} {count === 1 ? "goal" : "goals"}</Link>
+        ))}
       </Profile>
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         {!thisYear.length && <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>}

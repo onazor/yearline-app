@@ -57,6 +57,13 @@
       "when": 1798644258727,
       "tag": "0007_left_butterfly",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798645361538,
+      "tag": "0008_loose_wolverine",
+      "breakpoints": true
     }
   ]
 }

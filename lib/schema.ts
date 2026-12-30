@@ -113,6 +113,14 @@ export const profile = sqliteTable("profile", {
   version: integer("version").notNull().default(1),
 });
 
+// one line of the career on Home. A job without an end date goes on, and an end date after today is a plan
+export const jobs = sqliteTable("jobs", {
+  id: integer("id").primaryKey(),
+  title: text("title").notNull(),
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date"),
+});
+
 export const goalRelations = relations(goals, ({ many }) => ({ targets: many(targets), steps: many(steps), logs: many(logs) }));
 export const targetRelations = relations(targets, ({ one }) => ({ goal: one(goals, { fields: [targets.goalId], references: [goals.id] }) }));
 export const stepRelations = relations(steps, ({ one }) => ({ goal: one(goals, { fields: [steps.goalId], references: [goals.id] }) }));

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { amountText, formatDate, targetText } from "@/lib/format";
 import type { Goal } from "@/lib/goals";
 import { lastTarget, quarterMonths, stepQuarter, topSteps } from "@/lib/progress";
+import type { Job } from "./CareerLine";
 import { CategoryIcon } from "./CategoryName";
 import { PlanStep } from "./PlanStep";
 import { Profile, type ProfileInfo } from "./Profile";
@@ -9,7 +10,7 @@ import { ProgressBar } from "./ProgressBar";
 import { TodaySummary } from "./TodaySummary";
 
 // Home before a year starts: what is planned for each quarter, and the steps that still need one
-export function NextYear({ goals, year, now, profile }: { goals: Goal[]; year: number; now: string; profile: ProfileInfo }) {
+export function NextYear({ goals, year, now, profile, jobs }: { goals: Goal[]; year: number; now: string; profile: ProfileInfo; jobs: Job[] }) {
   const days = (Date.parse(`${year}-01-01`) - Date.parse(now)) / 86_400_000;
   const all = goals.flatMap((goal) => topSteps(goal.steps).map((step) => ({ goal, step, quarter: stepQuarter(step, goal.steps, year) })));
   const steps = all.filter((s) => s.goal.type === "steps");
@@ -19,7 +20,7 @@ export function NextYear({ goals, year, now, profile }: { goals: Goal[]; year: n
 
   return (
     <>
-      <Profile profile={profile} title={`${days === 1 ? "1 day" : `${days} days`} until ${year}`}>
+      <Profile profile={profile} jobs={jobs} now={now} title={`${days === 1 ? "1 day" : `${days} days`} until ${year}`}>
         <div className="mb-2 basis-full"><p className="text-muted">{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>{steps.length > 0 && <div className="mt-3 max-w-sm"><p>{planned} of {amountText(steps.length, "steps")} {steps.length === 1 ? "has" : "have"} a quarter</p><ProgressBar share={planned / steps.length} className="mt-1.5" /></div>}</div>
       </Profile>
       <div className="mx-auto max-w-6xl px-4 sm:px-8">

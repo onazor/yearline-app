@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { saveProfile } from "@/app/profile/actions";
+import { CareerLine, type Job } from "./CareerLine";
 import { ErrorText } from "./ErrorText";
 import { CheckIcon, Icon, PlusIcon } from "./Icon";
 import { useSave } from "./useSave";
@@ -44,8 +45,8 @@ const Notes = ({ text }: { text: string }) => text.split("\n").map((line, i) => 
   </p>
 ));
 
-// the top of Home. The photo, the name, and what is going on now (title and children) are on the left, the cover fills the corner on the right, and the notes are under both
-export function Profile({ profile, title, children }: { profile: ProfileInfo; title: string; children?: React.ReactNode }) {
+// the top of Home: the cover across the page, the photo and the name with what is going on now (title and children) next to them, the notes, and the career as a line through the years
+export function Profile({ profile, jobs, now, title, link, children }: { profile: ProfileInfo; jobs: Job[]; now: string; title: string; link?: React.ReactNode; children?: React.ReactNode }) {
   const [editing, setEditing] = useState<boolean>();
   const [changes, setChanges] = useState<Changes>({});
   const [coverY, setCoverY] = useState(profile.coverY);
@@ -103,55 +104,55 @@ export function Profile({ profile, title, children }: { profile: ProfileInfo; ti
 
   // "Ana Cruz, Teacher" shows the part after the comma on its own line
   const [name, ...role] = profile.name.split(", ");
-  // the left side starts where the rest of the page starts, also in a very wide window
-  const edge = "lg:pl-[max(2rem,calc((100cqw-72rem)/2+2rem))]";
   const isLong = profile.notes.length > 110 || profile.notes.split("\n").length > 3;
 
   /* eslint-disable @next/next/no-img-element -- the pictures are private and already small */
   return (
-    <section aria-label="Profile" className="@container border-b border-line">
-      <div className={cover ? "lg:grid lg:grid-cols-[minmax(0,1fr)_44%]" : ""}>
-        {/* a cover has space left on one side only, so one number moves it sideways or up and down */}
-        {cover && <div className={`relative h-28 sm:h-40 lg:order-last ${editing ? "lg:h-56" : "lg:h-auto lg:min-h-56"}`}><img src={cover} alt="" style={{ objectPosition: `${coverY}% ${coverY}%` }} className="absolute inset-0 size-full bg-hover object-cover" /></div>}
-        <div className={`self-center px-4 py-5 sm:px-8 lg:py-6 ${edge}`}>
-          {editing ? (
-            <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") close(); }} aria-label="Edit profile" className="max-w-2xl">
-              <h1 className="mb-2 text-2xl sm:text-2xl">Edit profile</h1>
-              {pictureButtons("cover", "Cover")}
-              {cover && <div className="form-row"><label htmlFor="cover-y" className="form-label">Cover position</label><input id="cover-y" type="range" min="0" max="100" value={coverY} onChange={(e) => setCoverY(Number(e.target.value))} className="min-h-11 w-full max-w-64 text-base accent-(--main) desk:min-h-8" /></div>}
-              {pictureButtons("photo", "Photo")}
-              <div className="form-row"><label htmlFor="profile-name" className="form-label">Name</label><input id="profile-name" name="name" autoFocus maxLength={80} defaultValue={profile.name} autoComplete="off" placeholder="Your name, what you do" className="field placeholder:text-muted" /></div>
-              <div className="form-row"><label htmlFor="profile-notes" className="form-label">Notes</label><div><textarea id="profile-notes" name="notes" rows={6} maxLength={2000} defaultValue={profile.notes} className="field py-2" /><p className="mt-1 text-sm text-muted">Write **bold** for <b className="font-semibold">bold</b>, and *slanted* for <i>slanted</i>.</p></div></div>
-              <div className="mt-3 sm:pl-36">
-                <ErrorText>{problem || error}</ErrorText>
-                <div className="flex flex-wrap gap-2"><button disabled={pending} className="button button-primary"><CheckIcon />Save profile</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
-              </div>
-            </form>
-          ) : (
-            <>
-              <div className="flex items-center gap-4 sm:gap-5">
-                {photo && <img src={photo} alt={name ? `Photo of ${name}` : "Your photo"} className="size-18 shrink-0 rounded-full border border-line bg-hover object-cover sm:size-24" />}
-                <div className="min-w-0">
-                  {name ? <h1 className="text-2xl wrap-anywhere sm:text-3xl">{name}{role.length > 0 && <><span className="sr-only">, </span><span className="block text-base leading-snug font-normal text-muted sm:text-lg">{role.join(", ")}</span></>}</h1> : <h1>{title}</h1>}
-                </div>
+    <section aria-label="Profile" className="border-b border-line">
+      {/* a cover has space left on one side only, so one number moves it sideways or up and down */}
+      {cover && <img src={cover} alt="" style={{ objectPosition: `${coverY}% ${coverY}%` }} className="h-24 w-full bg-hover object-cover sm:h-32" />}
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8">
+        {editing ? (
+          <form onSubmit={submit} onKeyDown={(e) => { if (e.key === "Escape") close(); }} aria-label="Edit profile" className="max-w-2xl">
+            <h1 className="mb-2 text-2xl sm:text-2xl">Edit profile</h1>
+            {pictureButtons("cover", "Cover")}
+            {cover && <div className="form-row"><label htmlFor="cover-y" className="form-label">Cover position</label><input id="cover-y" type="range" min="0" max="100" value={coverY} onChange={(e) => setCoverY(Number(e.target.value))} className="min-h-11 w-full max-w-64 text-base accent-(--main) desk:min-h-8" /></div>}
+            {pictureButtons("photo", "Photo")}
+            <div className="form-row"><label htmlFor="profile-name" className="form-label">Name</label><input id="profile-name" name="name" autoFocus maxLength={80} defaultValue={profile.name} autoComplete="off" placeholder="Your name, what you do" className="field placeholder:text-muted" /></div>
+            <div className="form-row"><label htmlFor="profile-notes" className="form-label">Notes</label><div><textarea id="profile-notes" name="notes" rows={6} maxLength={2000} defaultValue={profile.notes} className="field py-2" /><p className="mt-1 text-sm text-muted">Write **bold** for <b className="font-semibold">bold</b>, and *slanted* for <i>slanted</i>.</p></div></div>
+            <div className="mt-3 sm:pl-36">
+              <ErrorText>{problem || error}</ErrorText>
+              <div className="flex flex-wrap gap-2"><button disabled={pending} className="button button-primary"><CheckIcon />Save profile</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <div className="flex min-w-0 items-center gap-4">
+                {photo && <img src={photo} alt={name ? `Photo of ${name}` : "Your photo"} className="size-16 shrink-0 rounded-full border border-line bg-hover object-cover sm:size-18" />}
+                {name ? <h1 className="min-w-0 text-2xl wrap-anywhere sm:text-3xl">{name}{role.length > 0 && <><span className="sr-only">, </span><span className="block text-base leading-snug font-normal text-muted">{role.join(", ")}</span></>}</h1> : <h1>{title}</h1>}
                 {!isEmpty && editButton(<Icon path={pencil} className="size-4" />, "Edit profile")}
               </div>
-              {name && <h2 className="mt-4">{title}</h2>}
-              <div className={`flex flex-wrap items-center gap-x-5 text-sm ${name ? "mt-1" : "mt-2"}`}>
-                {children}
-                {isEmpty && editButton(<><PlusIcon />Add a photo, a cover, and notes about you</>)}
+              <div className={name ? "" : "basis-full"}>
+                {name && <div className="flex flex-wrap items-center gap-x-5"><h2>{title}</h2>{link}</div>}
+                <div className="flex flex-wrap items-center gap-x-5 text-sm">
+                  {children}
+                  {!name && link}
+                  {isEmpty && editButton(<><PlusIcon />Add a photo, a cover, and notes about you</>)}
+                </div>
               </div>
-            </>
-          )}
-        </div>
+            </div>
+            {profile.notes && (
+              <div className="mt-3 text-sm leading-6">
+                {/* long notes are cut on a phone, so logging stays near */}
+                <div className={allNotes ? "" : "max-sm:line-clamp-3"}><Notes text={profile.notes} /></div>
+                {isLong && <button onClick={() => setAllNotes(!allNotes)} aria-expanded={allNotes} className="text-button -mx-2 sm:hidden">{allNotes ? "Show less" : "Show all"}</button>}
+              </div>
+            )}
+            <CareerLine jobs={jobs} now={now} />
+          </>
+        )}
       </div>
-      {!editing && profile.notes && (
-        <div className={`px-4 pb-5 text-sm leading-6 sm:px-8 ${edge} ${cover ? "lg:border-t lg:border-line lg:py-4" : ""}`}>
-          {/* long notes are cut on a phone, so logging stays near */}
-          <div className={allNotes ? "" : "max-sm:line-clamp-3"}><Notes text={profile.notes} /></div>
-          {isLong && <button onClick={() => setAllNotes(!allNotes)} aria-expanded={allNotes} className="text-button -mx-2 sm:hidden">{allNotes ? "Show less" : "Show all"}</button>}
-        </div>
-      )}
     </section>
   );
 }
