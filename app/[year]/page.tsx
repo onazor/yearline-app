@@ -63,7 +63,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
       {/* the column names stay visible while scrolling, a phone has quarter labels in each goal instead */}
       {shown.length > 0 && (
         <div aria-hidden className="year-row table-head mt-3">
-          {["Goal", "Status", "Full year", "Q1", "Q2", "Q3", "Q4"].map((name, i) => <span key={name} className={i ? "cell lg:border-transparent lg:py-1" : "px-2 py-1"}>{name}{yearOf(now) === Number(year) && name === `Q${quarterOf(now)}` && <span className="ml-1 text-xs font-medium text-ink">Now</span>}</span>)}
+          {["Goal", "Status", "Full year", "Q1", "Q2", "Q3", "Q4"].map((name, i) => <span key={name} className={i ? "cell lg:border-transparent lg:py-1" : "px-2 py-1"}>{name}{yearOf(now) === Number(year) && name === `Q${quarterOf(now)}` && <span className="ml-1 text-xs font-normal">Now</span>}</span>)}
         </div>
       )}
 

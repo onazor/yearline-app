@@ -71,7 +71,7 @@ export default async function Home() {
         <div className="space-y-8">
           {groups.map((group) => (
             <section key={group.period} aria-label={`This ${group.period}`}>
-              <h2 className="section-head">This {group.period}{" "}<span className="text-sm font-normal text-muted">{daysLeft(group.goals[0], now)}</span></h2>
+              <h2 className="section-head">This {group.period}{" "}<span className="text-sm font-normal">{daysLeft(group.goals[0], now)}</span></h2>
               <ul>{group.goals.map((goal) => <RepeatingGoal key={goal.id} goal={goal} now={now} />)}</ul>
             </section>
           ))}

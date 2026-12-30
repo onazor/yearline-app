@@ -61,7 +61,7 @@ export default async function QuarterPage({ params }: PageProps<"/[year]/[period
 
       {active.length > 0 && (
         <div aria-hidden className="quarter-row table-head mt-4">
-          {["Goal", "Status", `Q${quarter}`, ...months.map((m) => monthName(m, "short"))].map((name, i) => <span key={name} className={i ? "cell lg:border-transparent lg:py-1" : "px-2 py-1"}>{name}{isNow && name === monthName(monthOf(now), "short") && <span className="ml-1 text-xs font-medium text-ink">Now</span>}</span>)}
+          {["Goal", "Status", `Q${quarter}`, ...months.map((m) => monthName(m, "short"))].map((name, i) => <span key={name} className={i ? "cell lg:border-transparent lg:py-1" : "px-2 py-1"}>{name}{isNow && name === monthName(monthOf(now), "short") && <span className="ml-1.5 text-xs font-normal">Now</span>}</span>)}
         </div>
       )}
       {categories.filter((c) => active.some((g) => g.category === c)).map((c) => (

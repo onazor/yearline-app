@@ -75,6 +75,7 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
     doneSteps.length > 0 && `${doneSteps.length} ${doneSteps.length === 1 ? "step" : "steps"} done`,
     missing > 0 && `${missing} ${missing === 1 ? "goal" : "goals"} without entries`,
   ].filter(Boolean).join(", ");
+  const head = "rounded-md bg-(--table-head) text-xl font-bold text-white";
 
   return (
     <>
@@ -91,7 +92,7 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
       <div className="mt-6 grid gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_19rem] xl:grid-rows-[auto_1fr] xl:items-start">
         {!isFuture && <div className="grid min-w-0 gap-y-10">
           <section aria-label="Results">
-            <div className="review-row items-baseline border-b border-line text-sm text-muted"><h2 className="px-2 pb-1 text-xl font-bold text-ink max-lg:col-span-2">Results</h2>{["Progress", "Target"].map((name) => <span key={name} aria-hidden className="px-2 py-1 max-lg:hidden">{name}</span>)}</div>
+            <div className={`review-row ${head}`}><h2 className="px-2 py-1 text-xl font-bold max-lg:col-span-2">Results</h2>{["Progress", "Target"].map((name) => <span key={name} aria-hidden className="px-2 py-1 max-lg:hidden">{name}</span>)}</div>
             {!results.length && <p className="px-2 py-3 text-sm text-muted">No repeating goals in this month.</p>}
             <ul>
               {results.map(({ goal, text, detail, met, share, isMissing }) => (
@@ -106,7 +107,7 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
 
           {doneSteps.length > 0 && (
             <section aria-label="Steps done this month">
-              <div className="flex items-baseline justify-between border-b border-line text-sm text-muted"><h2 className="px-2 pb-1 text-xl font-bold text-ink">Steps done this month</h2><span aria-hidden className="px-2 py-1 max-sm:hidden">Date</span></div>
+              <div className={`flex justify-between ${head}`}><h2 className="px-2 py-1 text-xl font-bold">Steps done this month</h2><span aria-hidden className="px-2 py-1 max-sm:hidden">Date</span></div>
               <ul>
                 {[...doneByGoal].map(([goal, done]) => (
                   <li key={goal.id} className="row py-2 lg:px-2">
@@ -121,10 +122,10 @@ export default async function ReviewPage({ params }: PageProps<"/[year]/[period]
           )}
         </div>}
 
-        <section aria-label="Notes" className="xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1"><h2 className="border-b border-line px-2 pb-1 text-xl font-bold">Notes</h2><ReviewForm key={`${year}-${month}`} year={year} month={month} review={review} /></section>
+        <section aria-label="Notes" className="xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1"><h2 className={`px-2 py-1 ${head}`}>Notes</h2><ReviewForm key={`${year}-${month}`} year={year} month={month} review={review} /></section>
 
         <section aria-label="Unfinished steps" className="min-w-0 xl:col-start-1">
-          <h2 className="border-b border-line px-2 pb-1 text-xl font-bold">Unfinished steps up to Q{quarter}</h2>
+          <h2 className={`px-2 py-1 ${head}`}>Unfinished steps up to Q{quarter}</h2>
           {openSteps.length ? <p className="py-2 text-sm text-muted lg:px-2">To keep a step where it is, leave it as is.{quarter === 4 && <> To move steps to {year + 1}, <Link href={`/${year + 1}/start`} className="underline">bring their goals forward</Link>.</>}</p> : <p className="py-3 text-sm text-muted lg:px-2">Nothing left to decide.</p>}
           <ul>{openSteps.map((s) => <ReviewStep key={s.step.id} step={s.step} quarter={Math.max(quarter, stepQuarter(s.step, s.goal.steps, year) ?? quarter)} goalTitle={s.goal.title} info={stepInfo(s)} />)}</ul>
           {droppedSteps.length > 0 && <>

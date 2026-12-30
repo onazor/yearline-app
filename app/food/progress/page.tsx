@@ -80,7 +80,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
       </div>
 
       <div aria-hidden className="habit-row table-head mt-3">
-        {["Habit", "Target", ...days.map((d) => formatDate(d, { weekday: "narrow" })), "Result"].map((name, i) => <span key={i} className={`py-1 ${i > 1 && i < 9 ? `text-center ${days[i - 2] === now ? "font-semibold text-ink underline underline-offset-4" : ""}` : "px-2"}`}>{name}</span>)}
+        {["Habit", "Target", ...days.map((d) => formatDate(d, { weekday: "narrow" })), "Result"].map((name, i) => <span key={i} className={`py-1 ${i > 1 && i < 9 ? `text-center ${days[i - 2] === now ? "underline underline-offset-4" : ""}` : "px-2"}`}>{name}</span>)}
       </div>
       <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row">Focus</h2>{!focus.length && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{focus.map(row)}</ul>{isThisWeek && <AddHabit isFocus />}</section>
       <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisWeek && <AddHabit isFocus={false} />}</section>
@@ -88,10 +88,10 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
       <section aria-label="Last weeks" className="mt-10">
         <h2>Last {lastWeeks.length} weeks</h2>
         <p className="mt-1 text-sm text-muted">Green with a tick means that the target of that week was met. The next step of a target starts after you met the current one in 3 of the last 4 weeks. Until then, you stay on the same step.</p>
-        <div className="weeks-row mt-3 column-names">
-          <span aria-hidden className="px-2 self-center py-1 max-lg:hidden">Habit</span>
-          {lastWeeks.map((w) => <Link key={w.monday} href={link(w.monday)} aria-label={`Week of ${shortDate(w.monday)}`} aria-current={w === week ? "true" : undefined} className={`flex min-h-11 items-center justify-center text-center text-xs leading-tight hover:underline lg:min-h-9 ${w === week ? "font-semibold text-ink underline underline-offset-4" : ""}`}>{shortDate(w.monday)}</Link>)}
-          <span aria-hidden className="px-2 self-center py-1 max-lg:hidden" style={{ gridColumn: 10 }}>Next step</span>
+        <div className="weeks-row mt-3 rounded-md bg-(--table-head) font-bold text-white">
+          <span aria-hidden className="px-2 py-1 text-xl max-lg:hidden">Habit</span>
+          {lastWeeks.map((w) => <Link key={w.monday} href={link(w.monday)} aria-label={`Week of ${shortDate(w.monday)}`} aria-current={w === week ? "true" : undefined} className={`flex min-h-11 items-center justify-center text-center text-xs leading-tight hover:underline lg:min-h-9 ${w === week ? "underline underline-offset-4" : ""}`}>{shortDate(w.monday)}</Link>)}
+          <span aria-hidden className="px-2 py-1 text-xl max-lg:hidden" style={{ gridColumn: 10 }}>Next step</span>
         </div>
         <ul>
           {habits.map((habit) => {
