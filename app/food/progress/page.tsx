@@ -88,7 +88,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
       <section aria-label="Last weeks" className="mt-10">
         <h2>Last {lastWeeks.length} weeks</h2>
         <p className="mt-1 text-sm text-muted">Green with a tick means that the target of that week was met. The next step of a target starts after you met the current one in 3 of the last 4 weeks. Until then, you stay on the same step.</p>
-        <div className="weeks-row mt-3 rounded-md bg-(--table-head) font-bold text-white">
+        <div className="weeks-row mt-3 bg-(--table-head) font-bold text-white">
           <span aria-hidden className="px-2 py-1 text-xl max-lg:hidden">Habit</span>
           {lastWeeks.map((w) => <Link key={w.monday} href={link(w.monday)} aria-label={`Week of ${shortDate(w.monday)}`} aria-current={w === week ? "true" : undefined} className={`flex min-h-11 items-center justify-center text-center text-xs leading-tight hover:underline lg:min-h-9 ${w === week ? "underline underline-offset-4" : ""}`}>{shortDate(w.monday)}</Link>)}
           <span aria-hidden className="px-2 py-1 text-xl max-lg:hidden" style={{ gridColumn: 10 }}>Next step</span>

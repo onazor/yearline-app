@@ -106,10 +106,10 @@
   .nav-current { @apply bg-hover font-medium text-ink; }
   .row { @apply border-b border-line; }
   /* the name of a section, in the same colors as the column names of a table */
-  .section-head { @apply flex items-baseline justify-between gap-3 rounded-md bg-(--table-head) px-2 py-1 text-xl font-bold text-white max-lg:-mx-2; }
+  .section-head { @apply flex items-baseline justify-between gap-3 bg-(--table-head) px-2 py-1 text-xl font-bold text-white max-lg:-mx-2; }
   .toggle { @apply flex min-h-11 w-fit cursor-pointer items-center rounded-md px-1 text-sm text-muted hover:bg-hover desk:min-h-8; }
   /* a gray row with white text and a white icon, so a category stands out from its goals */
-  .category-row { @apply -mx-2 rounded-md bg-(--category) px-2 py-0.5 text-xl font-bold text-white lg:mx-0 lg:mt-1.5; --icon: #ffffff; }
+  .category-row { @apply -mx-2 bg-(--category) px-2 py-0.5 text-xl font-bold text-white lg:mx-0 lg:mt-1.5; --icon: #ffffff; }
   /* on a laptop, the buttons of a row show when the mouse or the focus is on it */
   .row-actions { @apply desk:opacity-0 desk:group-hover:opacity-100 desk:group-focus-within:opacity-100; }
   .page { @apply mx-auto max-w-4xl; }
@@ -129,8 +129,8 @@
   .weeks-row { @apply grid grid-cols-8 lg:grid-cols-[minmax(9rem,1fr)_repeat(8,minmax(3.25rem,4rem))_minmax(8rem,14rem)]; }
   /* one habit in the weeks of a month */
   .month-row { @apply grid grid-cols-5 lg:grid-cols-[minmax(8.5rem,1fr)_minmax(7.5rem,10rem)_repeat(5,minmax(3rem,4rem))_minmax(6.25rem,7rem)_minmax(6.5rem,8rem)]; }
-  /* the column names, white on a color near black, stay visible while scrolling. The shadow hides the rows behind the round corners */
-  .table-head { @apply sticky top-0 z-1 rounded-md bg-(--table-head) text-xl font-bold text-white shadow-[0_-0.5rem_0_var(--paper)] max-lg:hidden; }
+  /* the column names, white on a color near black, stay visible while scrolling */
+  .table-head { @apply sticky top-0 z-1 bg-(--table-head) text-xl font-bold text-white max-lg:hidden; }
   /* a filter button, blue while the filter is in use */
   .filter { @apply inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-control-border px-3 text-sm text-muted hover:bg-hover desk:min-h-7; }
   .filter-on { @apply border-transparent bg-(--tag-blue) text-(--tag-blue-ink) hover:bg-(--tag-blue); }

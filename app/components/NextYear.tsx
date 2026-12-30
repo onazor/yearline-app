@@ -32,7 +32,7 @@ export function NextYear({ goals, year, now }: { goals: Goal[]; year: number; no
             const shown = inQuarter.length > 6 ? inQuarter.slice(0, 5) : inQuarter;
             return (
               <section key={q} aria-label={`Q${q}`} className="border-line pb-4 lg:not-first:border-l">
-                <Link href={`/${year}/q${q}`} className="flex min-h-11 items-center gap-2 rounded-md bg-(--table-head) px-3 text-white hover:underline desk:min-h-9"><h3 className="text-xl font-bold">Q{q}</h3><span className="text-sm">{quarterMonths[q - 1]}</span></Link>
+                <Link href={`/${year}/q${q}`} className="flex min-h-11 items-center gap-2 bg-(--table-head) px-3 text-white hover:underline desk:min-h-9"><h3 className="text-xl font-bold">Q{q}</h3><span className="text-sm">{quarterMonths[q - 1]}</span></Link>
                 {!shown.length && <p className="px-3 pt-3 text-sm text-muted">Nothing planned yet</p>}
                 <ul className="px-3 pt-1">
                   {shown.map(({ goal, step }) => (
