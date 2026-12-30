@@ -309,6 +309,14 @@ test("monthly review saves notes, shows missing entries, and moves or drops step
   await page.reload();
   await expect(page.getByLabel("What went well?")).toHaveValue("I saved money.");
 
+  // the months are one click away, and a tick shows which ones have notes
+  await expect(page.getByRole("link", { name: /^Jan ?, has notes$/ })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "Feb", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Review of February 2027");
+  await expect(page.locator("main")).toContainText("This month has not started yet.");
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(page.locator("main")).toContainText(/\d of \d+ targets met so far/);
+
   const open = region(page, "Unfinished steps");
   const step = "Databricks Machine Learning Associate";
   await page.getByRole("button", { name: `Move to Q2, ${step}` }).click();

@@ -17,11 +17,13 @@ export function ReviewForm({ year, month, review }: { year: number; month: numbe
     save(() => saveReview(year, month, form), () => setSaved(true));
   }
 
+  const field = (name: keyof Review, question: string) => <label className="block text-sm font-medium">{question}<textarea name={name} rows={4} defaultValue={review?.[name]} className="field mt-1 py-2 font-normal" /></label>;
+
   return (
-    <form onSubmit={submit} onChange={() => setSaved(false)} className="space-y-4">
-      <label className="label">What went well?<textarea name="wentWell" rows={3} defaultValue={review?.wentWell} className="field py-2 text-ink" /></label>
-      <label className="label">What got in the way?<textarea name="gotInTheWay" rows={3} defaultValue={review?.gotInTheWay} className="field py-2 text-ink" /></label>
-      <label className="label">What should I change?<textarea name="toChange" rows={3} defaultValue={review?.toChange} className="field py-2 text-ink" /></label>
+    <form onSubmit={submit} onChange={() => setSaved(false)} className="space-y-4 bg-sidebar p-3">
+      {field("wentWell", "What went well?")}
+      {field("gotInTheWay", "What got in the way?")}
+      {field("toChange", "What should I change?")}
       <ErrorText>{error}</ErrorText>
       <div className="flex items-center gap-3"><button disabled={pending} className="button button-primary">Save review</button><p role="status" className="text-sm text-muted">{saved && "Saved."}</p></div>
     </form>
