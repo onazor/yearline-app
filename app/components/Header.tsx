@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { quarterMonths, quarterOf, yearOf } from "@/lib/progress";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 import { Search } from "./Search";
 
 export type GoalLink = { id: number; year: number; title: string };
@@ -71,7 +72,7 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
 
       <div data-open={open} className={`sticky top-0 z-10 border-b border-line bg-sidebar transition-[translate,visibility] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? "" : "lg:invisible lg:-translate-x-full"}`}>
         <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2.5">
-          <p className="mb-3 hidden h-8 items-center gap-2 px-1.5 text-sm font-semibold lg:flex"><span aria-hidden className="flex size-6 items-center justify-center rounded-sm bg-ink text-xs font-bold text-paper">Y</span>Yearline</p>
+          <p className="mb-3 hidden h-8 items-center gap-2 px-1.5 font-semibold tracking-tight lg:flex"><Logo className="size-6" />Yearline</p>
           {area("Goals", "/", !inExpenses && !inFood)}
           {area("Expenses", "/expenses", inExpenses)}
           {area("Food", "/food", inFood)}

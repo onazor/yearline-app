@@ -23,6 +23,15 @@ test("without a login, every address leads to the login page and shows no goals"
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test("the logo loads without a login, for the browser tab and the home screen of a phone", async ({ page, request }) => {
+  await page.goto("/login");
+  for (const [rel, type] of [["icon", "image/svg+xml"], ["apple-touch-icon", "image/png"]]) {
+    const response = await request.get((await page.locator(`link[rel="${rel}"]`).getAttribute("href"))!, { maxRedirects: 0 });
+    expect(response.status(), rel).toBe(200);
+    expect(response.headers()["content-type"], rel).toContain(type);
+  }
+});
+
 test("a made-up session does not work", async ({ request }) => {
   const response = await request.get("/", { maxRedirects: 0, headers: { cookie: `session=9999999999999.${"0".repeat(64)}` } });
   expect(response.status()).toBe(307);
