@@ -1,0 +1,27 @@
+/* the yearly story. Its page is 9 by 16 like a phone, and all sizes are a share of its width (cqw), so it looks the same everywhere */
+.story { width: 100vw; height: 100dvh; max-width: none; max-height: none; overflow: hidden; }
+.story-page { container-type: size; width: min(100vw, max(56.25dvh, 20rem)); }
+.story-title { font-size: 11.5cqw; line-height: 0.98; font-weight: 800; letter-spacing: -0.035em; text-wrap: balance; }
+.story-number { font-size: 18cqw; line-height: 0.95; font-weight: 800; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.story-text { font-size: max(1rem, 4.7cqw); line-height: 1.35; font-weight: 500; }
+.story-small { font-size: max(0.8125rem, 3.6cqw); line-height: 1.3; font-weight: 500; }
+.story-item { font-size: max(1rem, 5.6cqw); line-height: 1.15; font-weight: 750; letter-spacing: -0.02em; }
+
+/* the dot at the end of a line grows and becomes the next page */
+.story-reveal { animation: story-reveal 700ms cubic-bezier(0.7, 0, 0.2, 1) both; }
+@keyframes story-reveal { from { clip-path: circle(0 at var(--origin, 50% 80%)); } to { clip-path: circle(150vmax at var(--origin, 50% 80%)); } }
+.story-rise { animation: story-rise 650ms cubic-bezier(0.2, 0.9, 0.25, 1) var(--wait, 0ms) both; }
+@keyframes story-rise { from { opacity: 0; transform: translateY(1.6rem); filter: blur(4px); } }
+/* a line with pathLength 1. It is hidden until it starts, because a round end would show as a dot */
+.story-draw { stroke-dasharray: 1 1; animation: story-draw var(--time, 1400ms) cubic-bezier(0.5, 0, 0.15, 1) var(--wait, 0ms) both; }
+@keyframes story-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+.story-pop { transform-box: fill-box; transform-origin: center; animation: story-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) var(--wait, 0ms) both; }
+@keyframes story-pop { from { opacity: 0; transform: scale(0.6); } }
+.story-progress { transform-origin: left; animation: story-progress var(--time) linear both; }
+@keyframes story-progress { from { transform: scaleX(0); } }
+.story[data-paused="true"] .story-progress { animation-play-state: paused; }
+
+/* without motion, the pages change at once, and only with a tap or a key */
+@media (prefers-reduced-motion: reduce) {
+  .story-reveal, .story-rise, .story-draw, .story-pop, .story-progress { animation: none; }
+}

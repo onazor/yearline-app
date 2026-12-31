@@ -35,6 +35,8 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `app/components/Header.tsx`: year picker and quarter tabs, shown on every page
 - `app/actions.ts`: everything that changes data. Check all input here.
 - `app/profile`: saves the profile on Home and serves its two pictures, only after the login. The browser makes them small first, and they are stored in the table `profile`. Never commit the real pictures, notes, or jobs.
+- `lib/wrapped.ts`: the facts of the yearly story (Wrapped), as plain functions with tests in `tests/wrapped.test.ts`. Its page is `app/[year]/wrapped`, with `Wrapped.tsx`, `StoryCard.tsx`, and `wrapped.css`.
+- `public/wrapped.m4a`: the music of the story, made by `scripts/wrapped-music.py` from sine waves and noise. Never replace it with music that others own, because the repository is public.
 - `lib/csv.ts` and `app/export`: export of all data to JSON and logs to CSV. Add new tables to the JSON export.
 - `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login
 - `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
@@ -136,6 +138,7 @@ The app follows the design principles of Notion: white, plain, and focused on th
 - Under the profile, Home has the expenses of this month and the Focus habits of this week (`TodaySummary.tsx`). "Add expense" and "Log food" open the page with the focus in the empty row (`?new=1`).
 - Home has two forms. During the year, logging and the latest logs are on the left, and steps are on the right. Before the first goals start (`NextYear.tsx`), it shows the plan for each quarter, and steps without a quarter get one with a single click.
 - The goal form (`GoalForm.tsx`) starts with the title in large text, then one line for each property, with the name on the left. Category, status, and quarter are choices that are visible right away (`choice`), not dropdowns. The target reads like a sentence, with the total of the year under it. A target per year does not ask for a start.
+- Wrapped is the one place without the white style: a full screen story in flat, strong colors. Everything in it is drawn with the thick round line of the logo, and the dot at its end grows into the next page. A page without data is left out. It goes on by itself, and can be stopped, held, tapped, or used with the arrow keys. Music starts only after a click on "Play with music". Amounts can be hidden, also on the picture to save. It only says what happened and never scolds. Home links to it in December and January, and the Year page always.
 - Small colored tags show the status (`StatusTag.tsx`). A tag always has a word. "Behind" is plain information, not a warning.
 - Edit and Delete buttons of a row show on hover or focus on a laptop, and always on a phone.
 - On a phone, buttons and form fields are at least 44 px high, and text in form fields is at least 16 px, or an iPhone zooms in. The `desk:` variant makes them smaller for a mouse.

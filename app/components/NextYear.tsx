@@ -8,6 +8,7 @@ import { PlanStep } from "./PlanStep";
 import { Profile, type ProfileInfo } from "./Profile";
 import { ProgressBar } from "./ProgressBar";
 import { TodaySummary } from "./TodaySummary";
+import { WrappedLink } from "./WrappedLink";
 
 // Home before a year starts: what is planned for each quarter, and the steps that still need one
 export function NextYear({ goals, year, now, profile, jobs }: { goals: Goal[]; year: number; now: string; profile: ProfileInfo; jobs: Job[] }) {
@@ -24,6 +25,7 @@ export function NextYear({ goals, year, now, profile, jobs }: { goals: Goal[]; y
         <div className="mb-2 basis-full"><p className="text-muted">{formatDate(now, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>{steps.length > 0 && <div className="mt-3 max-w-sm"><p>{planned} of {amountText(steps.length, "steps")} {steps.length === 1 ? "has" : "have"} a quarter</p><ProgressBar share={planned / steps.length} className="mt-1.5" /></div>}</div>
       </Profile>
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
+        <WrappedLink now={now} />
         <TodaySummary now={now} />
 
         <section aria-label="Plan by quarter" className="mt-8">

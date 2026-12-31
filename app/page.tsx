@@ -16,6 +16,7 @@ import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
 import { StatusTag } from "./components/StatusTag";
 import { TodaySummary } from "./components/TodaySummary";
+import { WrappedLink } from "./components/WrappedLink";
 
 export default async function Home() {
   await requireLogin();
@@ -71,6 +72,7 @@ async function Today({ profile, jobs }: { profile: ProfileInfo; jobs: Job[] }) {
       </Profile>
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         {!thisYear.length && <p className="mt-6">No active goals for {year}. <Link href={`/${year}/start`} className="underline">Bring some forward from {year - 1}?</Link></p>}
+        <WrappedLink now={now} />
         <TodaySummary now={now} />
 
         {/* on a laptop, logging and the latest logs are on the left, and steps are on the right */}
