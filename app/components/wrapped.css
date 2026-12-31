@@ -17,11 +17,20 @@
 @keyframes story-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
 .story-pop { transform-box: fill-box; transform-origin: center; animation: story-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) var(--wait, 0ms) both; }
 @keyframes story-pop { from { opacity: 0; transform: scale(0.6); } }
+/* a picture falls in and then moves a little. In a scene, its middle is at x and y */
+.story-picture { rotate: var(--turn, 0deg); transform-box: fill-box; transform-origin: center; animation: story-drop 700ms cubic-bezier(0.3, 1.45, 0.5, 1) var(--wait, 0ms) both, story-sway 2.6s ease-in-out var(--wait, 0ms) infinite alternate; }
+@keyframes story-drop { from { opacity: 0; transform: translateY(-3rem) scale(0.7); } 60% { opacity: 1; } }
+@keyframes story-sway { to { rotate: calc(var(--turn, 0deg) + 5deg); } }
+.story-scene { container-type: size; position: relative; }
+.story-scene .story-picture { --width: calc(var(--size) * 1cqmin); width: var(--width); left: calc(var(--x) - var(--width) / 2); top: calc(var(--y) - var(--width) / 2); }
+/* a low space would only have crumbs */
+@container (min-aspect-ratio: 9 / 2) { .story-scene .story-picture { display: none; } }
+.story[data-paused="true"] .story-picture { animation-play-state: paused; }
 .story-progress { transform-origin: left; animation: story-progress var(--time) linear both; }
 @keyframes story-progress { from { transform: scaleX(0); } }
 .story[data-paused="true"] .story-progress { animation-play-state: paused; }
 
 /* without motion, the pages change at once, and only with a tap or a key */
 @media (prefers-reduced-motion: reduce) {
-  .story-reveal, .story-rise, .story-draw, .story-pop, .story-progress { animation: none; }
+  .story-reveal, .story-rise, .story-draw, .story-pop, .story-picture, .story-progress { animation: none; }
 }

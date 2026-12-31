@@ -36,6 +36,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `app/actions.ts`: everything that changes data. Check all input here.
 - `app/profile`: saves the profile on Home and serves its two pictures, only after the login. The browser makes them small first, and they are stored in the table `profile`. Never commit the real pictures, notes, or jobs.
 - `lib/wrapped.ts`: the facts of the yearly story (Wrapped), as plain functions with tests in `tests/wrapped.test.ts`. Its page is `app/[year]/wrapped`, with `Wrapped.tsx`, `StoryCard.tsx`, and `wrapped.css`.
+- `public/wrapped/`: the pictures of the story, from Microsoft Fluent Emoji (MIT, keep `LICENSE.txt` next to them). `app/components/story-pictures.ts` says which one belongs to a category, a food, or a goal. A new file must also be in its list. Never use one with a dollar sign.
 - `public/wrapped.m4a`: the music of the story, made by `scripts/wrapped-music.py` from sine waves and noise. Never replace it with music that others own, because the repository is public.
 - `lib/csv.ts` and `app/export`: export of all data to JSON and logs to CSV. Add new tables to the JSON export.
 - `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login

@@ -20,6 +20,7 @@ export function moneyFacts(rows: SpentRow[], year: number, last: string, spentLa
   const months = Array.from({ length: monthOf(last) }, (_, i) => sum(rows.filter((r) => monthOf(r.date) === i + 1).map((r) => r.amount)));
   const groups = (key: (row: SpentRow) => string) => [...Map.groupBy(rows, key).values()].map((group) => ({ rows: group, count: group.length, total: sum(group.map((r) => r.amount)) }));
   const [day] = groups((r) => r.date).sort((a, b) => b.total - a.total);
+  const [largest] = day.rows.toSorted((a, b) => b.amount - a.amount);
   return {
     total: sum(rows.map((r) => r.amount)),
     count: rows.length,
@@ -30,7 +31,7 @@ export function moneyFacts(rows: SpentRow[], year: number, last: string, spentLa
     categories: groups((r) => r.category).sort((a, b) => b.total - a.total).slice(0, 5).map((g) => ({ name: g.rows[0].category, total: g.total, count: g.count })),
     // the names that come back most often, such as a ride or a restaurant
     regulars: groups((r) => r.name.trim().toLowerCase()).filter((g) => g.count > 1).sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 5).map((g) => ({ name: g.rows[0].name.trim(), total: g.total, count: g.count })),
-    biggestDay: { date: day.rows[0].date, total: day.total, count: day.count, top: day.rows.toSorted((a, b) => b.amount - a.amount)[0].name },
+    biggestDay: { date: day.rows[0].date, total: day.total, count: day.count, top: largest.name, category: largest.category },
     daysWithout: daysBetween(`${year}-01-01`, last) - new Set(rows.map((r) => r.date)).size,
   };
 }

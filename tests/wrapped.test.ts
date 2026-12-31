@@ -1,4 +1,8 @@
 import { expect, test } from "vitest";
+import { allPictures, categoryPicture, foodPicture, goalPicture, yearPictures } from "../app/components/story-pictures.ts";
+import { readdirSync } from "node:fs";
+import { itemGroups } from "../lib/food.ts";
+import { categoryIcons } from "../lib/category-icons.ts";
 import { foodFacts, goalFacts, moneyFacts, wrappedFacts, type GoalRow } from "../lib/wrapped.ts";
 
 const spent = [
@@ -17,7 +21,7 @@ test("the spending of a year", () => {
   expect(facts.categories.map((c) => c.name)).toEqual(["Shopping", "Food", "Transportation"]);
   // the same name counts together, also with other letters or a space
   expect(facts.regulars).toEqual([{ name: "Jeep", total: 28, count: 2 }]);
-  expect(facts.biggestDay).toEqual({ date: "2027-02-10", total: 2200.3, count: 2, top: "Shoes" });
+  expect(facts.biggestDay).toEqual({ date: "2027-02-10", total: 2200.3, count: 2, top: "Shoes", category: "Shopping" });
   expect(moneyFacts(spent, 2027, "2027-02-28", 0)!.lessThanLastYear).toBeNull();
   expect(moneyFacts([], 2027, "2027-02-28", 0)).toBeNull();
 });
@@ -45,4 +49,15 @@ test("the whole story stops at today, and works without data", () => {
   expect(facts.days).toHaveLength(40);
   expect(facts.days.filter(Boolean)).toHaveLength(1);
   expect(wrappedFacts({ year: 2026, now: "2027-02-09", goals: [], spent: [], spentLastYear: 0, food: [], jobs: [] })).toMatchObject({ isOver: true, records: 0, money: null });
+});
+
+test("every picture of the story exists", () => {
+  const goalNames = [{ title: "Play badminton", unit: "sessions" }, { title: "Run", unit: "runs" }, { title: "Something else", unit: "times" }];
+  expect(goalNames.map(goalPicture)).toEqual(["badminton", "shoe", "star"]);
+  const names = [...Object.keys(categoryIcons).map(categoryPicture), categoryPicture("My own"), ...Object.values(itemGroups).flat().map(foodPicture), ...goalNames.map(goalPicture)];
+  const files = readdirSync("public/wrapped").filter((f) => f.endsWith(".webp")).map((f) => f.replace(".webp", ""));
+  expect(allPictures.toSorted()).toEqual(files.toSorted());
+  expect(names.filter((name) => !files.includes(name))).toEqual([]);
+  const facts = wrappedFacts({ year: 2027, now: "2027-02-28", goals: [], spent, spentLastYear: 0, food: [{ date: "2027-01-01", rice: 2, items: ["Pork"] }], jobs: [] });
+  expect(yearPictures(facts)).toEqual(["rice", "pork", "purse"]);
 });

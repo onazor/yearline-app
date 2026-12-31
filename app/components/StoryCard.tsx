@@ -1,5 +1,6 @@
 import { formatNumber } from "@/lib/format";
 import type { WrappedFacts } from "@/lib/wrapped";
+import { yearPictures } from "./story-pictures";
 
 const font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
@@ -15,7 +16,8 @@ export function StoryCard({ facts, amount }: { facts: WrappedFacts; amount: (n: 
     food && food.rice >= 1 && [formatNumber(Math.round(food.rice)), "cups of rice"],
     [String(facts.days.filter(Boolean).length), "days written down"],
   ].filter((r) => !!r);
-  const step = 1130 / rows.length;
+  const step = 1010 / rows.length;
+  const pictures = yearPictures(facts);
   return (
     <svg id="story-card" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" role="img" aria-label={`Your ${year}: ${rows.map((r) => r.join(" ")).join(", ")}`} className="h-full max-w-full">
       <rect width="1080" height="1920" fill="#ffd23f" />
@@ -30,6 +32,7 @@ export function StoryCard({ facts, amount }: { facts: WrappedFacts; amount: (n: 
             <text x="990" y="0" fontSize="48" fontWeight="600" textAnchor="end">{name}</text>
           </g>
         ))}
+        {pictures.map((name, i) => <image key={name} href={`/wrapped/${name}.webp`} x={90 + i * 152} y="1555" width="136" height="136" transform={`rotate(${i % 2 ? 7 : -7} ${158 + i * 152} 1623)`} />)}
         <text x="90" y="1810" fontSize="44" fontWeight="700">Yearline Wrapped</text>
       </g>
     </svg>
@@ -41,6 +44,11 @@ export async function savePicture(year: number) {
   const card = document.getElementById("story-card")!.cloneNode(true) as SVGElement;
   card.setAttribute("width", "1080");
   card.setAttribute("height", "1920");
+  // a picture made from a drawing cannot load files, so they go inside it
+  await Promise.all([...card.querySelectorAll("image")].map(async (picture) => {
+    const blob = await (await fetch(picture.getAttribute("href")!)).blob();
+    picture.setAttribute("href", await new Promise<string>((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result as string); reader.onerror = fail; reader.readAsDataURL(blob); }));
+  }));
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(card))}`;
   await image.decode();

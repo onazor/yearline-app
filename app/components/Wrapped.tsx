@@ -6,6 +6,7 @@ import { formatDate, formatNumber, peso, unitFor } from "@/lib/format";
 import type { WrappedFacts } from "@/lib/wrapped";
 import { Icon } from "./Icon";
 import { StoryCard, savePicture } from "./StoryCard";
+import { allPictures, categoryPicture, foodPicture, goalPicture } from "./story-pictures";
 import "./wrapped.css";
 
 const dark = "#21201c";
@@ -19,7 +20,7 @@ const colors = {
   lilac: { background: "#cfbdf5", color: dark, line: dark, dot: "#1b63b5" },
 };
 type Color = (typeof colors)[keyof typeof colors];
-type Page = { key: string; color: Color; seconds: number; body: React.ReactNode };
+type Page = { key: string; color: Color; seconds: number; sides?: [string, string]; body: React.ReactNode };
 
 const wait = (ms: number) => ({ "--wait": `${ms}ms` }) as CSSProperties;
 const Rise = ({ at, className = "", children }: { at: number; className?: string; children: React.ReactNode }) => <div style={wait(at)} className={`story-rise ${className}`}>{children}</div>;
@@ -27,6 +28,20 @@ const longMonth = (year: number, i: number) => formatDate(`${year}-${String(i + 
 const day = (date: string) => formatDate(date, { month: "long", day: "numeric" });
 const wholePeso = (amount: number) => peso(Math.round(amount)).replace(".00", "");
 const times = (count: number) => `${formatNumber(count)} ${count === 1 ? "time" : "times"}`;
+
+const file = (name: string) => `/wrapped/${name}.webp`;
+// eslint-disable-next-line @next/next/no-img-element -- the pictures are already small, and all of them load before they are needed
+const Picture = ({ name, style, className = "" }: { name: string; style?: CSSProperties; className?: string }) => <img src={file(name)} alt="" draggable={false} style={style} className={`story-picture ${className}`} />;
+type Place = { name: string; x: number; y: number; size: number; turn?: number; at?: number };
+const placed = ({ x, y, size, turn = 0, at = 500 }: Place) => ({ ...wait(at), "--x": `${x}%`, "--y": `${y}%`, "--size": size, "--turn": `${turn}deg` }) as CSSProperties;
+// pictures in the free space between the title and the data. x, y, and size are a share of that space, and without enough space it stays empty. A wide screen has the pictures at its sides instead
+const Scene = ({ pictures }: { pictures: Place[] }) => (
+  <div aria-hidden className="story-scene min-h-0 flex-1 lg:invisible">{pictures.map((p) => <Picture key={p.name} name={p.name} style={placed(p)} className="absolute" />)}</div>
+);
+// one picture at the right side of the title
+const Corner = ({ name, turn = 0, className = "top-0 w-[24cqw]" }: { name: string; turn?: number; className?: string }) => <Picture name={name} style={{ ...wait(450), "--turn": `${turn}deg` } as CSSProperties} className={`absolute right-0 ${className}`} />;
+// a picture inside a drawing
+const Drawn = ({ name, x, y, size, turn = 0, at = 500 }: Place) => <image href={file(name)} x={x} y={y} width={size} height={size} style={{ ...wait(at), "--turn": `${turn}deg` } as CSSProperties} className="story-picture" />;
 
 // counts up to a number. A screen reader hears only the result
 function CountUp({ to, format = formatNumber }: { to: number; format?: (n: number) => string }) {
@@ -47,7 +62,7 @@ function CountUp({ to, format = formatNumber }: { to: number; format?: (n: numbe
 }
 
 // a curve through the months, with a dot at one of them
-function MonthLine({ values, at, year, color }: { values: number[]; at: number; year: number; color: Color }) {
+function MonthLine({ values, at, year, color, children }: { values: number[]; at: number; year: number; color: Color; children?: (x: number, y: number) => React.ReactNode }) {
   const top = Math.max(...values, 1);
   const x = (i: number) => (values.length === 1 ? 180 : 14 + (i * 332) / (values.length - 1));
   const y = (v: number) => 200 - (Math.max(0, v) / top) * 170;
@@ -57,20 +72,24 @@ function MonthLine({ values, at, year, color }: { values: number[]; at: number; 
     <svg viewBox="0 0 360 232" aria-hidden className="w-full overflow-visible">
       <path d={path} pathLength={1} fill="none" stroke={color.line} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" style={{ ...wait(500), "--time": "1800ms" } as CSSProperties} className="story-draw" />
       <circle data-dot cx={x(at)} cy={y(values[at])} r="13" fill={color.dot} stroke={color.background} strokeWidth="5" style={wait(2100)} className="story-pop" />
+      {children?.(x(at), y(values[at]))}
       {values.map((_, i) => <text key={i} x={x(i)} y="230" textAnchor="middle" fontSize="13" fontWeight={i === at ? 800 : 500} fill={color.color}>{longMonth(year, i)[0]}</text>)}
     </svg>
   );
 }
 
 // a list where each name has a thick line for its share
-function Lines({ items, color }: { items: { name: string; value: number; text: React.ReactNode }[]; color: Color }) {
+function Lines({ items, color }: { items: { name: string; picture: string; value: number; text: React.ReactNode }[]; color: Color }) {
   const top = Math.max(...items.map((i) => i.value));
   return (
-    <ul className="space-y-[4.5cqw]">
+    <ul className="space-y-[3.5cqw]">
       {items.map((item, i) => (
-        <li key={item.name}>
+        <li key={item.name} className="flex items-center gap-[3.5cqw]">
+          <Picture name={item.picture} style={wait(350 + i * 130)} className="w-[12.5cqw] shrink-0" />
+          <div className="min-w-0 flex-1">
           <Rise at={350 + i * 130} className="flex items-baseline justify-between gap-3"><span className="story-item min-w-0 truncate">{item.name}</span><span className="story-small shrink-0 tabular-nums">{item.text}</span></Rise>
           <svg viewBox="0 0 360 14" aria-hidden className="mt-[1.6cqw] block w-full"><line x1="6" y1="7" x2={6 + Math.max(0.001, item.value / top) * 348} y2="7" pathLength={1} stroke={i ? color.line : color.dot} strokeWidth="11" strokeLinecap="round" style={{ ...wait(450 + i * 130), "--time": "900ms" } as CSSProperties} className="story-draw" /></svg>
+          </div>
         </li>
       ))}
     </ul>
@@ -78,6 +97,9 @@ function Lines({ items, color }: { items: { name: string; value: number; text: R
 }
 
 const Heading = ({ small, children }: { small?: string; children: React.ReactNode }) => <Rise at={150}>{small && <p className="story-text mb-[2cqw]">{small}</p>}<h2 className="story-title">{children}</h2></Rise>;
+
+// two large pictures next to the page, only on a wide screen
+const Sides = ({ pictures }: { pictures: [string, string] }) => <div aria-hidden className="absolute inset-0 hidden overflow-hidden lg:block">{pictures.map((name, i) => <Picture key={name} name={name} style={{ ...wait(500 + i * 250), "--turn": i ? "9deg" : "-9deg" } as CSSProperties} className={`absolute w-[min(17vw,16rem)] ${i ? "right-[7vw] bottom-[14%]" : "top-[16%] left-[7vw]"}`} />)}</div>;
 
 const icons = {
   pause: "M8.5 5v14M15.5 5v14", play: "M8 5l11 7-11 7z", close: "M6 6l12 12M18 6L6 18", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
@@ -113,7 +135,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
 
   const pages: (Page | false | null | undefined)[] = [
     {
-      key: "start", color: white, seconds: 0, body: (
+      key: "start", color: white, seconds: 0, sides: ["burger", "shoe"], body: (
         <div className="flex h-full flex-col justify-between">
           <svg viewBox="0 0 360 330" preserveAspectRatio="xMinYMid" aria-hidden className="mt-[4cqw] min-h-0 w-full flex-1 overflow-visible">
             <g fill="none" stroke={dark} strokeWidth="50" strokeLinecap="round">
@@ -121,6 +143,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
               <path d="M95 262l97-141" pathLength={1} style={{ ...wait(650), "--time": "700ms" } as CSSProperties} className="story-draw" />
             </g>
             <circle data-dot cx="236" cy="57" r="38" fill={white.dot} style={wait(1300)} className="story-pop" />
+            {[{ name: "badminton", x: 262, y: 86, size: 104, turn: 8 }, { name: "rice", x: 168, y: 200, size: 118, turn: -6 }, { name: "coffee", x: -8, y: 150, size: 84, turn: -10 }, { name: "purse", x: 284, y: 216, size: 84, turn: 10 }, { name: "trophy", x: 76, y: -24, size: 84, turn: 6 }].map((p, i) => <Drawn key={p.name} {...p} at={1500 + i * 130} />)}
           </svg>
           <div>
             <Rise at={900} className="mt-[6cqw]"><h1 className="story-title">Your {year}{facts.isOver ? "" : " so far"}, in one line</h1></Rise>
@@ -134,10 +157,12 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       ),
     },
     recorded > 0 && {
-      key: "days", color: colors.blue, seconds: 8, body: <>
+      key: "days", color: colors.blue, seconds: 8, sides: ["pencil", "star"], body: <>
+        <Corner name="calendar" turn={8} />
         <Heading small="It started with showing up.">You wrote something down on <CountUp to={recorded} /> of {facts.days.length} days</Heading>
         <Rise at={300}><p className="story-text mt-[3cqw]">{formatNumber(facts.records)} entries in all. Each dot is a day.</p></Rise>
-        <svg viewBox="0 0 360 330" aria-hidden className="mt-auto w-full">
+        <Scene pictures={[{ name: "pencil", x: 76, y: 52, size: 62, turn: 6, at: 900 }]} />
+        <svg viewBox="0 0 360 330" aria-hidden className="w-full shrink-0">
           {Array.from({ length: Math.ceil(facts.days.length / 7) }, (_, week) => (
             <g key={week} style={wait(500 + week * 28)} className="story-rise">
               {facts.days.slice(week * 7, week * 7 + 7).map((written, i) => {
@@ -151,20 +176,23 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       </>,
     },
     money && {
-      key: "money", color: colors.yellow, seconds: 9, body: <>
+      key: "money", color: colors.yellow, seconds: 9, sides: ["bags", "receipt"], body: <>
+        <Corner name="purse" turn={10} />
         <Heading small="Your money went out.">In {year} you spent</Heading>
         <p className="story-number mt-[3cqw]" style={{ fontSize: "16.500cqw" }}>{hidden ? "₱•••" : <CountUp to={Math.round(money.total)} format={wholePeso} />}</p>
         <Rise at={500}><p className="story-text mt-[3cqw]">{formatNumber(money.count)} expenses.{money.lessThanLastYear !== null && Math.abs(money.lessThanLastYear) >= 1 && ` That is ${amount(Math.abs(money.lessThanLastYear))} ${money.lessThanLastYear > 0 ? "less" : "more"} than in the same time of ${year - 1}.`}</p></Rise>
-        <div className="mt-auto">
+        <Scene pictures={[{ name: "bags", x: 24, y: 48, size: 72, turn: -6, at: 700 }, { name: "receipt", x: 55, y: 56, size: 62, turn: 8, at: 850 }, { name: "coin", x: 82, y: 40, size: 40, turn: 14, at: 1000 }]} />
+        <div className="shrink-0">
           <MonthLine values={money.months} at={money.topMonth} year={year} color={colors.yellow} />
           <Rise at={2200}><p className="story-text mt-[4cqw]"><b>{longMonth(year, money.topMonth)}</b> was the highest, with {amount(money.months[money.topMonth])}.</p></Rise>
         </div>
       </>,
     },
     money && regular && hasQuiz && {
-      key: "quiz", color: colors.coral, seconds: 6, body: <>
+      key: "quiz", color: colors.coral, seconds: 6, sides: guess === regular.name ? ["party", "star"] : ["ball", "coin"], body: <>
         <Heading small="Take a guess.">What did you pay for most often?</Heading>
-        <div className="mt-auto space-y-[3cqw]">
+        <Scene pictures={[guess === regular.name ? { name: "party", x: 74, y: 50, size: 84, turn: 4, at: 0 } : { name: "ball", x: 74, y: 50, size: 84, turn: -6 }]} />
+        <div className="shrink-0 space-y-[3cqw]">
           {choices.map((name, i) => {
             const isRight = name === regular.name;
             const count = money.regulars.find((r) => r.name === name)!.count;
@@ -181,17 +209,20 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       </>,
     },
     money && money.categories.length > 1 && {
-      key: "categories", color: colors.dark, seconds: 8, body: <>
+      key: "categories", color: colors.dark, seconds: 8, sides: [categoryPicture(money.categories[0].name), categoryPicture(money.categories[1].name)], body: <>
         <Heading small="Where it all went.">{money.categories[0].name} came first</Heading>
-        <div className="mt-auto"><Lines color={colors.dark} items={money.categories.map((c) => ({ name: c.name, value: c.total, text: amount(c.total) }))} /></div>
+        <Scene pictures={[{ name: categoryPicture(money.categories[0].name), x: 34, y: 50, size: 82, turn: -6 }, { name: "card", x: 74, y: 58, size: 58, turn: 12, at: 700 }]} />
+        <div className="shrink-0"><Lines color={colors.dark} items={money.categories.map((c) => ({ name: c.name, picture: categoryPicture(c.name), value: c.total, text: amount(c.total) }))} /></div>
         <Rise at={1300}><p className="story-text mt-[7cqw]">That was {formatNumber(money.categories[0].count)} {money.categories[0].count === 1 ? "expense" : "expenses"}, and {Math.round((money.categories[0].total / money.total) * 100)}% of everything you spent.</p></Rise>
       </>,
     },
     money && {
-      key: "day", color: colors.lilac, seconds: 8, body: <>
+      key: "day", color: colors.lilac, seconds: 8, sides: [categoryPicture(money.biggestDay.category), "receipt"], body: <>
         <Heading small="Your biggest day was">{day(money.biggestDay.date)}</Heading>
         <Rise at={350}><p className="story-text mt-[4cqw]">{amount(money.biggestDay.total)} in {money.biggestDay.count} {money.biggestDay.count === 1 ? "expense" : "expenses"}. The largest one was {money.biggestDay.top}.</p></Rise>
-        {money.daysWithout > 0 && <div className="mt-auto">
+        <Scene pictures={[{ name: categoryPicture(money.biggestDay.category), x: 74, y: 50, size: 66, turn: 8 }]} />
+        {money.daysWithout > 0 && <div className="relative shrink-0">
+          {money.daysWithout < 100 && <><Corner name="purse" turn={-8} className="top-[17cqw] w-[24cqw]" /><Corner name="sleep" className="top-[4cqw] w-[15cqw]" /></>}
           <Rise at={1100}><p className="story-text">And then there were</p></Rise>
           <p className="story-number mt-[2cqw]" style={{ fontSize: "40cqw" }}><CountUp to={money.daysWithout} /></p>
           <Rise at={1300}><p className="story-title mt-[3cqw]">{money.daysWithout === 1 ? "day" : "days"} without a single expense</p></Rise>
@@ -199,9 +230,10 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       </>,
     },
     goals.done.length > 0 && {
-      key: "goals", color: colors.green, seconds: 9, body: <>
+      key: "goals", color: colors.green, seconds: 9, sides: ["trophy", "party"], body: <>
         <Heading small="Now the part to be proud of.">You finished {goals.done.length} {goals.done.length === 1 ? "goal" : "goals"}</Heading>
-        <ol className="relative mt-auto space-y-[8cqw] pl-[14cqw]">
+        <Scene pictures={[{ name: "trophy", x: 36, y: 50, size: 92, turn: -4, at: 1500 }, { name: "party", x: 76, y: 60, size: 62, turn: 8, at: 1750 }]} />
+        <ol className="relative shrink-0 space-y-[8cqw] pl-[14cqw]">
           <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden className="absolute top-[4cqw] left-[3.2cqw] h-[calc(100%-4cqw)] w-[2.4cqw]"><line x1="5" y1="0" x2="5" y2="100" pathLength={1} stroke={colors.green.line} strokeWidth="10" style={{ ...wait(400), "--time": "1500ms" } as CSSProperties} className="story-draw" /></svg>
           {goals.done.slice(0, 5).map((goal, i) => (
             <li key={goal.title} className="relative">
@@ -214,48 +246,53 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       </>,
     },
     goals.totals.length > 0 && {
-      key: "totals", color: white, seconds: 8, body: <>
+      key: "totals", color: white, seconds: 8, sides: [goalPicture(goals.totals[0]), goalPicture(goals.totals[1] ?? { title: "", unit: "" })], body: <>
         <Heading small="You kept coming back.">And you did all this</Heading>
         <ul className="mt-auto space-y-[min(4cqw,1.6cqh)]">
-          {goals.totals.map(({ title, unit, total }, i) => <li key={title}><Rise at={350 + i * 170} className="flex items-baseline gap-[4cqw]"><span style={{ fontSize: "min(20cqw, 8.5cqh)", color: i ? undefined : "#1b63b5" }} className="story-number min-w-[28cqw] text-right">{formatNumber(total)}</span><span className="min-w-0"><span className="story-item block">{unitFor(total, unit)}</span><span className="story-small block truncate">{title}</span></span></Rise></li>)}
+          {goals.totals.map(({ title, unit, total }, i) => <li key={title} className="flex items-center gap-[2cqw]"><Picture name={goalPicture({ title, unit })} style={wait(350 + i * 170)} className="w-[min(16cqw,9cqh)] shrink-0" /><Rise at={350 + i * 170} className="flex min-w-0 flex-1 items-baseline gap-[3cqw]"><span style={{ fontSize: "min(20cqw, 8.5cqh)", color: i ? undefined : "#1b63b5" }} className="story-number min-w-[25cqw] text-right">{formatNumber(total)}</span><span className="min-w-0"><span className="story-item block">{unitFor(total, unit)}</span><span className="story-small block truncate">{title}</span></span></Rise></li>)}
         </ul>
       </>,
     },
     goals.saved && {
-      key: "saved", color: colors.green, seconds: 8, body: <>
+      key: "saved", color: colors.green, seconds: 8, sides: ["pig", "coin"], body: <>
         <Heading small="Money stayed, too.">You put away</Heading>
         <p className="story-number mt-[3cqw]" style={{ fontSize: "16.500cqw" }}>{hidden ? "₱•••" : <CountUp to={Math.round(goals.saved.total)} format={wholePeso} />}</p>
         <Rise at={500}><p className="story-text mt-[3cqw]">This is how your savings grew over the year.</p></Rise>
-        <div className="mt-auto"><MonthLine values={goals.saved.months} at={goals.saved.months.length - 1} year={year} color={colors.green} /></div>
+        <div className="mt-auto"><MonthLine values={goals.saved.months} at={goals.saved.months.length - 1} year={year} color={colors.green}>
+          {(x, y) => <><Drawn name="pig" x={x - 122} y={y - 101} size={104} at={2200} /><Drawn name="coin" x={x - 72} y={y - 142} size={40} turn={12} at={2700} /></>}
+        </MonthLine></div>
       </>,
     },
     goals.places.length > 0 && {
-      key: "places", color: colors.coral, seconds: 8, body: <>
+      key: "places", color: colors.coral, seconds: 8, sides: ["burger", "plate"], body: <>
         <Heading small="Something new to eat.">{goals.places.length} new {goals.places.length === 1 ? "restaurant" : "restaurants"}</Heading>
-        <ol className="mt-auto space-y-[1.8cqw]">
+        <div aria-hidden className="absolute right-0 bottom-0 flex w-[25cqw] flex-col gap-[3cqw]">{["noodles", "pizza", "sushi", "coffee"].map((name, i) => <Picture key={name} name={name} style={{ ...wait(500 + i * 180), "--turn": `${i % 2 ? 9 : -7}deg` } as CSSProperties} className="w-full" />)}</div>
+        <ol className="mt-auto max-w-[60cqw] space-y-[1.8cqw]">
           {goals.places.slice(0, 12).map((name, i) => <li key={name + i}><Rise at={350 + i * 90}><span className="story-title block truncate" style={{ fontSize: "7.4cqw", lineHeight: 1.12 }}>{name}</span></Rise></li>)}
         </ol>
         {goals.places.length > 12 && <p className="story-text mt-[4cqw]">and {goals.places.length - 12} more</p>}
       </>,
     },
     food && food.rice >= 1 && {
-      key: "rice", color: colors.dark, seconds: 9, body: <>
+      key: "rice", color: colors.dark, seconds: 9, sides: ["chopsticks", "rice"], body: <>
         <Heading small={`${formatNumber(food.count)} dishes and drinks on ${food.days} days.`}>You ate <CountUp to={Math.round(food.rice)} /> cups of rice</Heading>
         <Rise at={400}><p className="story-text mt-[3cqw]">About {formatNumber(Math.round((food.rice / food.days) * 10) / 10)} on each day you logged. Here they are, one grain for each cup.</p></Rise>
+        <Scene pictures={[{ name: "rice", x: 40, y: 50, size: 94, turn: -4 }, { name: "chopsticks", x: 74, y: 48, size: 66, turn: 4, at: 750 }]} />
         <Grains count={Math.min(1200, Math.round(food.rice))} />
       </>,
     },
     food && food.proteins.length > 1 && {
-      key: "protein", color: colors.yellow, seconds: 8, body: <>
+      key: "protein", color: colors.yellow, seconds: 8, sides: [foodPicture(food.proteins[0].name), foodPicture(food.proteins[1].name)], body: <>
         <Heading small="On your plate, one thing won.">{food.proteins[0].name} was your number one</Heading>
-        <div className="mt-auto"><Lines color={colors.yellow} items={food.proteins.map((p) => ({ name: p.name, value: p.count, text: times(p.count) }))} /></div>
+        <Scene pictures={[{ name: "plate", x: 50, y: 50, size: 100 }, { name: foodPicture(food.proteins[0].name), x: 50, y: 50, size: 46, turn: -8, at: 900 }]} />
+        <div className="shrink-0"><Lines color={colors.yellow} items={food.proteins.map((p) => ({ name: p.name, picture: foodPicture(p.name), value: p.count, text: times(p.count) }))} /></div>
         {food.drinks.length > 1 && <Rise at={1300}><p className="story-text mt-[7cqw]">To drink: {food.drinks.slice(0, 2).map((d) => `${d.name.toLowerCase()} ${times(d.count)}`).join(" and ")}.</p></Rise>}
       </>,
     },
     food && food.habits.length > 1 && {
-      key: "habits", color: colors.lilac, seconds: 8, body: <>
+      key: "habits", color: colors.lilac, seconds: 8, sides: ["vegetables", "soda"], body: <>
         <Heading small="Your food habits.">Out of {food.days} days, you had</Heading>
-        <ul className="mt-auto grid grid-cols-2 gap-x-[4cqw] gap-y-[7cqw]">
+        <ul className="mt-auto grid grid-cols-2 gap-x-[4cqw] gap-y-[5cqw]">
           {food.habits.map((habit, i) => {
             const share = habit.days / food.days;
             return (
@@ -263,9 +300,10 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
                 <svg viewBox="0 0 100 100" aria-hidden className="w-[34cqw]">
                   <circle cx="50" cy="50" r="42" fill="none" stroke={dark} strokeOpacity="0.18" strokeWidth="12" />
                   <path d={arc(share)} fill="none" pathLength={1} stroke={i < 2 ? "#1b63b5" : dark} strokeWidth="12" strokeLinecap="round" style={wait(500 + i * 150)} className="story-draw" />
-                  <text x="50" y="59" textAnchor="middle" fontSize="26" fontWeight="800" fill={dark}>{habit.days}</text>
+                  <Drawn name={foodPicture(habit.name)} x={25} y={25} size={50} at={700 + i * 150} />
                 </svg>
                 <p className="story-item mt-[2cqw]" style={{ fontSize: "max(1rem, 4.8cqw)" }}>{habit.name === "Sugary drink" ? "Sugary drinks" : habit.name}</p>
+                <p className="story-small">{habit.days} {habit.days === 1 ? "day" : "days"}</p>
               </Rise></li>
             );
           })}
@@ -273,9 +311,10 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       </>,
     },
     jobs.length > 0 && {
-      key: "jobs", color: colors.blue, seconds: 8, body: <>
+      key: "jobs", color: colors.blue, seconds: 8, sides: ["laptop", "airplane"], body: <>
         <Heading small="Your work kept moving.">{jobs.length} {jobs.length === 1 ? "job" : "jobs"} in one year</Heading>
-        <ul className="mt-auto space-y-[7cqw]">
+        <Scene pictures={[{ name: "laptop", x: 30, y: 55, size: 84, turn: -5 }, { name: "briefcase", x: 62, y: 62, size: 60, turn: 7, at: 700 }, { name: "airplane", x: 86, y: 30, size: 48, turn: 4, at: 900 }]} />
+        <ul className="shrink-0 space-y-[7cqw]">
           {jobs.slice(-6).map((job, i) => {
             const place = (date: string) => 6 + Math.min(1, Math.max(0, (Date.parse(date) - Date.parse(`${year}-01-01`)) / (365 * 86_400_000))) * 348;
             const goesOn = !job.endDate || job.endDate > `${year}-12-31`;
@@ -292,7 +331,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       </>,
     },
     {
-      key: "end", color: white, seconds: 0, body: (
+      key: "end", color: white, seconds: 0, sides: ["party", "trophy"], body: (
         <div className="flex h-full flex-col">
           <h2 className="sr-only">Your {year} on one page</h2>
           <Rise at={200} className="flex min-h-0 flex-1 justify-center"><StoryCard facts={facts} amount={amount} /></Rise>
@@ -332,6 +371,8 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
   }
 
   useEffect(() => { dialog.current?.showModal(); }, []);
+  // all pictures are small, so they load at the start and no page has to wait
+  useEffect(() => { for (const name of allPictures) new Image().src = file(name); }, []);
   // nothing goes on while another tab or app is open
   useEffect(() => {
     const song = music.current;
@@ -375,8 +416,9 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
       <div onPointerDown={(e) => { if (e.button || (e.target as HTMLElement).closest("button")) return; pressed.current = e.timeStamp; setHeld(true); }} onPointerUp={release} onPointerCancel={() => setHeld(false)} onPointerLeave={() => setHeld(false)} className="absolute inset-0 touch-manipulation select-none">
         {before !== null && <div key={`${before}-before`} aria-hidden style={{ background: story[before].color.background }} className="absolute inset-0" />}
         <div key={at} style={{ background: page.color.background, color: page.color.color, "--origin": origin } as CSSProperties} className={`absolute inset-0 flex justify-center ${before === null ? "" : "story-reveal"}`}>
-          <div className="story-page h-full">
-            <div className="flex h-full flex-col overflow-y-auto px-[7cqw] pt-[max(5.5rem,20cqw)] pb-[max(1.5rem,8cqw)]">{page.body}</div>
+          {page.sides && <Sides pictures={page.sides} />}
+          <div className="story-page relative h-full">
+            <div className="flex h-full flex-col overflow-x-hidden overflow-y-auto px-[7cqw] pt-[max(5.5rem,20cqw)] pb-[max(1.5rem,8cqw)]"><div className="relative flex min-h-full flex-1 flex-col">{page.body}</div></div>
           </div>
         </div>
       </div>
@@ -414,11 +456,11 @@ function arc(share: number) {
 
 // one short line for each cup of rice, turned a little so they look poured out
 function Grains({ count }: { count: number }) {
-  const columns = Math.max(12, Math.ceil(Math.sqrt(count * 1.05)));
+  const columns = Math.max(12, Math.ceil(Math.sqrt(count * 1.35)));
   const size = 360 / columns;
   const rows = Math.ceil(count / columns);
   return (
-    <svg viewBox={`0 0 360 ${rows * size}`} aria-hidden className="mt-auto max-h-[92cqw] w-full">
+    <svg viewBox={`0 0 360 ${rows * size}`} aria-hidden className="max-h-[92cqw] w-full shrink-0">
       {Array.from({ length: rows }, (_, row) => (
         <g key={row} style={wait(500 + (rows - row) * 40)} className="story-rise">
           {Array.from({ length: Math.min(columns, count - row * columns) }, (_, i) => {
