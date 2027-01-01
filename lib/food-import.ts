@@ -1,12 +1,12 @@
 import { parseCsv } from "./csv.ts";
 import type { db as Db } from "./db.ts";
-import { findItems, inOrder, meals, type Meal } from "./food.ts";
+import { findItems, inOrder, meals } from "./food.ts";
 import { foodEntries } from "./schema.ts";
 
-type Row = { date: string; meal: Meal; dish: string; rice: number; items: string[]; note: string };
+type Row = { date: string; meal: string; dish: string; rice: number; items: string[]; note: string };
 
 // one name for the same kind of entry
-const mealNames: Record<string, Meal> = { Fruit: "Fruits", Coffee: "Drink", Shake: "Drink", Merienda: "Snack", Dessert: "Snack" };
+const mealNames: Record<string, string> = { Fruit: "Fruits", Coffee: "Drink", Shake: "Drink", Merienda: "Snack", Dessert: "Snack" };
 const itemNames: Record<string, string> = { "Mixed Carb": "Other carbs", Starchy: "Other carbs", "Soft Drink": "Soft drink", "Fruit Drink": "Fruit drink", Milktea: "Milk tea", Cake: "", None: "", Rice: "" };
 const sugary = ["Soft drink", "Juice", "Shake", "Fruit drink", "Milk tea"];
 const list = (cell: string) => cell.split(",").map((name) => name.trim()).filter(Boolean);
@@ -21,7 +21,7 @@ export function readFood(file: string) {
     const date = new Date(`${row.Date} UTC`);
     if (isNaN(date.getTime())) throw new Error(`Unknown date: ${row.Date}`);
     const meal = mealNames[row.Category] ?? row.Category;
-    if (!meals.includes(meal as Meal)) throw new Error(`Unknown category: ${row.Category}`);
+    if (!meals.includes(meal)) throw new Error(`Unknown category: ${row.Category}`);
     const dish = row.Dish.replace(/\s+/g, " ");
     const rice = Number(row["Cups of Rice"]) || 0;
     const tags = list(row.Tag);
@@ -31,7 +31,7 @@ export function readFood(file: string) {
       ...(row["Fruit | Veggy"] === "Both" ? ["Vegetables"] : []), ...(logged.some((name) => sugary.includes(name)) ? ["Sugary drink"] : []),
       ...(tags.includes("Restaurant/Takeout") ? ["Eating out"] : []), ...(!rice && /rice/i.test(dish) ? ["Other carbs"] : []),
     ]);
-    const entry: Row = { date: date.toISOString().slice(0, 10), meal: meal as Meal, dish, rice, items, note: [row.Notes, tags.includes("Instant") && "Instant"].filter(Boolean).join(", ") };
+    const entry: Row = { date: date.toISOString().slice(0, 10), meal, dish, rice, items, note: [row.Notes, tags.includes("Instant") && "Instant"].filter(Boolean).join(", ") };
     // the same dish twice in one meal is a copy, but the same drink can be a second cup
     if (meal !== "Drink" && rows.some((r) => r.date === entry.date && r.meal === meal && r.dish === dish)) { repeated++; continue; }
     rows.push(entry);

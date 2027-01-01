@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { allHabits, allItems, inOrder, isSameWord, itemGroup, itemGroups, itemName, meals, ownItems, type Habit, type Meal } from "@/lib/food";
+import { allHabits, allItems, hiddenKey, inOrder, isSameWord, itemGroup, itemGroups, itemName, ownItems, ownMeals, readMeal, type Habit } from "@/lib/food";
 import { parseAmount } from "@/lib/format";
 import { isDate, periodStart, today } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
@@ -15,10 +15,13 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 
 export async function saveFood(id: number | null, form: FormData) {
   await requireLogin();
-  const [date, meal, dish] = [text(form, "date"), text(form, "meal") as Meal, text(form, "dish")];
+  const [date, dish] = [text(form, "date"), text(form, "dish")];
+  const meal = readMeal(text(form, "meal"), ownMeals(await db.selectDistinct({ meal: foodEntries.meal }).from(foodEntries)));
   const rice = parseAmount(text(form, "rice") || "0");
   if (!isDate(date)) return "Enter a valid date.";
-  if (!meals.includes(meal)) return "Choose a meal.";
+  if (!meal) return "Choose a meal.";
+  // the filters write names with commas between them
+  if (meal.length > 20 || meal.includes(",")) return "Use at most 20 letters for a meal, without commas.";
   if (!dish) return "Enter what you ate or drank.";
   if (!(rice >= 0 && rice <= 20)) return "Enter the cups of rice as a number from 0 to 20.";
 
@@ -45,6 +48,16 @@ export async function saveFood(id: number | null, form: FormData) {
 export async function deleteFood(id: number) {
   await requireLogin();
   await db.delete(foodEntries).where(eq(foodEntries.id, id));
+  revalidatePath("/food", "layout");
+}
+
+// removes a word from the list of "What is in it", or puts it back. The food log stays the same
+export async function hideItem(item: string, hide: boolean) {
+  await requireLogin();
+  const key = hiddenKey(item);
+  if (key === "hidden:" || key.length > 40) return "This word does not exist.";
+  if (hide) await db.insert(foodHabits).values({ key, isFocus: false }).onConflictDoNothing();
+  else await db.delete(foodHabits).where(eq(foodHabits.key, key));
   revalidatePath("/food", "layout");
 }
 

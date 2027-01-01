@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
-import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, matchingFood, monthMondays, nextMeal, ownItems, readItems, readyHabits, resultWords, searchFood, weekMonth, withOwn, type FoodTarget } from "../lib/food.ts";
+import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, hiddenItems, hiddenKey, isHidden, matchingFood, monthMondays, nextMeal, ownItems, ownMeals, readItems, readMeal, readyHabits, resultWords, searchFood, weekMonth, withOwn, type FoodTarget } from "../lib/food.ts";
 import { importFood, readFood } from "../lib/food-import.ts";
 import { filterText, readFilters } from "../lib/filters.ts";
 import * as schema from "../lib/schema.ts";
@@ -158,4 +158,13 @@ test("own words are stored with their category, and count for it", () => {
   expect(withOwn(["Lamb", "Protein: Goat"]).filter(([, names]) => names.some((n) => !readItems(n, "").includes(n)))).toEqual([["Protein", ["Pork", "Beef", "Chicken", "Egg", "Fish", "Tofu", "Other meat", "Protein: Goat"]], ["No category", ["Lamb"]]]);
   expect(isBalanced([food("2027-01-04", "Lunch", ["Vegetables", "Protein: Lamb", "Carbs: Oats"])])).toBe(true);
   expect(isBalanced([food("2027-01-04", "Lunch", ["Vegetables", "Lamb", "Carbs: Oats"])])).toBe(false);
+});
+
+test("own meals keep one spelling, and removed words are found in any category", () => {
+  expect(ownMeals([{ meal: "Lunch" }, { meal: "Midnight snack" }, { meal: "Brunch" }, { meal: "Brunch" }])).toEqual(["Brunch", "Midnight snack"]);
+  expect([" midnight  SNACK ", "drink", "pre-workout", " "].map((text) => readMeal(text, ["Midnight snack"]))).toEqual(["Midnight snack", "Drink", "Pre-workout", ""]);
+  const rows = ["Pork", "Protein: Goat"].map((item) => ({ key: hiddenKey(item), isFocus: false, name: null, item: null, rule: null, unit: null }));
+  expect(hiddenItems([...rows, { key: "pork" }])).toEqual(["pork", "goat"]);
+  expect(allHabits(rows)).toHaveLength(readyHabits.length);
+  expect(["Pork", "Protein: Goat", "Beef"].map((item) => isHidden(item, ["pork", "goat"]))).toEqual([true, true, false]);
 });

@@ -285,3 +285,63 @@ test("typing an own word in another category moves it in all entries", async ({ 
     await expect(row(page, dish)).toHaveCount(0);
   }
 });
+
+test("add a meal, and remove a word from the list", async ({ page }) => {
+  await page.goto("/food");
+  const meal = page.getByLabel("Meal, new entry");
+  const typed = page.getByLabel("New meal, new entry");
+  // leaving the new meal empty keeps the old one
+  await expect(async () => {
+    await meal.selectOption("Lunch");
+    await meal.selectOption("+ Add a meal");
+    await expect(typed).toBeFocused({ timeout: 300 });
+  }).toPass();
+  await page.keyboard.press("Escape");
+  await expect(meal).toHaveValue("Lunch");
+  await meal.selectOption("+ Add a meal");
+  await typed.fill("brunch");
+  await page.getByLabel("Dish, new entry").fill("Tofu with beef");
+  await page.getByLabel("Dish, new entry").press("Enter");
+  await expect(status(page, "Added Tofu with beef")).toBeVisible();
+  await expect(row(page, "Tofu with beef").locator("[data-field=meal]")).toHaveText("Brunch");
+  await add(page, "Brunch", "Bread");
+
+  // a removed word is not offered or guessed, and the earlier entry keeps it
+  const items = page.getByRole("button", { name: /Change what is in it, new entry/ });
+  const list = page.getByRole("dialog", { name: "What is in it" });
+  await page.getByLabel("Dish, new entry").fill("Beef with egg");
+  await items.click();
+  await list.getByRole("button", { name: "Remove from list" }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await list.getByRole("button", { name: "Remove Beef" }).click();
+  await expect(list.getByRole("status")).toContainText("Removed Beef. Earlier entries keep it.");
+  await expect(list.getByRole("button", { name: "Undo" })).toBeFocused();
+  await list.getByRole("button", { name: "Remove Chia seeds" }).click();
+  await expect(list.getByRole("status")).toContainText("Removed Chia seeds");
+  await page.keyboard.press("Enter");
+  await expect(list.getByRole("button", { name: "Remove Chia seeds" })).toBeVisible();
+  await list.getByRole("button", { name: "Back to the list" }).click();
+  await expect(list.getByLabel("Beef")).toHaveCount(0);
+  await expect(list.getByLabel("Egg", { exact: true })).toBeChecked();
+  await list.getByRole("button", { name: "Done" }).click();
+  await expect(items).not.toContainText("Beef");
+  await page.reload();
+  await expect(row(page, "Tofu with beef")).toContainText("Tofu");
+  await expect(row(page, "Tofu with beef").getByText("Beef", { exact: true })).toBeVisible();
+
+  // an own meal is in the filter, and typing a removed word brings it back
+  await page.goto("/food?filter=meal.is.Brunch");
+  await expect(page.locator("main")).toContainText("2 entries on 1 day");
+  await page.getByRole("button", { name: "Meal: Brunch" }).click();
+  await expect(page.getByRole("dialog", { name: "Meal filter" }).getByRole("checkbox", { name: "Brunch" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await items.click();
+  await list.getByRole("button", { name: "Add to Protein" }).click();
+  await page.keyboard.type("beef");
+  await page.keyboard.press("Enter");
+  await expect(list.getByLabel("Beef")).toBeChecked();
+  await list.getByRole("button", { name: "Done" }).click();
+  await page.reload();
+  await items.click();
+  await expect(list.getByLabel("Beef")).toBeVisible();
+});

@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { addHabit } from "@/app/food/actions";
-import { itemGroups } from "@/lib/food";
+import { isHidden, itemGroups } from "@/lib/food";
 import { ErrorText } from "./ErrorText";
 import { Icon, PlusIcon } from "./Icon";
 import { useSave } from "./useSave";
 
 // the last row of a group, which opens a form for a new habit in this group
-export function AddHabit({ isFocus }: { isFocus: boolean }) {
+export function AddHabit({ isFocus, hidden }: { isFocus: boolean; hidden: string[] }) {
   const [open, setOpen] = useState<boolean>();
   const [item, setItem] = useState("");
   const [unit, setUnit] = useState("days");
@@ -25,7 +25,7 @@ export function AddHabit({ isFocus }: { isFocus: boolean }) {
         <label className="label basis-44 max-sm:flex-1">What to count
           <select name="item" required autoFocus value={item} onChange={(e) => setItem(e.target.value)} className="field mt-1 text-ink">
             <option value="" disabled>Choose</option>
-            {Object.entries(itemGroups).map(([group, names]) => <optgroup key={group} label={group}>{names.map((name) => <option key={name}>{name}</option>)}</optgroup>)}
+            {Object.entries(itemGroups).map(([group, names]) => <optgroup key={group} label={group}>{names.filter((name) => !isHidden(name, hidden)).map((name) => <option key={name}>{name}</option>)}</optgroup>)}
           </select>
         </label>
         <fieldset className="max-sm:basis-full">
@@ -40,7 +40,7 @@ export function AddHabit({ isFocus }: { isFocus: boolean }) {
         <label className="label flex-1 basis-44">Name, optional<input name="name" maxLength={40} placeholder={item} autoComplete="off" className="field mt-1 text-ink" /></label>
         <div className="flex gap-1"><button disabled={pending} className="button button-primary"><PlusIcon />Add</button><button type="button" onClick={close} className="text-button">Cancel</button></div>
       </div>
-      {unit === "meals" && <p className="mt-2 text-xs text-muted">Main meals are breakfast, lunch, and dinner. Choose days to also count snacks, fruits, and drinks.</p>}
+      {unit === "meals" && <p className="mt-2 text-xs text-muted">Main meals are breakfast, lunch, and dinner. Choose days to also count all other meals.</p>}
       <ErrorText>{error}</ErrorText>
     </form>
   );

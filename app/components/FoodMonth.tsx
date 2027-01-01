@@ -16,7 +16,7 @@ const link = (month: string) => `/food/progress?month=${month}`;
 const monthBefore = (month: string) => addDays(`${month}-01`, -1).slice(0, 7);
 
 // the habits in the weeks of a month, then the last months next to each other. dates has the days with entries
-export function FoodMonth({ habits, month, weeks, thisMonday, years, dates }: { habits: Habit[]; month: string; weeks: FoodWeek[]; thisMonday: string; years: number[]; dates: Set<string> }) {
+export function FoodMonth({ habits, month, weeks, thisMonday, years, dates, hidden }: { habits: Habit[]; month: string; weeks: FoodWeek[]; thisMonday: string; years: number[]; dates: Set<string>; hidden: string[] }) {
   const mondays = monthMondays(month);
   const thisMonth = weekMonth(thisMonday);
   const isThisMonth = month === thisMonth;
@@ -62,8 +62,8 @@ export function FoodMonth({ habits, month, weeks, thisMonday, years, dates }: { 
         {Array.from({ length: 5 }, (_, i) => (mondays[i] && byMonday.has(mondays[i]) ? <Link key={i} href={`/food/progress?week=${mondays[i]}`} aria-label={`Week of ${shortDate(mondays[i])}`} className={`flex items-center min-h-11 justify-center text-center text-xs leading-tight underline-offset-4 lg:min-h-9 hover:underline ${mondays[i] === thisMonday ? "underline" : ""}`}>{shortDate(mondays[i])}</Link> : <span key={i} aria-hidden className="flex items-center justify-center text-center text-xs leading-tight">{mondays[i] && shortDate(mondays[i])}</span>))}
         {["Average", "Met"].map((name) => <span key={name} aria-hidden className="px-2 py-1 text-xl max-lg:hidden">{name}</span>)}
       </div>
-      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row">Focus</h2>{!habits.some((h) => h.focus) && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{habits.filter((h) => h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus />}</section>
-      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus={false} />}</section>
+      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row">Focus</h2>{!habits.some((h) => h.focus) && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{habits.filter((h) => h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus hidden={hidden} />}</section>
+      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisMonth && <AddHabit isFocus={false} hidden={hidden} />}</section>
 
       {months.length > 0 && (
         <section aria-label="Last months" className="mt-10">

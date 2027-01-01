@@ -1,6 +1,5 @@
 import { relations } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, unique, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
-import { meals } from "./food.ts";
 
 export const categories = ["Learning", "Career", "Health", "Finance", "Relationship", "Personal"] as const;
 
@@ -70,11 +69,11 @@ export const reviews = sqliteTable("reviews", {
   toChange: text("to_change").notNull().default(""),
 }, (t) => [unique("reviews_year_month").on(t.year, t.month)]);
 
-// one row per dish or drink, items are names from lib/food.ts
+// one row per dish or drink. The meal is one of lib/food.ts or an own one, and items are names from lib/food.ts
 export const foodEntries = sqliteTable("food_entries", {
   id: integer("id").primaryKey(),
   date: text("date").notNull(),
-  meal: text("meal", { enum: meals }).notNull(),
+  meal: text("meal").notNull(),
   dish: text("dish").notNull(),
   // cups of rice
   rice: real("rice").notNull().default(0),
@@ -91,7 +90,7 @@ export const foodTargets = sqliteTable("food_targets", {
   isStep: integer("is_step", { mode: "boolean" }).notNull().default(false),
 }, (t) => [unique("food_targets_habit_start").on(t.habit, t.startDate)]);
 
-// a weekly habit that was added in the app, or the changed place of a ready one. A ready habit has its name, item, rule, and unit in lib/food.ts
+// a weekly habit that was added in the app, or the changed place of a ready one. A key such as "hidden:pork" is a word that was removed from the list of "What is in it". A ready habit has its name, item, rule, and unit in lib/food.ts
 export const foodHabits = sqliteTable("food_habits", {
   key: text("key").primaryKey(),
   isFocus: integer("is_focus", { mode: "boolean" }).notNull(),

@@ -9,7 +9,7 @@ import { Tick } from "@/app/components/FoodTags";
 import { requireLogin } from "@/lib/auth";
 import { isMonth } from "@/lib/budget";
 import { db } from "@/lib/db";
-import { firstFoodMonday, allHabits, foodWeeks, resultWords, targetText, weekMonth, type Habit } from "@/lib/food";
+import { firstFoodMonday, hiddenItems, allHabits, foodWeeks, resultWords, targetText, weekMonth, type Habit } from "@/lib/food";
 import { formatDate } from "@/lib/format";
 import { addDays, isDate, periodStart, today, yearOf } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
@@ -25,6 +25,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
   const query = await searchParams;
   const asked = String(query.week ?? "");
   const [entries, targets, habitRows] = await Promise.all([db.select().from(foodEntries), db.select().from(foodTargets), db.select().from(foodHabits)]);
+  const hidden = hiddenItems(habitRows);
   const first = firstFoodMonday(entries, targets, thisMonday);
   const habits = allHabits(habitRows);
   const { weeks, next } = foodWeeks(entries, targets, first, thisMonday, habits);
@@ -43,7 +44,7 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
     const month = isMonth(String(query.month)) ? String(query.month) : latest;
     const years = [...new Set([yearOf(month), ...Array.from({ length: yearOf(now) - yearOf(first) + 1 }, (_, i) => yearOf(now) - i)])].sort((a, b) => b - a);
     const lastMonday = weeks.findLast((w) => weekMonth(w.monday) === month)?.monday ?? thisMonday;
-    return <>{title("Month", link(lastMonday), month)}<FoodMonth habits={habits} month={month} weeks={weeks} thisMonday={thisMonday} years={years} dates={new Set(entries.map((e) => e.date))} /></>;
+    return <>{title("Month", link(lastMonday), month)}<FoodMonth hidden={hidden} habits={habits} month={month} weeks={weeks} thisMonday={thisMonday} years={years} dates={new Set(entries.map((e) => e.date))} /></>;
   }
 
   const at = Math.max(0, isDate(asked) ? weeks.findIndex((w) => w.monday === periodStart(asked, "week")) : weeks.length - 1);
@@ -82,8 +83,8 @@ export default async function FoodProgressPage({ searchParams }: PageProps<"/foo
       <div aria-hidden className="habit-row table-head mt-3">
         {["Habit", "Target", ...days.map((d) => formatDate(d, { weekday: "narrow" })), "Result"].map((name, i) => <span key={i} className={`py-1 ${i > 1 && i < 9 ? `text-center ${days[i - 2] === now ? "underline underline-offset-4" : ""}` : "px-2"}`}>{name}</span>)}
       </div>
-      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row">Focus</h2>{!focus.length && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{focus.map(row)}</ul>{isThisWeek && <AddHabit isFocus />}</section>
-      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisWeek && <AddHabit isFocus={false} />}</section>
+      <section aria-label="Focus" className="max-lg:mt-5"><h2 className="category-row">Focus</h2>{!focus.length && <p className="px-2 py-2 text-sm text-muted">No habits here. Move one from Other habits, and it also shows on the Food log.</p>}<ul>{focus.map(row)}</ul>{isThisWeek && <AddHabit isFocus hidden={hidden} />}</section>
+      <section aria-label="Other habits" className="max-lg:mt-8"><h2 className="category-row">Other habits</h2><ul>{habits.filter((h) => !h.focus).map(row)}</ul>{isThisWeek && <AddHabit isFocus={false} hidden={hidden} />}</section>
 
       <section aria-label="Last weeks" className="mt-10">
         <h2>Last {lastWeeks.length} weeks</h2>

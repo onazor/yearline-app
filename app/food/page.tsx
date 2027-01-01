@@ -8,7 +8,7 @@ import { TableFilters } from "@/app/components/TableFilters";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { filterQuery, onlyMonth, readFilters, startFilters } from "@/lib/filters";
-import { firstFoodMonday, allHabits, foodWeeks, matchingFood, meals, ownItems, resultWords, searchFood } from "@/lib/food";
+import { firstFoodMonday, allHabits, allItems, foodWeeks, hiddenItems, matchingFood, meals, ownItems, ownMeals, resultWords, searchFood } from "@/lib/food";
 import { formatDate, formatNumber } from "@/lib/format";
 import { addDays, periodStart, today, yearOf } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
@@ -29,9 +29,11 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const month = search ? null : onlyMonth(filters, now);
 
   const [all, targets, habitRows] = await Promise.all([db.select().from(foodEntries).orderBy(asc(foodEntries.date), asc(foodEntries.id)), db.select().from(foodTargets), db.select().from(foodHabits)]);
+  const addedMeals = ownMeals(all);
+  const mealOrder = [...meals, ...addedMeals];
   const found = search ? searchFood(all, search) : matchingFood(all, filters, now);
   // the meals of a day stay in their order, also with the newest day first
-  const entries = found.toSorted((a, b) => (newestFirst ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || meals.indexOf(a.meal) - meals.indexOf(b.meal) || a.id - b.id);
+  const entries = found.toSorted((a, b) => (newestFirst ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || mealOrder.indexOf(a.meal) - mealOrder.indexOf(b.meal) || a.id - b.id);
   // a long table shows its first rows, and the rest after a click
   const shown = entries.slice(0, query.all ? 100_000 : 300);
   const days = new Set(entries.map((e) => e.date)).size;
@@ -51,6 +53,11 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
   const habits = allHabits(habitRows);
   const week = foodWeeks(all, targets, firstFoodMonday(all, targets, monday), monday, habits).weeks.at(-1)!;
   const focus = habits.filter((h) => h.focus && week.results[h.key].target !== null);
+  // the habits with a target that count each word, to say so when the word is removed
+  const counted = Object.fromEntries(allItems.map((item) => {
+    const entry = { date: now, meal: "Lunch", rice: 0, items: [item] };
+    return [item, habits.filter((h) => week.results[h.key].target !== null && h.count([entry], [[entry]])).map((h) => h.name)];
+  }));
 
   const thisYear = yearOf(now);
   const years = Array.from({ length: thisYear + 2 - yearOf(all[0]?.date ?? now) }, (_, i) => thisYear + 1 - i);
@@ -82,7 +89,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
       )}
 
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        {search ? order : <TableFilters table="food" current={filters} years={years} ownItems={own}>{order}</TableFilters>}
+        {search ? order : <TableFilters table="food" current={filters} years={years} ownItems={own} ownMeals={addedMeals}>{order}</TableFilters>}
         <form action="/food" role="search" className="flex max-sm:basis-full sm:ml-auto">
           {newestFirst && <input type="hidden" name="sort" value="newest" />}
           {filterQuery(filters).map(([name, value], i) => <input key={i} type="hidden" name={name} value={value} />)}
@@ -95,7 +102,7 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
         {entries.length > 0 ? `${formatNumber(entries.length)} ${entries.length === 1 ? "entry" : "entries"} on ${formatNumber(days)} ${days === 1 ? "day" : "days"}${search ? ` in all years for “${search}”` : month ? ` in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })}` : ""}`
           : search ? "No food has this name." : month ? `Nothing is logged in ${formatDate(`${month}-01`, { month: "long", year: "numeric" })} yet. Add the first dish below.` : "No entries match these filters."}
       </p>
-      <FoodTable key={`${search} ${filterQuery(filters)}`} entries={shown} logged={all.filter((e) => shownDates.has(e.date) || e.date >= addDays(now, -31))} dishes={dishes} own={own} newestFirst={newestFirst} newDate={newDate} now={now} hour={hour} canAdd={!search} startNew={!!query.new}>
+      <FoodTable key={`${search} ${filterQuery(filters)}`} entries={shown} logged={all.filter((e) => shownDates.has(e.date) || e.date >= addDays(now, -31))} dishes={dishes} lists={{ own, ownMeals: addedMeals, hidden: hiddenItems(habitRows), counted }} newestFirst={newestFirst} newDate={newDate} now={now} hour={hour} canAdd={!search} startNew={!!query.new}>
         {entries.length > shown.length && <Link href={link({ all: "1" })} scroll={false} className="link px-2">Show all {formatNumber(entries.length)} entries</Link>}
       </FoodTable>
     </>

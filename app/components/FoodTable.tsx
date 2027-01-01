@@ -7,19 +7,19 @@ import { filterQuery, monthFilter } from "@/lib/filters";
 import { isBalanced, mainMeals } from "@/lib/food";
 import { formatDate, formatNumber } from "@/lib/format";
 import { ErrorText } from "./ErrorText";
-import { FoodForm, type Entry, type FoodField, type FormInfo, type KnownDish } from "./FoodForm";
+import { FoodForm, type Entry, type FoodField, type FormInfo, type KnownDish, type Lists } from "./FoodForm";
 import { FoodTags } from "./FoodTags";
 import { useSave } from "./useSave";
 
 const longDate = (date: string) => formatDate(date, { month: "long", day: "numeric", year: "numeric" });
 
 // the empty row is next to the newest day, as in the expense table. entries are the ones that match the filters, and logged has all entries of these days
-export function FoodTable({ entries, logged, dishes, own, newestFirst, newDate, now, hour, canAdd, startNew, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; own: string[]; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; startNew: boolean; children?: React.ReactNode }) {
+export function FoodTable({ entries, logged, dishes, lists, newestFirst, newDate, now, hour, canAdd, startNew, children }: { entries: Entry[]; logged: Entry[]; dishes: KnownDish[]; lists: Lists; newestFirst: boolean; newDate: string; now: string; hour: number; canAdd: boolean; startNew: boolean; children?: React.ReactNode }) {
   const [date, setDate] = useState(newDate);
   const [added, setAdded] = useState<{ count: number; dish: string; date: string }>();
   const [deleted, setDeleted] = useState<Entry>();
   const { error, pending, save } = useSave();
-  const info: FormInfo = { now, hour, logged, own, known: new Map(dishes.map((d) => [d.dish.toLowerCase(), d])) };
+  const info: FormInfo = { now, hour, logged, ...lists, known: new Map(dishes.map((d) => [d.dish.toLowerCase(), d])) };
   // the filters can hide what was just added
   const isShown = added && entries.some((e) => e.dish === added.dish && e.date === added.date);
   // the row starts again after each entry, with the same date

@@ -4,10 +4,18 @@ import { addDays, periodStart } from "./progress.ts";
 
 // all food rules live here as plain functions, with no database or screen code
 
-export const meals = ["Breakfast", "Lunch", "Dinner", "Snack", "Fruits", "Drink"] as const;
-export const mainMeals: readonly string[] = meals.slice(0, 3);
-export type Meal = (typeof meals)[number];
+export const meals = ["Breakfast", "Lunch", "Dinner", "Snack", "Fruits", "Drink"];
+export const mainMeals = meals.slice(0, 3);
 export type Food = { date: string; meal: string; rice: number; items: string[] };
+
+// a meal that was added in the app is only stored with its entries, so one that no entry uses is gone
+export const ownMeals = (entries: { meal: string }[]) => [...new Set(entries.map((e) => e.meal))].filter((meal) => !meals.includes(meal)).sort();
+
+// reads a typed meal. One that is already there keeps its spelling
+export function readMeal(text: string, own: string[]) {
+  const name = text.trim().replace(/\s+/g, " ");
+  return [...meals, ...own].find((meal) => meal.toLowerCase() === name.toLowerCase()) ?? name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 // what an entry can have in it, in the order of the tags
 export const itemGroups = {
@@ -71,6 +79,11 @@ export const inOrder = (items: string[]) => allItems.filter((item) => items.incl
 export const itemName = (item: string) => item.split(": ").at(-1)!;
 export const itemGroup = (item: string) => (item.includes(": ") ? item.split(": ")[0] : Object.entries(itemGroups).find(([, names]) => names.includes(item))?.[0]);
 export const isSameWord = (a: string, b: string) => itemName(a).toLowerCase() === itemName(b).toLowerCase();
+
+// words that the owner removed from the list. Entries that have one keep it. They are rows of food_habits with a key such as "hidden:pork"
+export const hiddenKey = (item: string) => `hidden:${itemName(item).trim().toLowerCase()}`;
+export const hiddenItems = (rows: { key: string }[]) => rows.filter((r) => r.key.startsWith("hidden:")).map((r) => r.key.slice(7));
+export const isHidden = (item: string, hidden: string[]) => hidden.includes(itemName(item).toLowerCase());
 
 // own words are only stored with the entries, so a word that no entry uses is gone
 export const ownItems = (entries: { items: string[] }[]) => [...new Set(entries.flatMap((e) => e.items))].filter((item) => !allItems.includes(item)).sort((a, b) => itemName(a).localeCompare(itemName(b)));
@@ -200,9 +213,9 @@ export function resultWords(habit: Habit, { target, total, met }: HabitWeek, log
 }
 
 // the meal to start with: by the hour for today, or else the first main meal that is not logged yet
-export function nextMeal(isToday: boolean, hour: number, logged: string[]): Meal {
+export function nextMeal(isToday: boolean, hour: number, logged: string[]) {
   if (isToday) return hour < 11 ? "Breakfast" : hour < 15 ? "Lunch" : hour < 18 ? "Snack" : "Dinner";
-  return (mainMeals.find((meal) => !logged.includes(meal)) ?? "Snack") as Meal;
+  return mainMeals.find((meal) => !logged.includes(meal)) ?? "Snack";
 }
 
 // a week belongs to the month with most of its days, which is the month of its Thursday
