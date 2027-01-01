@@ -61,8 +61,8 @@ function CountUp({ to, format = formatNumber }: { to: number; format?: (n: numbe
   return <><span className="sr-only">{format(to)}</span><span aria-hidden>{format(share === 1 ? to : Math.round(to * share))}</span></>;
 }
 
-// a curve through the months, with a dot at one of them
-function MonthLine({ values, at, year, color, children }: { values: number[]; at: number; year: number; color: Color; children?: (x: number, y: number) => React.ReactNode }) {
+// a curve through the months, with a dot at one of them. Children get the place of the highest month, which is always 30 from the top
+function MonthLine({ values, at, year, color, children }: { values: number[]; at: number; year: number; color: Color; children?: (x: number) => React.ReactNode }) {
   const top = Math.max(...values, 1);
   const x = (i: number) => (values.length === 1 ? 180 : 14 + (i * 332) / (values.length - 1));
   const y = (v: number) => 200 - (Math.max(0, v) / top) * 170;
@@ -72,7 +72,7 @@ function MonthLine({ values, at, year, color, children }: { values: number[]; at
     <svg viewBox="0 0 360 232" aria-hidden className="w-full overflow-visible">
       <path d={path} pathLength={1} fill="none" stroke={color.line} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" style={{ ...wait(500), "--time": "1800ms" } as CSSProperties} className="story-draw" />
       <circle data-dot cx={x(at)} cy={y(values[at])} r="13" fill={color.dot} stroke={color.background} strokeWidth="5" style={wait(2100)} className="story-pop" />
-      {children?.(x(at), y(values[at]))}
+      {children?.(x(values.indexOf(top)))}
       {values.map((_, i) => <text key={i} x={x(i)} y="230" textAnchor="middle" fontSize="13" fontWeight={i === at ? 800 : 500} fill={color.color}>{longMonth(year, i)[0]}</text>)}
     </svg>
   );
@@ -259,7 +259,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
         <p className="story-number mt-[3cqw]" style={{ fontSize: "16.500cqw" }}>{hidden ? "₱•••" : <CountUp to={Math.round(goals.saved.total)} format={wholePeso} />}</p>
         <Rise at={500}><p className="story-text mt-[3cqw]">This is how your savings grew over the year.</p></Rise>
         <div className="mt-auto"><MonthLine values={goals.saved.months} at={goals.saved.months.length - 1} year={year} color={colors.green}>
-          {(x, y) => <><Drawn name="pig" x={x - 122} y={y - 101} size={104} at={2200} /><Drawn name="coin" x={x - 72} y={y - 142} size={40} turn={12} at={2700} /></>}
+          {(x) => { const left = Math.min(Math.max(x - 52, 0), 225); return <><Drawn name="pig" x={left} y={-71} size={104} at={2200} /><Drawn name="coin" x={left + 48} y={-114} size={40} turn={12} at={2700} /></>; }}
         </MonthLine></div>
       </>,
     },
