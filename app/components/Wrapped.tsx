@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createContext, use, useEffect, useRef, useState, type CSSProperties } from "react";
 import { formatDate, formatNumber, peso, unitFor } from "@/lib/format";
 import type { WrappedFacts } from "@/lib/wrapped";
 import { Icon } from "./Icon";
-import { StoryCard, savePicture } from "./StoryCard";
+import { SaveStory } from "./SaveStory";
+import { StoryCard } from "./StoryCard";
 import { allPictures, categoryPicture, foodPicture, goalPicture } from "./story-pictures";
 import "./wrapped.css";
 
@@ -20,7 +21,7 @@ const colors = {
   lilac: { background: "#cfbdf5", color: dark, line: dark, dot: "#1b63b5" },
 };
 type Color = (typeof colors)[keyof typeof colors];
-type Page = { key: string; color: Color; seconds: number; sides?: [string, string]; body: React.ReactNode };
+export type Page = { key: string; color: Color; seconds: number; sides?: [string, string]; body: React.ReactNode };
 
 const wait = (ms: number) => ({ "--wait": `${ms}ms` }) as CSSProperties;
 const Rise = ({ at, className = "", children }: { at: number; className?: string; children: React.ReactNode }) => <div style={wait(at)} className={`story-rise ${className}`}>{children}</div>;
@@ -43,21 +44,27 @@ const Corner = ({ name, turn = 0, className = "top-0 w-[24cqw]" }: { name: strin
 // a picture inside a drawing
 const Drawn = ({ name, x, y, size, turn = 0, at = 500 }: Place) => <image href={file(name)} x={x} y={y} width={size} height={size} style={{ ...wait(at), "--turn": `${turn}deg` } as CSSProperties} className="story-picture" />;
 
+// the time on a page that is being saved, in milliseconds. It is null on the screen, where the time goes by itself
+export const Clock = createContext<number | null>(null);
+
 // counts up to a number. A screen reader hears only the result
 function CountUp({ to, format = formatNumber }: { to: number; format?: (n: number) => string }) {
-  const [share, setShare] = useState(0);
+  const clock = use(Clock);
+  const [part, setPart] = useState(0);
   useEffect(() => {
+    if (clock !== null) return;
     let frame = 0;
     const start = performance.now();
     const time = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1300;
     function step(now: number) {
-      const part = Math.min(1, Math.max(0, now - start) / time);
-      setShare(1 - (1 - part) ** 4);
-      if (part < 1) frame = requestAnimationFrame(step);
+      const next = Math.min(1, Math.max(0, now - start) / time);
+      setPart(next);
+      if (next < 1) frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [clock]);
+  const share = 1 - (1 - (clock === null ? part : Math.min(1, clock / 1300))) ** 4;
   return <><span className="sr-only">{format(to)}</span><span aria-hidden>{format(share === 1 ? to : Math.round(to * share))}</span></>;
 }
 
@@ -102,7 +109,7 @@ const Heading = ({ small, children }: { small?: string; children: React.ReactNod
 const Sides = ({ pictures }: { pictures: [string, string] }) => <div aria-hidden className="absolute inset-0 hidden overflow-hidden lg:block">{pictures.map((name, i) => <Picture key={name} name={name} style={{ ...wait(500 + i * 250), "--turn": i ? "9deg" : "-9deg" } as CSSProperties} className={`absolute w-[min(17vw,16rem)] ${i ? "right-[7vw] bottom-[14%]" : "top-[16%] left-[7vw]"}`} />)}</div>;
 
 const icons = {
-  pause: "M8.5 5v14M15.5 5v14", play: "M8 5l11 7-11 7z", close: "M6 6l12 12M18 6L6 18", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
+  pause: "M8.5 5v14M15.5 5v14", play: "M8 5l11 7-11 7z", save: "M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16", close: "M6 6l12 12M18 6L6 18", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
   sound: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11", silent: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5",
   shown: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z", hidden: "M4 4l16 16M9.5 6a9 9 0 0 1 2.5-.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7M6.2 7.8A17 17 0 0 0 2.5 12S6 18.500 12 18.500a9 9 0 0 0 4-.9",
 };
@@ -113,6 +120,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const music = useRef<HTMLAudioElement>(null);
   const pressed = useRef(0);
+  const wasPaused = useRef(false);
   const [at, setAt] = useState(0);
   // the page before stays under the new one while that grows
   const [before, setBefore] = useState<number | null>(null);
@@ -123,7 +131,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
   const [sound, setSound] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [guess, setGuess] = useState<string | null>(null);
-  const [saveProblem, setSaveProblem] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const amount = (n: number) => (hidden ? "₱•••" : wholePeso(n));
   const white = colors.white;
@@ -133,7 +141,8 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
   const hasQuiz = choices.length === 3 && money!.regulars[0].count > money!.regulars[1].count;
   const recorded = facts.days.filter(Boolean).length;
 
-  const pages: (Page | false | null | undefined)[] = [
+  // all pages, with the answer to the question or without it
+  const storyOf = (guess: string | null): Page[] => ([
     {
       key: "start", color: white, seconds: 0, sides: ["burger", "shoe"], body: (
         <div className="flex h-full flex-col justify-between">
@@ -147,8 +156,8 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
           </svg>
           <div>
             <Rise at={900} className="mt-[6cqw]"><h1 className="story-title">Your {year}{facts.isOver ? "" : " so far"}, in one line</h1></Rise>
-            <Rise at={1050}><p className="story-text mt-[3cqw]">What you spent, finished, ate, and tried. It takes about two minutes.</p></Rise>
-            <Rise at={1200} className="mt-[6cqw] flex flex-wrap gap-2">
+            <Rise at={1050}><p className="story-text mt-[3cqw]">What you spent, finished, ate, and tried.<span className="story-live"> It takes about two minutes.</span></p></Rise>
+            <Rise at={1200} className="story-live mt-[6cqw] flex flex-wrap gap-2">
               <button onClick={() => { play(true); go(1); }} className="button button-primary"><Icon path={icons.sound} className="size-4" />Play with music</button>
               <button onClick={() => go(1)} className="button rounded-full">Play without music</button>
             </Rise>
@@ -335,16 +344,15 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
         <div className="flex h-full flex-col">
           <h2 className="sr-only">Your {year} on one page</h2>
           <Rise at={200} className="flex min-h-0 flex-1 justify-center"><StoryCard facts={facts} amount={amount} /></Rise>
-          <Rise at={600} className="mt-[4cqw] flex flex-wrap justify-center gap-2">
-            <button onClick={() => savePicture(year).then(() => setSaveProblem(""), () => setSaveProblem("The picture could not be saved. Take a screenshot instead."))} className="button button-primary"><Icon path="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16" className="size-4" />Save picture</button>
+          <Rise at={600} className="story-live mt-[4cqw] flex flex-wrap justify-center gap-2">
+            <button onClick={save} className="button button-primary"><Icon path={icons.save} className="size-4" />Save</button>
             <button onClick={() => { setGuess(null); go(0); }} className="button rounded-full">Play again</button>
           </Rise>
-          {saveProblem && <p role="alert" className="story-small mt-2 text-center">{saveProblem}</p>}
         </div>
       ),
     },
-  ];
-  const story = pages.filter((p) => !!p);
+  ] as (Page | false | null | undefined)[]).filter((p) => !!p);
+  const story = storyOf(guess);
   const page = story[at];
   // the question waits for an answer
   const waits = page.key === "quiz" && !guess;
@@ -370,6 +378,12 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
     else if (sound) music.current?.play().catch(() => setSound(false));
   }
 
+  function save() {
+    wasPaused.current = paused;
+    pause(true);
+    setSaving(true);
+  }
+
   useEffect(() => { dialog.current?.showModal(); }, []);
   // all pictures are small, so they load at the start and no page has to wait
   useEffect(() => { for (const name of allPictures) new Image().src = file(name); }, []);
@@ -388,6 +402,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
   // on the window, because the button with the focus goes away with its page
   useEffect(() => {
     function press(event: KeyboardEvent) {
+      if (saving) return;
       if (event.key === "ArrowRight") go(at + 1);
       else if (event.key === "ArrowLeft") go(at - 1);
       else if (event.key === " " && !(event.target as HTMLElement).closest("button")) pause(!paused);
@@ -410,7 +425,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
   const button = (label: string, path: string, onClick: () => void, className = "") => <button onClick={onClick} aria-label={label} title={label} className={`flex size-11 cursor-pointer items-center justify-center rounded-full [--icon:currentColor] hover:bg-black/10 focus-visible:outline-current ${className}`}><Icon path={path} className="size-5.5" /></button>;
 
   return (
-    <dialog ref={dialog} aria-label={`${year} Wrapped`} data-paused={stopped} onCancel={(e) => { e.preventDefault(); router.push(`/${year}`); }} className="story bg-white p-0">
+    <dialog ref={dialog} aria-label={`${year} Wrapped`} data-paused={stopped} onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); router.push(`/${year}`); }} className="story bg-white p-0">
       <audio ref={music} src="/wrapped.m4a" loop preload="none" />
       {/* taps count on the whole window, also while a new page is still growing */}
       <div onPointerDown={(e) => { if (e.button || (e.target as HTMLElement).closest("button")) return; pressed.current = e.timeStamp; setHeld(true); }} onPointerUp={release} onPointerCancel={() => setHeld(false)} onPointerLeave={() => setHeld(false)} className="absolute inset-0 touch-manipulation select-none">
@@ -430,10 +445,11 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
               {story.map((p, i) => <span key={p.key} className="relative h-1 flex-1 overflow-hidden rounded-full"><span className="absolute inset-0 bg-current opacity-30" />{i < at || (i === at && !page.seconds) ? <span className="absolute inset-0 bg-current" /> : i === at && <span key={at} style={{ "--time": `${page.seconds}s` } as CSSProperties} onAnimationEnd={() => go(at + 1)} className="story-progress absolute inset-0 bg-current" />}</span>)}
             </div>
             <div className="pointer-events-auto mt-1 -mr-2 flex items-center">
-              <p className="story-small mr-auto font-semibold">{year} Wrapped</p>
+              <p className="story-small mr-auto truncate font-semibold">{year} Wrapped</p>
               {page.seconds > 0 && button(paused ? "Go on" : "Pause", paused ? icons.play : icons.pause, () => pause(!paused))}
               {button(sound ? "Turn music off" : "Turn music on", sound ? icons.sound : icons.silent, () => play(!sound))}
               {(money || goals.saved) && button(hidden ? "Show amounts" : "Hide amounts", hidden ? icons.hidden : icons.shown, () => setHidden(!hidden))}
+              {page.key !== "start" && page.key !== "end" && button("Save", icons.save, save)}
               {button("Close", icons.close, () => router.push(`/${year}`))}
             </div>
           </div>
@@ -444,6 +460,7 @@ export function Wrapped({ facts }: { facts: WrappedFacts }) {
         {at > 0 && button("Previous page", icons.back, () => go(at - 1), "absolute top-1/2 left-4 max-md:sr-only")}
         {at > 0 && at < story.length - 1 && button("Next page", icons.next, () => go(at + 1), "absolute top-1/2 right-4 max-md:sr-only")}
       </div>
+      {saving && <SaveStory year={year} at={at} storyOf={storyOf} guess={guess} right={hasQuiz ? regular!.name : null} hidden={hidden} canHide={!!money || !!goals.saved} onHide={setHidden} onClose={() => { setSaving(false); pause(wasPaused.current); }} />}
     </dialog>
   );
 }

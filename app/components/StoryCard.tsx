@@ -4,7 +4,7 @@ import { yearPictures } from "./story-pictures";
 
 const font = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
-// the whole year on one picture. All styles are attributes, because the saved picture does not have the styles of the page
+// the whole year on one picture
 export function StoryCard({ facts, amount }: { facts: WrappedFacts; amount: (n: number) => string }) {
   const { money, goals, food, year } = facts;
   const rows = [
@@ -19,7 +19,7 @@ export function StoryCard({ facts, amount }: { facts: WrappedFacts; amount: (n: 
   const step = 1010 / rows.length;
   const pictures = yearPictures(facts);
   return (
-    <svg id="story-card" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" role="img" aria-label={`Your ${year}: ${rows.map((r) => r.join(" ")).join(", ")}`} className="h-full max-w-full">
+    <svg viewBox="0 0 1080 1920" role="img" aria-label={`Your ${year}: ${rows.map((r) => r.join(" ")).join(", ")}`} className="h-full max-w-full">
       <rect width="1080" height="1920" fill="#ffd23f" />
       <g fontFamily={font} fill="#21201c">
         <text x="90" y="300" fontSize="230" fontWeight="800" letterSpacing="-12">{year}</text>
@@ -37,26 +37,4 @@ export function StoryCard({ facts, amount }: { facts: WrappedFacts; amount: (n: 
       </g>
     </svg>
   );
-}
-
-// draws the card on a canvas and downloads it as a PNG
-export async function savePicture(year: number) {
-  const card = document.getElementById("story-card")!.cloneNode(true) as SVGElement;
-  card.setAttribute("width", "1080");
-  card.setAttribute("height", "1920");
-  // a picture made from a drawing cannot load files, so they go inside it
-  await Promise.all([...card.querySelectorAll("image")].map(async (picture) => {
-    const blob = await (await fetch(picture.getAttribute("href")!)).blob();
-    picture.setAttribute("href", await new Promise<string>((done, fail) => { const reader = new FileReader(); reader.onload = () => done(reader.result as string); reader.onerror = fail; reader.readAsDataURL(blob); }));
-  }));
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(card))}`;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [1080, 1920];
-  canvas.getContext("2d")!.drawImage(image, 0, 0, 1080, 1920);
-  const link = document.createElement("a");
-  link.href = canvas.toDataURL("image/png");
-  link.download = `yearline-${year}.png`;
-  link.click();
 }

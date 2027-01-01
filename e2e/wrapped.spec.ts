@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const status = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
 const story = (page: Page) => page.getByRole("dialog", { name: "2026 Wrapped" });
@@ -52,9 +53,32 @@ test("the story shows the year, from the start to the picture", async ({ page })
 
   await expect(page.getByRole("img", { name: /^Your 2026: ₱900 spent, 3 cups of rice/ })).toBeVisible();
   expect(await issues()).toEqual([]);
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save picture" }).click();
-  expect((await download).suggestedFilename()).toBe("yearline-2026.png");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const save = page.getByRole("dialog", { name: "Save your 2026" });
+  await expect(save).toBeVisible();
+  expect(await issues()).toEqual([]);
+  const one = page.waitForEvent("download");
+  await save.getByRole("button", { name: "This page" }).click();
+  expect((await one).suggestedFilename()).toBe("yearline-2026-10.png");
+  // a PNG says its width and height in the bytes 16 to 23
+  const picture = readFileSync(await (await one).path());
+  expect([picture.readUInt32BE(16), picture.readUInt32BE(20)]).toEqual([1080, 1920]);
+  await expect(save.getByRole("status")).toContainText("Saved as yearline-2026-10.png");
+  await save.getByRole("button", { name: "Save something else" }).click();
+  const all = page.waitForEvent("download");
+  await save.getByRole("button", { name: "All 10 pages" }).click();
+  expect((await all).suggestedFilename()).toBe("yearline-2026.zip");
+  expect(readFileSync(await (await all).path()).toString("latin1").match(/PK\x01\x02/g)).toHaveLength(10);
+  // the whole video takes too long for a test, so this only sees that it starts and stops
+  await save.getByRole("button", { name: "Save something else" }).click();
+  await save.getByRole("button", { name: "GIF" }).click();
+  await expect.poll(async () => Number(await save.getByRole("progressbar").getAttribute("aria-valuenow"))).toBeGreaterThan(0);
+  await save.getByRole("button", { name: "Cancel" }).click();
+  await expect(save.getByRole("button", { name: "Video with music" })).toBeVisible();
+  // the keys belong to this window, and closing it does not close the story
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Escape");
+  await expect(save).toHaveCount(0);
   await page.getByRole("button", { name: "Play again" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Escape");

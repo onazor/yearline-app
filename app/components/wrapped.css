@@ -34,3 +34,8 @@
 @media (prefers-reduced-motion: reduce) {
   .story-reveal, .story-rise, .story-draw, .story-pop, .story-picture, .story-progress { animation: none; }
 }
+
+/* the page that is being saved, 9 by 16 and out of sight. It has no buttons of the player, and always the pictures of a phone */
+.story-stage { position: fixed; top: 0; left: -200vw; container-type: size; overflow: hidden; line-height: 1.5; }
+.story-stage .story-live { display: none; }
+.story-stage .story-scene { visibility: visible; }
