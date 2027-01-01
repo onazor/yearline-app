@@ -3,7 +3,7 @@ import { allPictures, categoryPicture, foodPicture, goalPicture, yearPictures } 
 import { readdirSync } from "node:fs";
 import { itemGroups } from "../lib/food.ts";
 import { categoryIcons } from "../lib/category-icons.ts";
-import { foodFacts, goalFacts, moneyFacts, wrappedFacts, type GoalRow } from "../lib/wrapped.ts";
+import { foodFacts, goalFacts, moneyFacts, wrappedFacts, wrappedIsOut, type GoalRow } from "../lib/wrapped.ts";
 
 const spent = [
   { date: "2027-01-05", name: "Jeep", amount: 13, category: "Transportation" },
@@ -60,4 +60,8 @@ test("every picture of the story exists", () => {
   expect(names.filter((name) => !files.includes(name))).toEqual([]);
   const facts = wrappedFacts({ year: 2027, now: "2027-02-28", goals: [], spent, spentLastYear: 0, food: [{ date: "2027-01-01", rice: 2, items: ["Pork"] }], jobs: [] });
   expect(yearPictures(facts)).toEqual(["rice", "pork", "purse"]);
+});
+
+test("the story of a year comes out on December 25 and stays", () => {
+  expect(["2027-01-01", "2027-12-24", "2027-12-25", "2028-06-01"].map((now) => wrappedIsOut(2027, now))).toEqual([false, false, true, true]);
 });

@@ -5,6 +5,9 @@ import { addDays, finishedDate, monthOf, yearOf } from "./progress.ts";
 
 // all facts of the yearly story live here as plain functions, with no database or screen code. A part without data is null or empty, and the story leaves it out
 
+// the story of a year comes out in its last week, from December 25, and stays after that
+export const wrappedIsOut = (year: number, now: string) => now >= `${year}-12-25`;
+
 export type SpentRow = { date: string; name: string; amount: number; category: string };
 type FoodRow = { date: string; rice: number; items: string[] };
 // lib/goals.ts opens the database, so the page asks it these two questions first

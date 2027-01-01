@@ -13,6 +13,7 @@ import { amountText, formatNumber, resultText } from "@/lib/format";
 import { findGoals, followsPlan, goalResults, notPlanned, statusText, yearResult, type Goal } from "@/lib/goals";
 import { addUp, isYearly, quarterOf, stepQuarter, stepShare, stepsProgress, today, topSteps, yearOf } from "@/lib/progress";
 import { categories, goals } from "@/lib/schema";
+import { wrappedIsOut } from "@/lib/wrapped";
 import { PlusIcon } from "@/app/components/Icon";
 
 const statuses = ["On track", "Behind", "Not started", "Done", "Paused", "Dropped"];
@@ -51,7 +52,7 @@ export default async function YearPage({ params, searchParams }: PageProps<"/[ye
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         {allGoals.length > 0 && <Filters selected={{ category, status }} />}
-        {Number(year) <= yearOf(now) && <Link href={`/${year}/wrapped`} className="link">Play {year} Wrapped</Link>}
+        {wrappedIsOut(Number(year), now) && <Link href={`/${year}/wrapped`} className="link">Play {year} Wrapped</Link>}
         {allGoals.length > 0 && lastYearGoals > 0 && <Link href={`/${year}/start`} className="link">Bring goals forward from {Number(year) - 1}</Link>}
         {allGoals.length > 0 && (
           <ul aria-label="Goals by status" className="flex flex-wrap gap-x-4 sm:ml-auto">

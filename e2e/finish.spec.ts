@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2027/wrapped", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/expenses", "/expenses/budget", "/food", "/food/progress", "/food/progress?month=2027-01", "/missing"];
+const paths = ["/", "/2027", "/2027/q1", "/2027/01/review", "/2028", "/2028/start", "/2026/wrapped", "/2035/q3", "/goals/10", "/goals/14?q=1", "/goals/6", "/goals/15", "/goals/new", "/goals/10/edit", "/settings", "/expenses", "/expenses/budget", "/food", "/food/progress", "/food/progress?month=2027-01", "/missing"];
 
 // opens every closed form except the filters, which open one at a time, and tries again when a click came before the page was ready
 async function openAll(page: Page) {
@@ -124,4 +124,15 @@ test("export all data and the logs", async ({ page }) => {
   await page.goto("/goals/4");
   await page.getByRole("button", { name: /Delete log/ }).click();
   await expect(page.getByRole("button", { name: /Delete log/ })).toHaveCount(0);
+});
+
+test("the story of this year waits for its last week, and last year stays", async ({ page }) => {
+  await page.goto("/2027");
+  await expect(page.getByRole("heading", { level: 1, name: "2027" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Wrapped/ })).toHaveCount(0);
+  expect((await page.goto("/2027/wrapped"))!.status()).toBe(404);
+  await page.goto("/2026");
+  await expect(page.getByRole("link", { name: "Play 2026 Wrapped" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "2026 Wrapped" })).toBeVisible();
 });

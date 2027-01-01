@@ -9,7 +9,7 @@ import { expensesDb } from "@/lib/expenses-db";
 import { countsPlaces, findGoals, statusText } from "@/lib/goals";
 import { today } from "@/lib/progress";
 import { foodEntries, goals, jobs } from "@/lib/schema";
-import { wrappedFacts } from "@/lib/wrapped";
+import { wrappedFacts, wrappedIsOut } from "@/lib/wrapped";
 
 export async function generateMetadata({ params }: PageProps<"/[year]/wrapped">): Promise<Metadata> {
   return { title: `${(await params).year} Wrapped` };
@@ -20,7 +20,7 @@ export default async function WrappedPage({ params }: PageProps<"/[year]/wrapped
   await requireLogin();
   const { year } = await params;
   const now = today();
-  if (!/^20\d\d$/.test(year) || `${year}-01-01` > now) notFound();
+  if (!/^20\d\d$/.test(year) || !wrappedIsOut(Number(year), now)) notFound();
   const last = now < `${year}-12-31` ? now : `${year}-12-31`;
   // last year up to the same day, so both sides cover the same time
   const lastYear = and(gte(expenses.date, `${Number(year) - 1}-01-01`), lte(expenses.date, `${Number(year) - 1}${last.slice(4)}`));
