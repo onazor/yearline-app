@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
 import type { Category } from "@/lib/budget";
-import { columns, filterQuery, filterText, isReady, operators, periods, periodText, propertyNames, startFilters, type Filter, type FilterSet, type Property, type Table } from "@/lib/filters";
+import { columns, filterQuery, filterText, isReady, operators, periods, periodText, propertyNames, startFilters, startIncome, type Filter, type FilterSet, type Property, type Table } from "@/lib/filters";
 import { itemName, meals, withOwn } from "@/lib/food";
 import { CategoryTag } from "./CategoryTag";
 import { Icon } from "./Icon";
@@ -11,6 +11,7 @@ import { Icon } from "./Icon";
 const icons: Record<Property, string> = {
   date: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4",
   expense: "M2.5 18L7.5 6l5 12M4.2 14h6.6M18 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM21.5 11v7",
+  work: "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18",
   amount: "M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16",
   category: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
   meal: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
@@ -18,11 +19,12 @@ const icons: Record<Property, string> = {
   rice: "M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16",
   items: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
 };
-const start: Record<Property, string> = { date: "in", expense: "contains", amount: "is", category: "is", meal: "is", dish: "contains", rice: "is", items: "is" };
+const start: Record<Property, string> = { date: "in", expense: "contains", work: "contains", amount: "is", category: "is", meal: "is", dish: "contains", rice: "is", items: "is" };
 const monthNames = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2027, i)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }));
 
 // filters like the ones in Notion: "+ Filter" adds one for any column, and each one opens to be changed. children is the button for the order
 export function TableFilters({ table, current, categories = [], ownItems = [], ownMeals = [], years, children }: { table: Table; current: FilterSet; categories?: Category[]; ownItems?: string[]; ownMeals?: string[]; years: number[]; children: React.ReactNode }) {
+  const first = table === "income" ? startIncome : startFilters;
   const router = useRouter();
   const pathname = usePathname();
   const query = useSearchParams();
@@ -92,7 +94,7 @@ export function TableFilters({ table, current, categories = [], ownItems = [], o
               <div className="flex items-center gap-2">
                 <span className="shrink-0 pl-1 text-sm text-muted">{propertyNames[filter.property]}</span>
                 <select autoFocus={filter.property === "date"} value={filter.operator} onChange={(e) => update(i, changeOperator(filter, e.target.value))} aria-label="Condition" className="field w-auto min-w-0">
-                  {/* every food entry has a date */}
+                  {/* only old expenses can be without a date */}
                   {Object.entries(operators[filter.property]).filter(([id]) => table === "expense" || id !== "empty").map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
                 <button onClick={() => remove(i)} aria-label={`Delete filter, ${filterText(filter, categories)}`} className="text-button ml-auto">Delete</button>
@@ -114,7 +116,7 @@ export function TableFilters({ table, current, categories = [], ownItems = [], o
           </div>
         )}
       </div>
-      {currentText !== String(new URLSearchParams(filterQuery(startFilters))) && <button onClick={() => change(startFilters)} className="text-button">Reset</button>}
+      {currentText !== String(new URLSearchParams(filterQuery(first))) && <button onClick={() => change(first)} className="text-button">Reset</button>}
     </div>
   );
 }

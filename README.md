@@ -1,6 +1,6 @@
 # Yearline
 
-A personal app for yearly goals, plans, and logs, for expenses with a monthly budget, and for food with weekly habits.
+A personal app for yearly goals, plans, and logs, for expenses with a monthly budget, for income, and for food with weekly habits.
 
 ```
 npm install
@@ -21,7 +21,7 @@ To use it on a phone on the same Wi-Fi, run `npm run build` and `npm start`, the
 
 A new password logs out every device. Never set `NO_LOGIN` on a real server, because it turns the login off.
 
-All goals and food logs are in `yearline.db`, and all expenses are in `expenses.db`. Git ignores these files, so back them up yourself. You can also export everything from the Settings page.
+All goals and food logs are in `yearline.db`, and all expenses and income are in `expenses.db`. Git ignores these files, so back them up yourself. You can also export everything from the Settings page.
 
 ## Online version
 
@@ -51,6 +51,8 @@ node scripts/import-expenses.ts expenses.csv budget.csv 2027-01   # also adds th
 ```
 
 The budget file needs the columns Category and Limit. With a Month column, such as `2026-03`, one file can hold the limits of several months.
+
+`node scripts/import-income.ts earnings.csv` does the same for a table with the columns Work, Amount, Category, and Date.
 
 It adds only the expenses that are not in the database yet, so a newer export can be imported again. An expense with several categories keeps the first one. Never commit these files.
 

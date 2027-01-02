@@ -1,7 +1,7 @@
 import { count } from "drizzle-orm";
 import { isMonth, limitIn } from "./budget.ts";
 import { parseCsv } from "./csv.ts";
-import { expenseCategories, expenses, limits, tagColors } from "./expense-schema.ts";
+import { expenseCategories, expenses, income, incomeCategories, limits, tagColors } from "./expense-schema.ts";
 import type { expensesDb } from "./expenses-db.ts";
 import { parsePeso } from "./format.ts";
 
@@ -33,30 +33,31 @@ function readTable(file: string) {
   return rows.map((row) => Object.fromEntries(names.map((name, i) => [name, (row[i] ?? "").trim()])));
 }
 
-// an expense counts once, so only the first of several categories is kept. Rows without a name or an amount are skipped
-export function readExpenses(file: string) {
+// the column with the name is Expense, or Work in the table of earnings. An expense counts once, so only the first of several categories is kept. Rows without a name or an amount are skipped
+export function readExpenses(file: string, column = "Expense") {
   const rows: Row[] = [];
   const skipped: string[] = [];
   let severalCategories = 0;
   for (const row of readTable(file)) {
     const amount = parsePeso(row.Amount);
     const [category] = row.Category.split(",");
-    if (!row.Expense || !row.Amount || !category || !Number.isFinite(amount)) { skipped.push(row.Expense || "(empty row)"); continue; }
+    if (!row[column] || !row.Amount || !category || !Number.isFinite(amount)) { skipped.push(row[column] || "(empty row)"); continue; }
     if (row.Category.includes(",")) severalCategories++;
-    rows.push({ date: row.Date ? notionDate(row.Date) : null, name: row.Expense.replace(/\s+/g, " "), amount, category: category.trim() });
+    rows.push({ date: row.Date ? notionDate(row.Date) : null, name: row[column].replace(/\s+/g, " "), amount, category: category.trim() });
   }
   return { rows, skipped, severalCategories };
 }
 
 // adds only what is not in the database yet, so a newer export can be imported again
-export async function importExpenses(db: Db, rows: Row[]) {
-  const ids = new Map((await db.select().from(expenseCategories)).map((c) => [c.name, c.id]));
+export async function importExpenses(db: Db, rows: Row[], isIncome = false) {
+  const table = isIncome ? (income as unknown as typeof expenses) : expenses;
+  const ids = new Map((isIncome ? await db.select().from(incomeCategories) : await db.select().from(expenseCategories)).map((c) => [c.name, c.id]));
   const unknown = [...new Set(rows.map((r) => r.category))].filter((name) => !ids.has(name));
   if (unknown.length) throw new Error(`These categories are not in the app yet: ${unknown.join(", ")}`);
 
   const key = (e: { date: string | null; name: string; amount: number; categoryId: number }) => JSON.stringify([e.date, e.name, e.amount, e.categoryId]);
   const saved = new Map<string, number>();
-  for (const e of await db.select().from(expenses)) saved.set(key(e), (saved.get(key(e)) ?? 0) + 1);
+  for (const e of await db.select().from(table)) saved.set(key(e), (saved.get(key(e)) ?? 0) + 1);
   // two equal rows are two expenses, such as two rides on one day
   const added = rows.map(({ category, ...row }) => ({ ...row, categoryId: ids.get(category)! })).filter((row) => {
     const left = saved.get(key(row)) ?? 0;
@@ -65,9 +66,9 @@ export async function importExpenses(db: Db, rows: Row[]) {
   });
 
   await db.transaction(async (tx) => {
-    for (let i = 0; i < added.length; i += 500) await tx.insert(expenses).values(added.slice(i, i + 500));
+    for (let i = 0; i < added.length; i += 500) await tx.insert(table).values(added.slice(i, i + 500));
   });
-  const [{ total }] = await db.select({ total: count() }).from(expenses);
+  const [{ total }] = await db.select({ total: count() }).from(table);
   return { added: added.length, total };
 }
 

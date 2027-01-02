@@ -2,8 +2,9 @@ import { and, asc, desc, eq, gte, lte, type SQL } from "drizzle-orm";
 import { db } from "./db.ts";
 import { expenses } from "./expense-schema.ts";
 import { expensesDb } from "./expenses-db.ts";
+import { moneyByMonth } from "./expenses.ts";
 import { isSameWord } from "./food.ts";
-import { linkedLogs, readSource } from "./goal-source.ts";
+import { linkedLogs, readSource, savingsLogs } from "./goal-source.ts";
 import { addDays, addUp, finishedDate, isYearly, lastTarget, logDateRange, periodResults, periodStarts, planResults, repeatingStatus, stepsStatus, wholePart, yearOf } from "./progress.ts";
 import { foodEntries, goals, logs, steps, targets } from "./schema.ts";
 
@@ -20,16 +21,19 @@ export async function findGoals(where: SQL) {
   }));
 }
 
-// what a connected goal counts in the Food log or the expenses, as logs that cannot be changed here
+// what a connected goal counts in another section, as logs that cannot be changed here
 async function findLinked({ id, year, period, unit, source: text, logs }: typeof goals.$inferSelect & { logs: { date: string }[] }) {
   const source = readSource(text);
   if (!source || !period) return [];
   const { from, to } = logDateRange(year, period);
+  const asLogs = (linked: ReturnType<typeof linkedLogs>) => linked.map((log) => ({ ...log, goalId: id, stepId: null, link: "" }));
+  const ownDates = logs.map((l) => l.date);
+  // the goals must keep working when the database for expenses does not
+  if (source.kind === "savings") return asLogs(savingsLogs(await moneyByMonth(from, to).catch(() => []), ownDates));
   const inYear = (date: typeof foodEntries.date | typeof expenses.date) => and(gte(date, from), lte(date, to));
   const entries = source.kind === "food" ? (await db.select().from(foodEntries).where(inYear(foodEntries.date))).filter((e) => e.items.some((item) => isSameWord(item, source.item))).map((e) => ({ id: e.id, date: e.date, name: e.dish, amount: 1 }))
-    // the goals must keep working when the database for expenses does not
     : await expensesDb.select({ id: expenses.id, date: expenses.date, name: expenses.name, amount: expenses.amount }).from(expenses).where(and(eq(expenses.categoryId, source.categoryId), inYear(expenses.date))).catch(() => []);
-  return linkedLogs(unit, entries.map((e) => ({ ...e, date: e.date! })), logs.map((l) => l.date)).map((log) => ({ ...log, goalId: id, stepId: null, link: "" }));
+  return asLogs(linkedLogs(unit, entries.map((e) => ({ ...e, date: e.date! })), ownDates));
 }
 
 export type Goal = Awaited<ReturnType<typeof findGoals>>[number];

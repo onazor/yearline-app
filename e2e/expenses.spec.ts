@@ -17,7 +17,7 @@ async function add(page: Page, name: string, amount: string, category: string) {
   await expect(status(page, `Added ${name}`)).toBeVisible();
 }
 
-test("the menu has Goals and Expenses", async ({ page }) => {
+test("the menu has Goals and Money", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "All expenses" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Expenses");
@@ -30,8 +30,10 @@ test("the menu has Goals and Expenses", async ({ page }) => {
   await expect(page).toHaveURL("/2027");
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "Expenses", exact: true }).click();
+  await page.getByRole("link", { name: "Money", exact: true }).click();
   await expect(page).toHaveURL("/expenses");
+  await page.getByRole("link", { name: "Income", exact: true }).click();
+  await expect(page).toHaveURL("/income");
 });
 
 test("add expenses with only the keyboard, and see them in the table and the budget", async ({ page }) => {
@@ -291,7 +293,7 @@ test("a table with expenses fits a small phone, passes the accessibility check, 
 test("no column runs into the next one in a narrow window with the sidebar open", async ({ page }) => {
   for (const width of [1024, 1100, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const [path, rows, wide] of [["/expenses", ".expense-row", 1], ["/expenses/budget", ".budget-row", 3]] as const) {
+    for (const [path, rows, wide] of [["/expenses", ".expense-row", 1], ["/income", ".expense-row", 1], ["/expenses/budget", ".budget-row", 3]] as const) {
       await page.goto(path);
       await expect(page.locator(rows).first()).toBeVisible();
       // the column for the expense, or for the bar of the budget, had no space left before

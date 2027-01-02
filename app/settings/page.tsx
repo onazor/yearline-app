@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { checkedCalendar, cutlery, DownloadIcon, Icon, table } from "@/app/components/Icon";
+import { checkedCalendar, cutlery, DownloadIcon, Icon, incoming, table } from "@/app/components/Icon";
 import { ThemePicker } from "@/app/components/ThemePicker";
 import { logOut } from "@/app/login/actions";
 import { requireLogin } from "@/lib/auth";
@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Settings and export" };
 const files = [
   { href: "/export/csv", icon: checkedCalendar, name: "Goal logs", about: "One row for each log", label: "Download logs as CSV" },
   { href: "/export/expenses", icon: table, name: "Expenses", about: "One row for each expense, with the same columns as in Notion", label: "Download expenses as CSV" },
+  { href: "/export/income", icon: incoming, name: "Income", about: "One row for each payment, with the same columns as in Notion", label: "Download income as CSV" },
   { href: "/export/food", icon: cutlery, name: "Food log", about: "One row for each dish or drink, and what is in it", label: "Download food log as CSV" },
 ];
 
@@ -28,7 +29,7 @@ export default async function SettingsPage() {
       <section aria-label="Backup" className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
           <h2>Backup</h2>
-          <p className="text-sm text-muted">Everything in one JSON file: goals, reviews, expenses, limits, food, your profile, and your career.</p>
+          <p className="text-sm text-muted">Everything in one JSON file: goals, reviews, expenses, limits, income, food, your profile, and your career.</p>
         </div>
         <a href="/export/json" download aria-label="Download backup of all data as JSON" className="button button-primary"><DownloadIcon />Download backup</a>
       </section>

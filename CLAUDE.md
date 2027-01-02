@@ -2,7 +2,7 @@
 
 # Yearline
 
-A yearly goal, expense, and food tracking app for one user. Used on a laptop for planning and on a phone for quick logging. The menu has three parts: Goals, Expenses, and Food.
+A yearly goal, money, and food tracking app for one user. Used on a laptop for planning and on a phone for quick logging. The menu has three parts: Goals, Money (expenses, budget, and income), and Food.
 
 A goal is created once per year. Quarter and month pages are filtered views of it. Never copy a goal for each quarter.
 
@@ -23,11 +23,12 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 ## Files
 
 - `lib/schema.ts`: tables. Ask before adding a table.
-- `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses. The goals must keep working without it, so never read it in the layout or on a goal page. Home reads it for its summary, and shows a short message when that fails.
-- `lib/goal-source.ts`: goals that count by themselves from the Food log or the expenses (`goals.source`). `findGoals` adds what it finds as logs with negative ids, so all pages count them, but they are never stored. A day counts once, also with a log of its own. Goals in PHP add up expense amounts. Use `log.id > 0` where a log must be changed or undone.
-- `lib/filters.ts` and `app/components/TableFilters.tsx`: the filters of the expense table and the food log
+- `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses and income. The goals must keep working without it, so never read it in the layout or on a goal page. Home reads it for its summary, and shows a short message when that fails.
+- `lib/goal-source.ts`: goals that count by themselves from the Food log, the expenses, or income minus expenses (`goals.source`). `findGoals` adds what it finds as logs with negative ids, so all pages count them, but they are never stored. A day counts once, also with a log of its own. Goals in PHP add up expense amounts. "savings:all" gives one log for each month, which can be below 0, and skips a month with a log of its own. Use `log.id > 0` where a log must be changed or undone.
+- `lib/filters.ts` and `app/components/TableFilters.tsx`: the filters of the expense table, the income table, and the food log
 - `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
-- `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
+- `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion. `scripts/import-income.ts` does the same for the earnings.
+- `app/income`: the Income page. `money-kinds.ts` has the words and actions that differ between the expense and the income table.
 - `lib/food.ts`: all food rules, as plain functions with tests in `tests/food.test.ts`: the words that tell what is in a dish, balanced meals, and the weekly habits
 - `lib/food-import.ts` and `scripts/import-food.ts`: import of the food table from Notion, with the targets from a JSON file
 - `lib/progress.ts`: all progress rules, as plain functions with tests in `tests/progress.test.ts`
@@ -44,7 +45,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 - `lib/session.ts`, `lib/auth.ts`, and `proxy.ts`: the login
 - `e2e`: browser tests, with an accessibility check of every page in `e2e/finish.spec.ts`. Add new pages there.
 - `lib/seed.ts`: starting data for 2027
-- `yearline.db` and `expenses.db`: private data. Never commit them, and never delete them or run tests on them. The repository is public, so never commit real expenses, limits, food logs, food targets, or exports either.
+- `yearline.db` and `expenses.db`: private data. Never commit them, and never delete them or run tests on them. The repository is public, so never commit real expenses, income, employers, limits, food logs, food targets, or exports either.
 
 ## Code style
 
@@ -94,6 +95,13 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - Only old rows from Notion can be without a date. They show under "No date".
 - An import adds only what is not in the database yet, and equal rows count separately. A row that was changed in the app after the import would be added again.
 - A category with expenses cannot be deleted.
+
+## Income rules
+
+- The Income page uses the same table, form, and filters as the expenses (`ExpenseTable` with `kind="income"`), with the column "Work" as in Notion. The tables `income` and `expenses` have the same columns, so `lib/expenses.ts` works for both (`incomeTable`).
+- There is pay only a few times a month, so the page starts with this year, and the last column has the total of each month instead of each day.
+- "Left after expenses" compares the same dates of both tables. It shows only when all filters are dates, and no category is chosen.
+- Full-time, Part-time, and Scholarship are always there, from the migration. Another category is created by typing it, and disappears when no income uses it.
 
 ## Food rules
 

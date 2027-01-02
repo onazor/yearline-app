@@ -2,12 +2,13 @@
 
 import { saveLog } from "@/app/actions";
 import { unitFor } from "@/lib/format";
+import type { Source } from "@/lib/goal-source";
 import type { Log, Step } from "@/lib/goals";
 import { ErrorText } from "./ErrorText";
 import { useSave } from "./useSave";
 import { CheckIcon } from "./Icon";
 
-export type LogGoal = { source?: "food" | "expenses"; id: number; title: string; unit: string; firstDate: string; lastDate: string; newDate: string; daily: boolean; todayLog?: Log; places?: Step[] };
+export type LogGoal = { source?: Source["kind"]; id: number; title: string; unit: string; firstDate: string; lastDate: string; newDate: string; daily: boolean; todayLog?: Log; places?: Step[] };
 
 // amountOnly hides the date, note, and link, so the log is saved for today, isMain makes its button the main one of the page, and noDate only asks what was eaten or done
 export function LogForm({ goal, log, amountOnly, isMain, noDate, onSaved, onCancel }: { goal: LogGoal; log?: Log; amountOnly?: boolean; isMain?: boolean; noDate?: boolean; onSaved: (id: number) => void; onCancel?: () => void }) {

@@ -42,6 +42,7 @@ export function GoalForm({ goal, year: firstYear, now, foodWords, expenseCategor
 
   const sourceGroups: [string, [string, string][]][] = [
     ...withOwn(foodWords).map(([group, words]): [string, [string, string][]] => [`Food log: ${group}`, words.map((item) => [`food:${item}`, itemName(item)])]),
+    ["Savings", [["savings:all", "Income minus expenses"]]],
     ["Expenses", expenseCategories.map((c) => [`expenses:${c.id}`, c.name])],
   ];
   // the chosen one stays in the list when it cannot be loaded or was deleted
@@ -131,7 +132,7 @@ export function GoalForm({ goal, year: firstYear, now, foodWords, expenseCategor
               {isMissing && <option value={goal.source!}>What is connected now</option>}
               {sourceGroups.map(([group, options]) => <optgroup key={group} label={group}>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</optgroup>)}
             </select>
-            <p className="mt-2 text-sm text-muted">{source.startsWith("food:") ? "Each day with this in your Food log counts as 1." : source ? "With the unit PHP, the amounts are added up. With any other unit, each day with an expense counts as 1." : "Connect this goal to your Food log or Expenses, and it counts by itself."}</p>
+            <p className="mt-2 text-sm text-muted">{source.startsWith("food:") ? "Each day with this in your Food log counts as 1." : source === "savings:all" ? "Each month counts what is left of your income after your expenses. This needs the unit PHP." : source ? "With the unit PHP, the amounts are added up. With any other unit, each day with an expense counts as 1." : "Connect this goal to your Food log, savings, or expenses, and it counts by itself."}</p>
           </div>
         </div>
       )}

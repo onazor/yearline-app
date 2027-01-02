@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { quarterMonths, quarterOf, yearOf } from "@/lib/progress";
-import { calendar, cutlery, Icon, table } from "./Icon";
+import { calendar, cutlery, incoming, Icon, table } from "./Icon";
 import { Logo } from "./Logo";
 import { Search } from "./Search";
 
@@ -57,7 +57,7 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
   }
   // a phone shows the items of one area at a time, and a laptop shows all of them under their names
   const isHome = pathname === "/";
-  const inExpenses = first === "expenses";
+  const inMoney = first === "expenses" || first === "income";
   const inFood = first === "food";
   const area = (name: string, href: string, current: boolean) => <Link href={href} aria-current={current ? "true" : undefined} className={`nav-item font-medium lg:hidden ${current ? "nav-current" : "text-muted"}`}>{name}</Link>;
   const areaName = (name: string) => <p className="mt-5 mb-0.5 hidden px-2 text-sm font-semibold lg:block">{name}</p>;
@@ -72,12 +72,12 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
         <div className="flex flex-wrap items-center px-2 py-1 lg:h-full lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0.5 lg:p-2.5">
           <p className="mb-3 hidden h-8 items-center gap-2 px-1.5 font-semibold tracking-tight lg:flex"><Logo className="size-5.5" />Yearline</p>
           {area("Home", "/", isHome)}
-          {area("Goals", `/${year}`, !isHome && !inExpenses && !inFood)}
-          {area("Expenses", "/expenses", inExpenses)}
+          {area("Goals", `/${year}`, !isHome && !inMoney && !inFood)}
+          {area("Money", "/expenses", inMoney)}
           {area("Food", "/food", inFood)}
           <div className="max-lg:ml-auto"><Search goals={goals} year={year} /></div>
           <div className="hidden lg:block">{item("/", <>{icon(house)}Home</>)}</div>
-          <div className={`flex basis-full items-center lg:basis-auto lg:flex-col lg:items-stretch lg:gap-0.5 ${isHome || inExpenses || inFood ? "max-lg:hidden" : ""}`}>
+          <div className={`flex basis-full items-center lg:basis-auto lg:flex-col lg:items-stretch lg:gap-0.5 ${isHome || inMoney || inFood ? "max-lg:hidden" : ""}`}>
             {areaName("Goals")}
             {item(`/${year}`, <>{icon(calendar)}{year}</>)}
             <nav aria-label="Quarters" className="flex flex-1 lg:ml-4 lg:flex-none lg:flex-col lg:gap-0.5 lg:border-l lg:border-control-border lg:pl-2.5">
@@ -89,10 +89,11 @@ export function Header({ goals, now, startsOpen }: { goals: GoalLink[]; now: str
             </nav>
             <button popoverTarget="year-picker" className="nav-item max-lg:min-w-11 max-lg:justify-center"><Icon path={upAndDown} /><span className="max-lg:sr-only">Other years</span><span className="sr-only">, change year or quarter</span></button>
           </div>
-          <div className={`flex basis-full lg:basis-auto lg:flex-col lg:gap-0.5 ${inExpenses ? "" : "max-lg:hidden"}`}>
-            {areaName("Expenses")}
+          <div className={`flex basis-full lg:basis-auto lg:flex-col lg:gap-0.5 ${inMoney ? "" : "max-lg:hidden"}`}>
+            {areaName("Money")}
             {item("/expenses", <>{icon(table)}All expenses</>)}
             {item("/expenses/budget", <>{icon(coin)}Budget</>)}
+            {item("/income", <>{icon(incoming)}Income</>)}
           </div>
           <div className={`flex basis-full lg:basis-auto lg:flex-col lg:gap-0.5 ${inFood ? "" : "max-lg:hidden"}`}>
             {areaName("Food")}

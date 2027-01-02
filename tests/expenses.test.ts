@@ -6,7 +6,7 @@ import { categoryIcons } from "../lib/category-icons.ts";
 import { parseCsv, toCsv } from "../lib/csv.ts";
 import { addStartCategories, importExpenses, importLimits, readExpenses } from "../lib/expense-import.ts";
 import * as schema from "../lib/expense-schema.ts";
-import { filterQuery, filterText, monthFilter, onlyMonth, periodDates, readFilters, startFilters, type Filter } from "../lib/filters.ts";
+import { filterQuery, filterText, monthFilter, onlyDates, onlyMonth, periodDates, readFilters, startFilters, startIncome, type Filter } from "../lib/filters.ts";
 import { parsePeso, peso } from "../lib/format.ts";
 
 const file = `\ufeffExpense,Amount,Category,Category Link,Date
@@ -157,4 +157,24 @@ test("each filter finds the right expenses", async () => {
 test("every category starts with an icon from the list", async () => {
   const db = await newDb();
   for (const { icon } of await db.select().from(schema.expenseCategories)) expect(Object.keys(categoryIcons)).toContain(icon);
+});
+
+test("earnings from Notion go into the income table, and their filters work", async () => {
+  process.env.EXPENSES_DATABASE_URL = "file::memory:";
+  const { incomeTable, matching } = await import("../lib/expenses.ts");
+  const db = await newDb();
+  const { rows, skipped } = readExpenses('\ufeffWork,Amount,Category,Date\nBakery,"₱1,500.50",Part-time,"January 5, 2027"\nSchool,"₱2,000.00",Scholarship,"December 1, 2026"\n,,,\n', "Work");
+  expect(skipped).toHaveLength(1);
+  expect(await importExpenses(db, rows, true)).toEqual({ added: 2, total: 2 });
+  expect(await importExpenses(db, rows, true)).toEqual({ added: 0, total: 2 });
+  expect(await db.$count(schema.expenses)).toBe(0);
+  const ask = (text: string) => readFilters(new URLSearchParams([["filter", text]]), "income")!;
+  const find = async (text: string) => (await db.select().from(schema.income).where(matching(ask(text), "2027-01-15", incomeTable))).map((e) => e.name).join(", ");
+  expect(await find("date.in.this-year")).toBe("Bakery");
+  expect(await find("work.contains.scho")).toBe("School");
+  expect(await find("category.is.2")).toBe("Bakery");
+  expect(filterText(ask("work.contains.scho").filters[0], [])).toBe("Work: scho");
+  expect(readFilters(new URLSearchParams("filter=work.is.School&filter=expense.is.Lunch"), "income")?.filters).toHaveLength(1);
+  expect(onlyDates(startIncome)).toBe(true);
+  expect(onlyDates({ filters: [filter("amount.above.5") as Filter], any: false })).toBe(false);
 });

@@ -192,7 +192,7 @@ test("Home shows expenses and food, and opens their empty rows", async ({ page }
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Expenses this month" })).toContainText("spent");
   await page.getByRole("link", { name: "Add expense" }).click();
-  await expect(page.locator("#new-expense")).toBeFocused();
+  await expect(page.locator("#new-row")).toBeFocused();
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Food this week" })).toContainText("today");
   await page.getByRole("link", { name: "Log food" }).click();

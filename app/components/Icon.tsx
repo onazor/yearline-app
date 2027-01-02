@@ -16,4 +16,5 @@ export const person = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 
 export const calendar = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4";
 export const checkedCalendar = `${calendar}M9 15.5l2 2 4-4`;
 export const table = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9.5h18M3 15h18M9.5 9.5V20";
+export const incoming = "M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4";
 export const cutlery = "M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18M18.5 21V3c-3 1-4 4-4 7v3h4";

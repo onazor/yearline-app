@@ -174,6 +174,7 @@ const isCategory = (value: string): value is (typeof categories)[number] => cate
 function sourceError(source: string | null, unit: string | null) {
   if (source && (!readSource(source) || source.length > 60)) return "Choose what to connect from the list.";
   if (source?.startsWith("food:") && unit === "PHP") return "The Food log counts days, so use a unit such as days.";
+  if (source?.startsWith("savings:") && unit !== "PHP") return "Savings are in pesos, so use the unit PHP.";
 }
 const isPeriod = (value: string): value is Period => ["week", "month", "quarter"].includes(value);
 

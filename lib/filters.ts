@@ -2,13 +2,14 @@ import type { Category } from "./budget.ts";
 import { formatDate, parsePeso, peso } from "./format.ts";
 import { addDays, isDate, periodStart } from "./progress.ts";
 
-// the filters of the expense table and the food log, saved in the URL as "amount.above.500"
+// the filters of the expense table, the income table, and the food log, saved in the URL as "amount.above.500"
 
 const textOperators = { contains: "contains", without: "does not contain", is: "is", not: "is not", starts: "starts with", ends: "ends with" } as const;
 const numberOperators = { is: "=", not: "≠", above: ">", below: "<", least: "≥", most: "≤" } as const;
 export const operators = {
   date: { in: "is in", on: "is", before: "is before", after: "is after", until: "is on or before", from: "is on or after", between: "is between", empty: "is empty" },
   expense: textOperators,
+  work: textOperators,
   amount: numberOperators,
   category: { is: "is", not: "is not" },
   meal: { is: "is", not: "is not" },
@@ -17,9 +18,9 @@ export const operators = {
   items: { is: "has any of", all: "has all of", not: "has none of" },
 } as const;
 export type Property = keyof typeof operators;
-export type Table = "expense" | "food";
-export const columns: Record<Table, Property[]> = { expense: ["date", "expense", "amount", "category"], food: ["date", "meal", "dish", "rice", "items"] };
-export const propertyNames: Record<Property, string> = { date: "Date", expense: "Expense", amount: "Amount", category: "Category", meal: "Meal", dish: "Dish", rice: "Rice", items: "What is in it" };
+export type Table = "expense" | "income" | "food";
+export const columns: Record<Table, Property[]> = { expense: ["date", "expense", "amount", "category"], income: ["date", "work", "amount", "category"], food: ["date", "meal", "dish", "rice", "items"] };
+export const propertyNames: Record<Property, string> = { date: "Date", expense: "Expense", work: "Work", amount: "Amount", category: "Category", meal: "Meal", dish: "Dish", rice: "Rice", items: "What is in it" };
 
 // the value of "is in" can also be a month, such as 2027-01, or a year
 export const periods = { today: "Today", "this-week": "This week", "last-week": "Last week", "this-month": "This month", "last-month": "Last month", "this-year": "This year", "last-year": "Last year" } as const;
@@ -29,6 +30,8 @@ export type Filter = { property: Property; operator: string; value: string };
 export type FilterSet = { filters: Filter[]; any: boolean };
 
 export const startFilters: FilterSet = { filters: [{ property: "date", operator: "in", value: "this-month" }], any: false };
+// there is pay only a few times a month, so the income table starts with the whole year
+export const startIncome: FilterSet = { filters: [{ property: "date", operator: "in", value: "this-year" }], any: false };
 export const monthFilter = (month: string): FilterSet => ({ filters: [{ property: "date", operator: "in", value: month }], any: false });
 
 // no filters at all is written as "none", because an address without filters shows the last ones used
@@ -73,6 +76,9 @@ export function onlyMonth({ filters }: FilterSet, today: string) {
   return dates && dates.from.endsWith("-01") && dates.to === lastDay(dates.from.slice(0, 7)) ? dates.from.slice(0, 7) : null;
 }
 
+// income can be compared with expenses only when no other column has a filter
+export const onlyDates = ({ filters }: FilterSet) => filters.filter(isReady).every((f) => f.property === "date");
+
 const day = (date: string) => formatDate(date, { month: "short", day: "numeric", year: "numeric" });
 
 // "This month", "December 2026", or "2026"
@@ -87,7 +93,7 @@ export function filterText(filter: Filter, categories: Category[]) {
   if (property === "date") return operator === "empty" ? "Date is empty" : operator === "in" ? `Date: ${periodText(value)}` : operator === "on" ? `Date: ${day(value)}` : operator === "between" ? `Date: ${value.split("~").map(day).join(" to ")}` : `Date ${words} ${day(value)}`;
   if (property === "amount") return `Amount ${words} ${peso(parsePeso(value))}`;
   if (property === "rice") return `Rice ${words} ${value.trim()}`;
-  if (property === "expense" || property === "dish") return operator === "contains" ? `${name}: ${value}` : `${name} ${words} ${value}`;
+  if (property === "expense" || property === "work" || property === "dish") return operator === "contains" ? `${name}: ${value}` : `${name} ${words} ${value}`;
   if (property === "items") return `Has ${operator === "not" ? "no " : ""}${value.split(",").map((item) => item.split(": ").at(-1)).join(operator === "all" ? " and " : " or ")}`;
   const names = value.split(",").map((id) => (property === "meal" ? id : categories.find((c) => c.id === Number(id))?.name ?? "Deleted"));
   return `${name}${operator === "not" ? " is not" : ":"} ${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ""}`;

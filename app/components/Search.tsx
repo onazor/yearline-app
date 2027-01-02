@@ -28,7 +28,7 @@ export function Search({ goals, year }: { goals: GoalLink[]; year: number }) {
   const isPlace = words.length > 0 && words.length === (typedYear ? 1 : 0) + (typedQuarter ? 1 : 0);
   const place = { href: `/${typedYear ?? year}${typedQuarter ? `/${typedQuarter}` : ""}`, title: `Go to ${typedQuarter ? `${typedQuarter.toUpperCase()} ` : ""}${typedYear ?? year}`, year: null };
   const found = words.length ? goals.filter((g) => words.every((w) => `${g.title} ${g.year}`.toLowerCase().includes(w))) : [];
-  const pages = [{ href: "/expenses", title: "Expenses", year: null }, { href: "/expenses/budget", title: "Budget", year: null }].filter((p) => words.length === 1 && words[0].length > 2 && p.title.toLowerCase().startsWith(words[0]));
+  const pages = [{ href: "/expenses", title: "Expenses", year: null }, { href: "/expenses/budget", title: "Budget", year: null }, { href: "/income", title: "Income", year: null }].filter((p) => words.length === 1 && words[0].length > 2 && p.title.toLowerCase().startsWith(words[0]));
   const results = [...(isPlace ? [place] : []), ...pages, ...found.map((g) => ({ href: `/goals/${g.id}`, title: g.title, year: g.year }))].slice(0, 8);
 
   function open(href: string) {

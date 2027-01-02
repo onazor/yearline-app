@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { deleteLog, reopenLog } from "@/app/actions";
 import { amountText, formatDate } from "@/lib/format";
-import { sourceNames } from "@/lib/goal-source";
+import { sourceNames, sourcePages } from "@/lib/goal-source";
 import type { Log, Step } from "@/lib/goals";
 import { Cover, Description } from "./Cover";
 import { ErrorText } from "./ErrorText";
@@ -28,7 +28,7 @@ export function LogRow({ log, goal, showTitle, name, idea }: { log: Log; goal: L
     <li className="-mx-2 flex items-center gap-3 rounded-md px-2 py-0.5 text-sm hover:bg-sidebar">
       <span className="w-24 shrink-0 leading-6 text-muted">{formatDate(log.date)}</span>
       <span className="min-w-0 flex-1 text-base leading-6 wrap-anywhere">{goal.unit === "PHP" && `${amountText(log.amount, goal.unit)}, `}{log.note}</span>
-      <Link href={`/${goal.source}?filter=date.on.${log.date}`} aria-label={`${sourceNames[goal.source]}, ${formatDate(log.date)}`} className="link shrink-0">{sourceNames[goal.source]}</Link>
+      <Link href={`${sourcePages[goal.source]}?filter=date.${goal.source === "savings" ? `in.${log.date.slice(0, 7)}` : `on.${log.date}`}`} aria-label={`${sourceNames[goal.source]}, ${formatDate(log.date)}`} className="link shrink-0">{goal.source === "savings" ? "Income" : sourceNames[goal.source]}</Link>
     </li>
   );
 
