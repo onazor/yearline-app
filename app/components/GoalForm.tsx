@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createGoal, deleteGoal, updateGoal } from "@/app/actions";
+import { itemName, withOwn } from "@/lib/food";
 import type { Goal } from "@/lib/goals";
 import { amountText, parseAmount } from "@/lib/format";
 import { periodStarts, startOptions, type Period } from "@/lib/progress";
@@ -17,7 +18,7 @@ const types = [["repeating", "Reach a number", "Such as 12 runs a month"], ["ste
 const statuses = [["active", "Active"], ["done", "Done"], ["paused", "Paused"], ["dropped", "Dropped"]];
 
 // creates a goal, or edits the given one
-export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: number; now: string }) {
+export function GoalForm({ goal, year: firstYear, now, foodWords, expenseCategories }: { goal?: Goal; year: number; now: string; foodWords: string[]; expenseCategories: { id: number; name: string }[] }) {
   const router = useRouter();
   const { error, pending, save } = useSave();
   const [year, setYear] = useState(firstYear);
@@ -29,6 +30,7 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
   const [unit, setUnit] = useState("");
   const [finishBy, setFinishBy] = useState("");
   const [chosenStart, setChosenStart] = useState("");
+  const [source, setSource] = useState(goal?.source ?? "");
   const [confirming, setConfirming] = useState(false);
 
   const isYear = year >= 2000 && year <= 2099;
@@ -37,6 +39,13 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
   // a target for the whole year always starts on its first day
   const start = per === "year" ? starts[0] : (options.find((o) => o.start === chosenStart) ?? options[0])?.start;
   const total = parseAmount(amount) * (per === "year" ? 1 : starts.filter((s) => s >= start).length);
+
+  const sourceGroups: [string, [string, string][]][] = [
+    ...withOwn(foodWords).map(([group, words]): [string, [string, string][]] => [`Food log: ${group}`, words.map((item) => [`food:${item}`, itemName(item)])]),
+    ["Expenses", expenseCategories.map((c) => [`expenses:${c.id}`, c.name])],
+  ];
+  // the chosen one stays in the list when it cannot be loaded or was deleted
+  const isMissing = !!goal?.source && !sourceGroups.some(([, options]) => options.some(([value]) => value === goal.source));
 
   function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,6 +122,19 @@ export function GoalForm({ goal, year: firstYear, now }: { goal?: Goal; year: nu
           </div>
         )}
       </>}
+      {type === "repeating" && (
+        <div className="form-row">
+          <label htmlFor="source" className="form-label">Counts from</label>
+          <div>
+            <select id="source" name="source" value={source} onChange={(e) => setSource(e.target.value)} className="field sm:max-w-72">
+              <option value="">Logs on the goal page</option>
+              {isMissing && <option value={goal.source!}>What is connected now</option>}
+              {sourceGroups.map(([group, options]) => <optgroup key={group} label={group}>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</optgroup>)}
+            </select>
+            <p className="mt-2 text-sm text-muted">{source.startsWith("food:") ? "Each day with this in your Food log counts as 1." : source ? "With the unit PHP, the amounts are added up. With any other unit, each day with an expense counts as 1." : "Connect this goal to your Food log or Expenses, and it counts by itself."}</p>
+          </div>
+        </div>
+      )}
       {!goal && type === "steps" && (
         <div role="radiogroup" aria-labelledby="finish-label" className="form-row">
           <span id="finish-label" className="form-label">Finish by</span>

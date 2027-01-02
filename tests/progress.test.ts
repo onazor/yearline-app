@@ -124,8 +124,11 @@ describe("repeating goals", () => {
 
   test("weekly logs count in the week, month, and quarter of the Monday", () => {
     const results = periodResults(2027, "week", [from(4)], [log("2027-01-01"), log("2027-01-03"), log("2027-01-04"), log("2027-04-01")]);
-    expect(addUp(results).total).toBe(2);
-    expect(inQuarter(results, 1).total).toBe(2);
+    // January 1 to 3 is a short week without a target
+    expect(results[0]).toMatchObject({ start: "2027-01-01", end: "2027-01-03", total: 2, target: 0, met: false });
+    expect(addUp(results)).toMatchObject({ total: 4, periods: 52 });
+    expect(inQuarter(results, 1).total).toBe(4);
+    expect(periodResults(2024, "week", [from(4)], [])[0].start).toBe("2024-01-01");
     expect(results.find((r) => r.start === "2027-03-29")).toMatchObject({ month: 3, quarter: 1, total: 1 });
     expect(addUp(results).target).toBe(52 * 4);
   });
@@ -139,7 +142,7 @@ describe("repeating goals", () => {
   test("months add up their weeks, and months of a quarterly goal have no target", () => {
     const weekLogs = [log("2027-01-02"), log("2027-01-05"), log("2027-02-01")];
     const weeks = periodResults(2027, "week", [from(4)], weekLogs);
-    expect(monthSummary(weeks, weekLogs, "week", 1)).toEqual({ total: 1, target: 16, periodsMet: 0, periods: 4, logCount: 1 });
+    expect(monthSummary(weeks, weekLogs, "week", 1)).toEqual({ total: 2, target: 16, periodsMet: 0, periods: 4, logCount: 2 });
     const hikes = [log("2027-02-10"), log("2027-02-20"), log("2027-03-05")];
     const quarters = periodResults(2027, "quarter", [from(2)], hikes);
     expect(monthSummary(quarters, hikes, "quarter", 2)).toMatchObject({ total: 2, target: 0, logCount: 2 });

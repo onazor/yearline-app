@@ -16,6 +16,7 @@ import { QuickLog } from "./components/QuickLog";
 import { StepCheckbox } from "./components/StepCheckbox";
 import { StatusTag } from "./components/StatusTag";
 import { TodaySummary } from "./components/TodaySummary";
+import { SourceButton } from "./components/SourceButton";
 import { WrappedLink } from "./components/WrappedLink";
 
 export default async function Home() {
@@ -52,7 +53,7 @@ async function Today({ profile, jobs }: { profile: ProfileInfo; jobs: Job[] }) {
     return { goal, step, subs, toTick, visible: show(step) || dueSubs.length > 0 };
   })).filter((s) => s.visible);
 
-  const latestLogs = active.flatMap((goal) => goal.logs.map((log) => ({ goal, log }))).sort((a, b) => b.log.id - a.log.id).slice(0, 5);
+  const latestLogs = active.flatMap((goal) => goal.logs.filter((log) => log.id > 0).map((log) => ({ goal, log }))).sort((a, b) => b.log.id - a.log.id).slice(0, 5);
 
   // before the first goals start, Home is for planning them
   if (!active.length) {
@@ -132,7 +133,7 @@ function daysLeft(goal: Goal, now: string) {
 function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
   const period = goal.period as Period;
   const results = periodResults(goal.year, period, goal.targets, goal.logs);
-  const current = results.find((r) => r.start === periodStart(now, period));
+  const current = results.find((r) => r.start <= now && now <= r.end);
   // a target for the whole year shows the progress of the year
   const yearly = isYearly(goal.targets);
   const shown = yearly ? addUp(results) : current;
@@ -152,7 +153,7 @@ function RepeatingGoal({ goal, now }: { goal: Goal; now: string }) {
           {shown && shown.target > 0 && <ProgressBar share={shown.total / shown.target} className="mt-1.5 max-w-60" />}
         </div>
       </div>
-      <QuickLog goal={log} newest={newestLog(goal)} canLogToday />
+      {log.source ? <SourceButton kind={log.source} /> : <QuickLog goal={log} newest={newestLog(goal)} canLogToday />}
     </li>
   );
 }

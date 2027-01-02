@@ -24,6 +24,7 @@ Vercel runs the app and Turso holds the database. Every push to `main` goes onli
 
 - `lib/schema.ts`: tables. Ask before adding a table.
 - `lib/expense-schema.ts`, `lib/expenses-db.ts`, `drizzle-expenses`: the separate database for expenses. The goals must keep working without it, so never read it in the layout or on a goal page. Home reads it for its summary, and shows a short message when that fails.
+- `lib/goal-source.ts`: goals that count by themselves from the Food log or the expenses (`goals.source`). `findGoals` adds what it finds as logs with negative ids, so all pages count them, but they are never stored. A day counts once, also with a log of its own. Goals in PHP add up expense amounts. Use `log.id > 0` where a log must be changed or undone.
 - `lib/filters.ts` and `app/components/TableFilters.tsx`: the filters of the expense table and the food log
 - `lib/budget.ts` and `lib/expenses.ts`: rules for limits, and the queries for expenses
 - `lib/expense-import.ts` and `scripts/import-expenses.ts`: import of a CSV export from Notion
@@ -65,7 +66,7 @@ Totals, yearly and quarterly targets, and status are always calculated, never st
 - A target for the whole year is saved as an even share for each period, so 6 books a year is 0.5 a month (`isYearly`). It is shown as "6 books per year", without months met. `periodResults` turns the shares into whole numbers (0, 1, 0, 1), so no target has decimals and the year always adds up. For goals shown as a list, the form asks only for the total of the year (`YearTargetForm`).
 - A list with a target for the whole year has no even split per quarter (`followsPlan`). The target of a quarter is what was finished in it plus what is still planned for it (`planResults`), and "Behind" uses the same numbers. The year keeps its own target, and the rest shows as "2 books not planned yet". On the pages, use `goalResults` for quarters and `yearResult` for the year.
 - A target of 0 means no target. Pausing a goal adds a 0 target from the next period, and resuming adds the old target back. These periods are not counted as missed.
-- Weeks start on Monday and belong to the month, quarter, and year of that Monday. Logs from January 1 to 3, 2027 are shown but not counted for weekly goals.
+- Weeks start on Monday and belong to the month, quarter, and year of that Monday. The days before the first Monday are a short week without a target. They count for the month, quarter, and year, but not as a week to meet.
 - Weekly goals accept logs until the Sunday of their last week. For 2027 this is January 2, 2028, and those logs show only in 2027.
 - Repeating goals are behind when the total so far is less than the target of all finished periods. Logs in the current period can help, but never make a goal behind.
 - Each top-level step counts equally. A step with sub-steps counts by the share of its sub-steps that are done, and it is done when they all are. Sub-steps are one level deep only.

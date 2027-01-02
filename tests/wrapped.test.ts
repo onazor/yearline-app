@@ -13,7 +13,7 @@ const spent = [
 ];
 const step = (id: number, title: string, doneDate: string | null, droppedDate: string | null = null) => ({ id, goalId: 1, parentId: null, title, link: "", image: "", description: "", previewLink: "", location: "", review: "", plannedQuarter: null, dueDate: null, doneDate, droppedDate, sortOrder: 0 });
 const log = (id: number, date: string, amount: number) => ({ id, goalId: 1, stepId: null, date, amount, note: "", link: "" });
-const goal = (values: Partial<GoalRow>): GoalRow => ({ id: 1, year: 2027, category: "Career", title: "Goal", type: "steps", unit: null, period: null, status: "active", notes: "", finishBy: null, sortOrder: 0, targets: [], steps: [], logs: [], isDone: false, hasPlaces: false, ...values });
+const goal = (values: Partial<GoalRow>): GoalRow => ({ id: 1, year: 2027, category: "Career", title: "Goal", type: "steps", unit: null, period: null, status: "active", notes: "", finishBy: null, source: null, sortOrder: 0, targets: [], steps: [], logs: [], isDone: false, hasPlaces: false, ...values });
 
 test("the spending of a year", () => {
   const facts = moneyFacts(spent, 2027, "2027-02-28", 3000)!;

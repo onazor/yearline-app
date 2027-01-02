@@ -64,6 +64,13 @@
       "when": 1798645361538,
       "tag": "0008_loose_wolverine",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798886454592,
+      "tag": "0009_chubby_sugar_man",
+      "breakpoints": true
     }
   ]
 }

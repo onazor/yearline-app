@@ -118,16 +118,18 @@ export function resumeTargets(year: number, period: Period, targets: Target[], t
 // 12 times 1/12 can be 0.9999999 on a computer, so add a little before rounding down
 export const wholePart = (n: number) => Math.floor(n + 1e-6);
 
-// one result for each period of the year, logs outside those periods are not counted
+// one result for each period of the year, logs outside those periods are not counted. The days before the first Monday are a short week, which counts for the year but has no target
 export function periodResults(year: number, period: Period, targets: Target[], logs: Log[]): PeriodResult[] {
   let planned = 0;
-  return periodStarts(year, period).map((start) => {
+  const starts = periodStarts(year, period);
+  const newYear = `${year}-01-01`;
+  return [...(starts[0] > newYear ? [newYear] : []), ...starts].map((start) => {
     const end = addDays(nextPeriodStart(start, period), -1);
     const periodLogs = logs.filter((l) => l.date >= start && l.date <= end);
     const total = sum(periodLogs.map((l) => l.amount));
     // nobody reads half a book, so 0.5 a month becomes 0, 1, 0, 1, and the year still adds up to 6
     const before = wholePart(planned);
-    planned += targetOn(targets, start);
+    planned += start < starts[0] ? 0 : targetOn(targets, start);
     const target = wholePart(planned) - before;
     return { start, end, month: monthOf(start), quarter: quarterOf(start), total, target, met: target > 0 && total >= target, logCount: periodLogs.length };
   });

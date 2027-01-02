@@ -359,3 +359,37 @@ test("the first week of the year starts on January 1 and has no targets", async 
   await page.getByRole("link", { name: "Week after" }).click();
   await expect(page.locator("main")).toContainText("Jan 4 to Jan 10, 2027");
 });
+
+test("a goal connected to the Food log counts by itself", async ({ page }) => {
+  await page.goto("/goals/13");
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("0 of 208 days this year");
+  await page.getByRole("link", { name: "Connect" }).click();
+  await page.getByLabel("Counts from").selectOption({ label: "Fruit" });
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "Save goal" }).click();
+  // the fruits of the other tests count too, and January 1 to 3 is a short week
+  const progress = page.getByRole("region", { name: "Progress" });
+  await expect(progress).toContainText("2 of 208 days this year");
+  await expect(progress).toContainText("Food log, Fruit");
+  const logs = page.getByRole("region", { name: "Logs", exact: true });
+  await expect(logs).toContainText("Jan 1 to Jan 3");
+  await expect(logs.getByRole("listitem").filter({ hasText: "Papaya" }).last()).toContainText("Sat, Jan 2");
+  await expect(logs.getByRole("button")).toHaveCount(0);
+  // the page has no title for a moment after saving
+  await expect(page).toHaveTitle(/fruit/);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  // two fruits on one day are one day
+  await progress.getByRole("link", { name: "Log food" }).click();
+  await page.getByLabel("Date, new entry").fill("2027-01-14");
+  await add(page, "Fruits", "Mango");
+  await add(page, "Snack", "Banana");
+  await page.goto("/");
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Eat at least one type of fruit" }) });
+  await expect(row).toContainText("2 of 4 days");
+  await expect(row.getByRole("link", { name: "Log food" })).toBeVisible();
+  await page.goto("/goals/13?q=1");
+  await expect(progress).toContainText("3 of 208 days this year");
+  await logs.getByRole("link", { name: "Food log, Thu, Jan 14" }).click();
+  await expect(page.locator("main")).toContainText("2 entries on 1 day");
+});

@@ -40,15 +40,15 @@ test("savings uses an amount and accepts negative numbers", async ({ page }) => 
   }
 });
 
-test("a log before the first counted week is shown but not counted", async ({ page }) => {
+test("a log before the first Monday counts for the year", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Eat at least one type of fruit" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Eat at least one type of fruit");
   await page.getByRole("button", { name: "Details, Eat at least one type of fruit" }).click();
   await page.getByLabel("Date").fill("2027-01-02");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("Before the first counted week");
-  await expect(page.getByRole("region", { name: "Progress" })).toContainText("0 of 208 days this year");
+  await expect(page.getByRole("region", { name: "Logs", exact: true })).toContainText("Jan 1 to Jan 3");
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("1 of 208 days this year");
 });
 
 test("log a day in one tap, then write what was eaten", async ({ page }) => {

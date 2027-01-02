@@ -14,6 +14,8 @@ export const goals = sqliteTable("goals", {
   // unit and period are only used by repeating goals
   unit: text("unit"),
   period: text("period", { enum: ["week", "month", "quarter"] }),
+  // where a repeating goal counts from, such as "food:Fruit", see lib/goal-source.ts. Empty means its own logs
+  source: text("source"),
   status: text("status", { enum: ["active", "done", "paused", "dropped"] }).notNull().default("active"),
   notes: text("notes").notNull().default(""),
   // the quarter in which a steps goal should be finished, or null for the end of the year

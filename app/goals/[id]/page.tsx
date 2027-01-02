@@ -11,13 +11,16 @@ import { LogRow } from "@/app/components/LogRow";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { QuickLog } from "@/app/components/QuickLog";
 import { RestoreStep } from "@/app/components/RestoreStep";
+import { SourceButton } from "@/app/components/SourceButton";
 import { StepList } from "@/app/components/StepList";
 import { StatusTag } from "@/app/components/StatusTag";
 import { DeleteTarget, TargetForm, YearTargetForm } from "@/app/components/TargetForm";
 import { requireLogin } from "@/lib/auth";
+import { findCategories } from "@/lib/expenses";
 import { amountText, formatDate, formatNumber, fullDate, periodName, resultText, targetText, unitFor } from "@/lib/format";
+import { readSource, sourceText } from "@/lib/goal-source";
 import { findGoals, followsPlan, goalResults, isList, logGoal, newestLog, notPlanned, statusText, yearResult, yearTotal, type Goal } from "@/lib/goals";
-import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStart, quarterMonths, quarterOf, startOptions, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps } from "@/lib/progress";
+import { addUp, behindBy, finishedDate, isYearly, logDateRange, logQuarter, periodStarts, quarterMonths, quarterOf, startOptions, stepDoneDate, stepQuarter, stepsProgress, targetOn, today, topSteps } from "@/lib/progress";
 import { goals } from "@/lib/schema";
 
 // used by the page and its title, so both check the login
@@ -37,11 +40,14 @@ export default async function GoalPage({ params, searchParams }: PageProps<"/goa
   const q = Number((await searchParams).q);
   const quarter = [1, 2, 3, 4].includes(q) ? q : null;
 
+  const source = readSource(goal.source);
+  const sourceName = source && sourceText(source, source.kind === "expenses" ? await findCategories().catch(() => []) : []);
+
   return (
     <div className="page">
       <p className="text-sm text-muted"><Link href={`/${goal.year}`} className="link">{goal.year}</Link></p>
       <div className="flex items-start justify-between gap-4"><h1>{goal.title}</h1><Link href={`/goals/${goal.id}/edit`} aria-label="Edit goal" className="link">Edit</Link></div>
-      {goal.type === "repeating" ? <Repeating goal={goal} quarter={quarter} /> : <Steps goal={goal} quarter={quarter} />}
+      {goal.type === "repeating" ? <Repeating goal={goal} quarter={quarter} sourceName={sourceName} /> : <Steps goal={goal} quarter={quarter} />}
     </div>
   );
 }
@@ -72,7 +78,7 @@ function QuarterTabs({ goal, quarter }: { goal: Goal; quarter: number | null }) 
   );
 }
 
-function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
+function Repeating({ goal, quarter, sourceName }: { goal: Goal; quarter: number | null; sourceName: string | null }) {
   const now = today();
   const period = goal.period!;
   const unit = goal.unit!;
@@ -81,29 +87,30 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
   const list = isList(goal);
   const unplanned = notPlanned(goal);
   const yearly = isYearly(goal.targets);
-  const target = targetOn(goal.targets, now > results[0].start ? now : results[0].start);
+  const firstDay = periodStarts(goal.year, period)[0];
+  const target = targetOn(goal.targets, now > firstDay ? now : firstDay);
   // a target is not in use when the next one starts by the first counted day
-  const inUse = goal.targets.filter((t, i) => !goal.targets[i + 1] || goal.targets[i + 1].startDate > results[0].start);
+  const inUse = goal.targets.filter((t, i) => !goal.targets[i + 1] || goal.targets[i + 1].startDate > firstDay);
   const finished = results.filter((r) => r.end < now);
   const behind = behindBy(results, now);
   const planned = addUp(finished).target;
-  const current = results.find((r) => r.start === periodStart(now, period));
+  const current = results.find((r) => r.start <= now && now <= r.end);
   const range = logDateRange(goal.year, period);
   const logs = goal.logs.filter((l) => !quarter || logQuarter(l.date, goal.year, period) === quarter);
 
   const form = logGoal(goal, now);
 
   // the logs of each week, month, or quarter, newest first, and older ones are closed after about ten logs
-  const groups = [...new Set(logs.map((l) => periodStart(l.date, period)))].sort().reverse().map((start) => ({ start, result: results.find((r) => r.start === start), logs: logs.filter((l) => periodStart(l.date, period) === start) }));
-  const isShown = (start: string) => logs.filter((l) => periodStart(l.date, period) > start).length < 10;
-  const older = groups.filter((g) => !isShown(g.start));
+  const groups = results.toReversed().map((result) => ({ result, logs: logs.filter((l) => l.date >= result.start && l.date <= result.end) })).filter((g) => g.logs.length);
+  const isShown = ({ result }: (typeof groups)[number]) => logs.filter((l) => l.date > result.end).length < 10;
+  const older = groups.filter((g) => !isShown(g));
   const olderCount = older.flatMap((g) => g.logs).length;
 
-  const logGroup = ({ start, result, logs }: (typeof groups)[number]) => (
-    <li key={start} className="row py-3">
+  const logGroup = ({ result, logs }: (typeof groups)[number]) => (
+    <li key={result.start} className="row py-3">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-        <h3 className="font-semibold">{!result ? "Before the first counted week" : result === current ? <>This {period}<span className="ml-2 text-sm font-normal text-muted">{periodName(result, period)}</span></> : periodName(result, period)}</h3>
-        {result && <p className={`text-sm ${result.met && !yearly ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{resultText(yearly ? { ...result, target: 0 } : result, unit)}{result.met && !yearly && ", achieved"}</p>}
+        <h3 className="font-semibold">{result === current ? <>This {period}<span className="ml-2 text-sm font-normal text-muted">{periodName(result, period)}</span></> : periodName(result, period)}</h3>
+        <p className={`text-sm ${result.met && !yearly ? "rounded-full bg-(--tag-green) px-2 leading-6 text-(--tag-green-ink)" : "text-muted"}`}>{resultText(yearly ? { ...result, target: 0 } : result, unit)}{result.met && !yearly && ", achieved"}</p>
       </div>
       <ul>{logs.map((log) => <LogRow key={log.id} log={log} goal={form} />)}</ul>
     </li>
@@ -121,7 +128,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
           {current && !yearly && <Amount text={`${resultText(current, unit)} this ${period}`} share={current.target > 0 ? current.total / current.target : null} />}
           <Amount text={`${resultText(year, unit)} this year`} share={year.target > 0 ? year.total / year.target : null}>{!yearly && <span className="text-muted">, {year.periodsMet} of {year.periods} {period}s met</span>}</Amount>
         </div>
-        <div className="mt-4">{now >= range.from ? <QuickLog left goal={logGoal(goal, now)} newest={newestLog(goal)} canLogToday={now <= range.to} /> : <div className="flex flex-wrap items-center gap-x-3 text-sm"><button disabled className="button min-w-14 bg-hover">{unit === "PHP" ? "Log" : "+1"}</button><span className="text-muted">Opens on {formatDate(range.from, { month: "long", day: "numeric", year: "numeric" })}</span></div>}</div>
+        <div className="mt-4">{form.source ? <SourceButton left kind={form.source} /> : now >= range.from ? <QuickLog left goal={form} newest={newestLog(goal)} canLogToday={now <= range.to} /> : <div className="flex flex-wrap items-center gap-x-3 text-sm"><button disabled className="button min-w-14 bg-hover">{unit === "PHP" ? "Log" : "+1"}</button><span className="text-muted">Opens on {formatDate(range.from, { month: "long", day: "numeric", year: "numeric" })}</span></div>}</div>
         <dl className="mt-4 border-t border-line pt-2">
           <Property name="Target">
             <details>
@@ -139,6 +146,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
               </div>
             </details>
           </Property>
+          <Property name="Counts from"><span className="-my-3 flex min-h-11 flex-wrap items-center desk:-my-1 desk:min-h-7">{sourceName ?? "Logs on this page"} <Link href={`/goals/${goal.id}/edit#source`} className="link ml-1">{sourceName ? "Change" : "Connect"}</Link></span></Property>
           {unplanned > 0 && <Property name="Planning">{amountText(unplanned, unit)} not planned yet</Property>}
           {goal.notes && <Property name="Notes"><span className="whitespace-pre-wrap">{goal.notes}</span></Property>}
         </dl>
@@ -163,7 +171,7 @@ function Repeating({ goal, quarter }: { goal: Goal; quarter: number | null }) {
         <section aria-label="Logs" className="mt-10">
           <h2 className="mb-2">{quarter ? `Logs in Q${quarter}` : "All logs"}</h2>
           {!logs.length && <p className="text-muted">No entries yet.</p>}
-          <ul>{groups.filter((g) => isShown(g.start)).map(logGroup)}</ul>
+          <ul>{groups.filter(isShown).map(logGroup)}</ul>
           {olderCount > 0 && <details><summary className="toggle list-item content-center">Show {olderCount} older {olderCount === 1 ? "log" : "logs"}</summary><ul>{older.map(logGroup)}</ul></details>}
         </section>
 

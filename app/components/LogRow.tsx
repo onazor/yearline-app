@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { deleteLog, reopenLog } from "@/app/actions";
 import { amountText, formatDate } from "@/lib/format";
+import { sourceNames } from "@/lib/goal-source";
 import type { Log, Step } from "@/lib/goals";
 import { Cover, Description } from "./Cover";
 import { ErrorText } from "./ErrorText";
@@ -20,6 +22,15 @@ export function LogRow({ log, goal, showTitle, name, idea }: { log: Log; goal: L
   const inList = !name && !showTitle;
 
   const close = () => setEditing(false);
+
+  // a negative id is an entry of the section that this goal is connected to, so it can only be changed there
+  if (log.id < 0 && goal.source) return (
+    <li className="-mx-2 flex items-center gap-3 rounded-md px-2 py-0.5 text-sm hover:bg-sidebar">
+      <span className="w-24 shrink-0 leading-6 text-muted">{formatDate(log.date)}</span>
+      <span className="min-w-0 flex-1 text-base leading-6 wrap-anywhere">{goal.unit === "PHP" && `${amountText(log.amount, goal.unit)}, `}{log.note}</span>
+      <Link href={`/${goal.source}?filter=date.on.${log.date}`} aria-label={`${sourceNames[goal.source]}, ${formatDate(log.date)}`} className="link shrink-0">{sourceNames[goal.source]}</Link>
+    </li>
+  );
 
   return (
     <li className={`group flex flex-wrap items-center justify-between ${name ? "gap-x-2.5 py-0.5" : inList ? "-mx-2 gap-x-3 rounded-md px-2 py-0.5 hover:bg-sidebar" : "row gap-x-3 py-1 lg:px-2"}`}>

@@ -7,6 +7,7 @@ import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, fullDate, parseAmount } from "@/lib/format";
 import { countsDays, countsPlaces, findGoals } from "@/lib/goals";
+import { readSource } from "@/lib/goal-source";
 import { isDate, lastTarget, logDateRange, logQuarter, pauseTargets, periodStarts, resumeTargets, stepShare, subSteps, today, topSteps, type Period } from "@/lib/progress";
 import { categories, goals, logs, reviews, steps, targets } from "@/lib/schema";
 
@@ -169,6 +170,11 @@ export async function moveStep(id: number, by: -1 | 1) {
 }
 
 const isCategory = (value: string): value is (typeof categories)[number] => categories.some((c) => c === value);
+// food has no amounts in pesos
+function sourceError(source: string | null, unit: string | null) {
+  if (source && (!readSource(source) || source.length > 60)) return "Choose what to connect from the list.";
+  if (source?.startsWith("food:") && unit === "PHP") return "The Food log counts days, so use a unit such as days.";
+}
 const isPeriod = (value: string): value is Period => ["week", "month", "quarter"].includes(value);
 
 export async function createGoal(form: FormData): Promise<{ id: number } | { error: string }> {
@@ -192,10 +198,13 @@ export async function createGoal(form: FormData): Promise<{ id: number } | { err
   if (type === "repeating" && !(amount > 0 && Number.isFinite(amount))) return { error: "Enter a target above 0." };
   if (type === "repeating" && (!isPeriod(period) || !periodStarts(year, period).includes(startDate))) return { error: "Choose when the target starts." };
   if (finishBy && ![1, 2, 3].includes(finishBy)) return { error: "Choose Q1 to Q4." };
+  const source = type === "repeating" ? text(form, "source") || null : null;
+  const badSource = sourceError(source, unit);
+  if (badSource) return { error: badSource };
 
   const id = await db.transaction(async (tx) => {
     const [last] = await tx.select({ sortOrder: max(goals.sortOrder) }).from(goals).where(eq(goals.year, year));
-    const [goal] = await tx.insert(goals).values({ year, title, category, type, notes: text(form, "notes"), sortOrder: (last.sortOrder ?? -1) + 1, ...(type === "repeating" ? { unit, period: period as Period } : { finishBy }) }).returning();
+    const [goal] = await tx.insert(goals).values({ year, title, category, type, notes: text(form, "notes"), sortOrder: (last.sortOrder ?? -1) + 1, ...(type === "repeating" ? { unit, period: period as Period, source } : { finishBy }) }).returning();
     if (type === "repeating") await tx.insert(targets).values({ goalId: goal.id, startDate, amount });
     return goal.id;
   });
@@ -216,6 +225,10 @@ export async function updateGoal(id: number, form: FormData) {
   if (!["active", "done", "paused", "dropped"].includes(status)) return "Choose a status.";
   if (goal.period && !unit) return "Enter a unit, such as runs.";
 
+  const source = goal.period ? text(form, "source") || null : null;
+  const badSource = sourceError(source, unit);
+  if (badSource) return badSource;
+
   const rows = goal.targets.map(({ startDate, amount }) => ({ startDate, amount }));
   let newTargets: typeof rows | null = rows;
   if (goal.period && status === "paused" && goal.status !== "paused") newTargets = pauseTargets(goal.year, goal.period, rows, today());
@@ -223,7 +236,7 @@ export async function updateGoal(id: number, form: FormData) {
   if (!newTargets) return "This goal has not started yet, so it cannot be paused. You can drop it, or change when its target starts.";
 
   await db.transaction(async (tx) => {
-    await tx.update(goals).set({ title, category, status, unit, notes: text(form, "notes") }).where(eq(goals.id, id));
+    await tx.update(goals).set({ title, category, status, unit, source, notes: text(form, "notes") }).where(eq(goals.id, id));
     if (newTargets === rows) return;
     await tx.delete(targets).where(eq(targets.goalId, id));
     await tx.insert(targets).values(newTargets.map((t) => ({ ...t, goalId: id })));
@@ -301,8 +314,8 @@ export async function bringForward(year: number, form: FormData) {
     const existing = await tx.select().from(goals).where(eq(goals.year, year));
     let sortOrder = Math.max(-1, ...existing.map((g) => g.sortOrder));
     for (const goal of chosen.filter((g) => !existing.some((e) => e.title === g.title))) {
-      const { category, title, type, unit, period, notes } = goal;
-      const [copy] = await tx.insert(goals).values({ year, category, title, type, unit, period, notes, sortOrder: ++sortOrder }).returning();
+      const { category, title, type, unit, period, source, notes } = goal;
+      const [copy] = await tx.insert(goals).values({ year, category, title, type, unit, period, source, notes, sortOrder: ++sortOrder }).returning();
       const target = lastTarget(goal.targets);
       if (target) await tx.insert(targets).values({ goalId: copy.id, startDate: `${year}-01-01`, amount: target.amount });
       // planned quarters and due dates belong to the old year, so they are left empty

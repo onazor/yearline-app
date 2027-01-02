@@ -304,3 +304,27 @@ test("no column runs into the next one in a narrow window with the sidebar open"
     }
   }
 });
+
+test("a goal in pesos adds up the expenses of a category", async ({ page }) => {
+  await page.goto("/expenses");
+  await page.getByLabel("Expense, new expense").fill("Index fund");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("1500");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Travel");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Expense, new expense")).toHaveValue("");
+  await page.goto("/goals/new");
+  await page.getByLabel("Title").fill("Put money aside for trips");
+  await page.getByText("Finance", { exact: true }).click();
+  await page.getByLabel("Target", { exact: true }).fill("2000");
+  await page.getByLabel("Unit").fill("PHP");
+  const source = page.getByLabel("Counts from");
+  await source.selectOption({ label: "Pork" });
+  await page.getByRole("button", { name: "Create goal" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "The Food log counts days" })).toBeVisible();
+  await source.selectOption({ label: "Travel" });
+  await page.getByRole("button", { name: "Create goal" }).click();
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("1,500 of 2,000 PHP this month");
+  await expect(page.getByRole("region", { name: "Progress" })).toContainText("Expenses, Travel");
+});
