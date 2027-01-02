@@ -345,3 +345,17 @@ test("add a meal, and remove a word from the list", async ({ page }) => {
   await items.click();
   await expect(list.getByLabel("Beef")).toBeVisible();
 });
+
+test("the first week of the year starts on January 1 and has no targets", async ({ page }) => {
+  await page.goto("/food");
+  await page.getByLabel("Date, new entry").fill("2027-01-02");
+  await add(page, "Fruits", "Papaya");
+  await page.goto("/food/progress?week=2027-01-02");
+  await expect(page.locator("main")).toContainText("Jan 1 to Jan 3, 2027");
+  await expect(page.locator("main")).toContainText("Logged on 1 of 3 days");
+  await expect(page.locator("main")).toContainText("A short week, because the year starts on January 1. It has no targets.");
+  await expect(page.getByRole("region", { name: "Focus" }).getByRole("listitem").filter({ hasText: "Vegetables" })).toContainText("0 days");
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("link", { name: "Week after" }).click();
+  await expect(page.locator("main")).toContainText("Jan 4 to Jan 10, 2027");
+});

@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test } from "vitest";
-import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, hiddenItems, hiddenKey, isHidden, matchingFood, monthMondays, nextMeal, ownItems, ownMeals, readItems, readMeal, readyHabits, resultWords, searchFood, weekMonth, withOwn, type FoodTarget } from "../lib/food.ts";
+import { allHabits, findItems, foodWeeks, isBalanced, habitMonth, hiddenItems, hiddenKey, isHidden, matchingFood, monthWeeks, nextMeal, ownItems, ownMeals, readItems, readMeal, targetStart, weekDays, readyHabits, resultWords, searchFood, weekMonth, withOwn, type FoodTarget } from "../lib/food.ts";
 import { importFood, readFood } from "../lib/food-import.ts";
 import { filterText, readFilters } from "../lib/filters.ts";
 import * as schema from "../lib/schema.ts";
@@ -89,8 +89,8 @@ test("the form starts with the next meal", () => {
 });
 
 test("a month has the weeks with most of their days in it", () => {
-  expect(monthMondays("2026-12")).toEqual(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
-  expect(monthMondays("2027-01")).toEqual(["2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]);
+  expect(monthWeeks("2026-12")).toEqual(["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+  expect(monthWeeks("2027-01")).toEqual(["2027-01-01", "2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"]);
   expect(weekMonth("2026-12-28")).toBe("2026-12");
 });
 
@@ -167,4 +167,21 @@ test("own meals keep one spelling, and removed words are found in any category",
   expect(hiddenItems([...rows, { key: "pork" }])).toEqual(["pork", "goat"]);
   expect(allHabits(rows)).toHaveLength(readyHabits.length);
   expect(["Pork", "Protein: Goat", "Beef"].map((item) => isHidden(item, ["pork", "goat"]))).toEqual([true, true, false]);
+});
+
+test("the week around New Year is split on January 1, and its two parts have no targets", () => {
+  expect(["2026-12-28", "2027-01-01", "2027-01-04"].map((start) => weekDays(start).length)).toEqual([4, 3, 7]);
+  // the days of every year fill its weeks, and no month has more than 5
+  for (let year = 2024; year < 2038; year++) {
+    const weeks = Array.from({ length: 12 }, (_, i) => monthWeeks(`${year}-${String(i + 1).padStart(2, "0")}`));
+    expect(Math.max(...weeks.map((w) => w.length))).toBe(5);
+    expect(weeks.flat()[0]).toBe(`${year}-01-01`);
+    expect(new Set(weeks.flat().flatMap(weekDays)).size).toBe(year % 4 ? 365 : 366);
+  }
+  expect(["2026-12-29", "2027-01-02", "2027-01-06"].map(targetStart)).toEqual(["2027-01-04", "2027-01-04", "2027-01-04"]);
+  const entries = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-04"].map((date) => ({ date, meal: "Fruits", dish: "Mango", rice: 0, items: ["Fruit"] }));
+  const { weeks } = foodWeeks(entries, [{ habit: "fruit", startDate: "2026-06-01", amount: 1, isStep: false }], "2026-12-28", "2027-01-04");
+  expect(weeks.map((w) => [w.start, w.results.fruit.total, w.results.fruit.target, w.results.fruit.met])).toEqual([["2026-12-28", 1, null, false], ["2027-01-01", 2, null, false], ["2027-01-04", 1, 1, true]]);
+  const inWeek = (value: string) => matchingFood(entries, { filters: [{ property: "date", operator: "in", value }], any: false }, "2027-01-02").map((e) => e.date);
+  expect([inWeek("this-week"), inWeek("last-week")]).toEqual([["2027-01-01", "2027-01-02"], ["2026-12-31"]]);
 });

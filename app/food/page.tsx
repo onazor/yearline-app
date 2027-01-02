@@ -8,9 +8,9 @@ import { TableFilters } from "@/app/components/TableFilters";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { filterQuery, onlyMonth, readFilters, startFilters } from "@/lib/filters";
-import { firstFoodMonday, allHabits, allItems, foodWeeks, hiddenItems, matchingFood, meals, ownItems, ownMeals, resultWords, searchFood } from "@/lib/food";
+import { firstFoodWeek, allHabits, allItems, foodWeeks, hiddenItems, isShortWeek, matchingFood, meals, ownItems, ownMeals, resultWords, searchFood, weekDays, weekStart } from "@/lib/food";
 import { formatDate, formatNumber } from "@/lib/format";
-import { addDays, periodStart, today, yearOf } from "@/lib/progress";
+import { addDays, today, yearOf } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
 
 export const metadata: Metadata = { title: "Food log" };
@@ -49,14 +49,17 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
 
   const own = ownItems(all);
 
-  const monday = periodStart(now, "week");
+  const start = weekStart(now);
   const habits = allHabits(habitRows);
-  const week = foodWeeks(all, targets, firstFoodMonday(all, targets, monday), monday, habits).weeks.at(-1)!;
-  const focus = habits.filter((h) => h.focus && week.results[h.key].target !== null);
-  // the habits with a target that count each word, to say so when the word is removed
+  const week = foodWeeks(all, targets, firstFoodWeek(all, targets, start), start, habits).weeks.at(-1)!;
+  // a short week around New Year shows the habits without a target
+  const isShort = isShortWeek(start);
+  const shownHabits = habits.filter((h) => isShort || week.results[h.key].target !== null);
+  const focus = shownHabits.filter((h) => h.focus);
+  // the habits that count each word, to say so when the word is removed
   const counted = Object.fromEntries(allItems.map((item) => {
     const entry = { date: now, meal: "Lunch", rice: 0, items: [item] };
-    return [item, habits.filter((h) => week.results[h.key].target !== null && h.count([entry], [[entry]])).map((h) => h.name)];
+    return [item, shownHabits.filter((h) => h.count([entry], [[entry]])).map((h) => h.name)];
   }));
 
   const thisYear = yearOf(now);
@@ -79,9 +82,9 @@ export default async function FoodPage({ searchParams }: PageProps<"/food">) {
             return (
               <Link key={habit.key} href="/food/progress" className="group block">
                 <span className="flex items-baseline justify-between gap-2 text-sm"><span className="font-semibold underline decoration-transparent underline-offset-4 group-hover:decoration-control-border">{habit.name}</span>{" "}<span className="text-muted">{resultWords(habit, week.results[habit.key], week.loggedDays, false)}</span></span>{" "}
-                <span className="block text-sm">{total} of {habit.rule === "at most" && "at most "}{target} {habit.unit} this week</span>
-                {/* the seven days of this week */}
-                <span aria-hidden className="mt-1.5 grid grid-cols-7 gap-1">{byDay.map((count, i) => <span key={i} className={`h-1.5 rounded-full ${count ? (habit.rule === "at least" ? "bg-accent" : "bg-(--limit)") : "bg-line"} ${addDays(monday, i) === now ? "outline-1 outline-offset-2 outline-control-border" : ""}`} />)}</span>
+                <span className="block text-sm">{target === null ? total : `${total} of ${habit.rule === "at most" ? "at most " : ""}${target}`} {target === null && total === 1 ? habit.unit.slice(0, -1) : habit.unit} this week</span>
+                {/* the days of this week */}
+                <span aria-hidden className="mt-1.5 grid grid-cols-7 gap-1">{byDay.map((count, i) => <span key={i} className={`h-1.5 rounded-full ${count ? (habit.rule === "at least" ? "bg-accent" : "bg-(--limit)") : "bg-line"} ${weekDays(start)[i] === now ? "outline-1 outline-offset-2 outline-control-border" : ""}`} />)}</span>
               </Link>
             );
           })}

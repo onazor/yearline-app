@@ -6,6 +6,7 @@ const status = (page: Page, text: string) => page.getByRole("status").filter({ h
 const story = (page: Page) => page.getByRole("dialog", { name: "2026 Wrapped" });
 
 test("the story shows the year, from the start to the picture", async ({ page }) => {
+  test.setTimeout(30_000);
   await page.goto("/expenses");
   for (const [name, count] of [["Jeep", 4], ["Lunch", 3], ["Coffee", 2]] as const) {
     for (let i = 0; i < count; i++) {
@@ -65,7 +66,8 @@ test("the story shows the year, from the start to the picture", async ({ page })
   expect([picture.readUInt32BE(16), picture.readUInt32BE(20)]).toEqual([1080, 1920]);
   await expect(save.getByRole("status")).toContainText("Saved as yearline-2026-10.png");
   await save.getByRole("button", { name: "Save something else" }).click();
-  const all = page.waitForEvent("download");
+  // drawing ten pictures takes longer when the other tests run at the same time
+  const all = page.waitForEvent("download", { timeout: 15_000 });
   await save.getByRole("button", { name: "All 10 pages" }).click();
   expect((await all).suggestedFilename()).toBe("yearline-2026.zip");
   expect(readFileSync(await (await all).path()).toString("latin1").match(/PK\x01\x02/g)).toHaveLength(10);

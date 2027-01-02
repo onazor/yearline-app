@@ -4,9 +4,9 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireLogin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { allHabits, allItems, hiddenKey, inOrder, isSameWord, itemGroup, itemGroups, itemName, ownItems, ownMeals, readMeal, type Habit } from "@/lib/food";
+import { allHabits, allItems, hiddenKey, inOrder, isSameWord, itemGroup, itemGroups, itemName, ownItems, ownMeals, readMeal, targetStart, type Habit } from "@/lib/food";
 import { parseAmount } from "@/lib/format";
-import { isDate, periodStart, today } from "@/lib/progress";
+import { isDate, today } from "@/lib/progress";
 import { foodEntries, foodHabits, foodTargets } from "@/lib/schema";
 
 // each action returns a message when something is wrong with the input
@@ -63,13 +63,13 @@ export async function hideItem(item: string, hide: boolean) {
 
 const findHabit = async (key: string) => allHabits(await db.select().from(foodHabits)).find((h) => h.key === key);
 
-// a new target starts this week, so the weeks before it keep their result. An empty amount means no target
+// a new target starts this week, or after a short one, so the weeks before it keep their result. An empty amount means no target
 export async function saveFoodTarget(habit: string, form: FormData) {
   await requireLogin();
   const amount = text(form, "amount") ? Number(text(form, "amount")) : null;
   if (!(await findHabit(habit))) return "This habit does not exist.";
   if (amount !== null && !(Number.isInteger(amount) && amount >= 0 && amount <= 21)) return "Enter a whole number from 0 to 21, or nothing for no target.";
-  const startDate = periodStart(today(), "week");
+  const startDate = targetStart(today());
   await db.insert(foodTargets).values({ habit, startDate, amount }).onConflictDoUpdate({ target: [foodTargets.habit, foodTargets.startDate], set: { amount, isStep: false } });
   revalidatePath("/food", "layout");
 }
@@ -82,7 +82,7 @@ export async function moveHabit(key: string, isFocus: boolean) {
   revalidatePath("/food", "layout");
 }
 
-// a new habit counts one item of the food log, and its target starts this week
+// a new habit counts one item of the food log, and its target starts as in saveFoodTarget
 export async function addHabit(isFocus: boolean, form: FormData) {
   await requireLogin();
   const [item, rule, unit] = [text(form, "item"), text(form, "rule") as Habit["rule"], text(form, "unit") as Habit["unit"]];
@@ -96,7 +96,7 @@ export async function addHabit(isFocus: boolean, form: FormData) {
   if (allHabits(await db.select().from(foodHabits)).some((h) => h.name.toLowerCase() === name.toLowerCase())) return `There is already a habit with the name ${name}.`;
 
   const key = crypto.randomUUID();
-  await db.batch([db.insert(foodHabits).values({ key, isFocus, name, item, rule, unit }), db.insert(foodTargets).values({ habit: key, startDate: periodStart(today(), "week"), amount })]);
+  await db.batch([db.insert(foodHabits).values({ key, isFocus, name, item, rule, unit }), db.insert(foodTargets).values({ habit: key, startDate: targetStart(today()), amount })]);
   revalidatePath("/food", "layout");
 }
 

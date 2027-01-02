@@ -1,6 +1,6 @@
 import { isReady, periodDates, type Filter, type FilterSet } from "./filters.ts";
 import { parsePeso } from "./format.ts";
-import { addDays, periodStart } from "./progress.ts";
+import { addDays, periodStart, yearOf } from "./progress.ts";
 
 // all food rules live here as plain functions, with no database or screen code
 
@@ -141,7 +141,8 @@ export function allHabits(rows: HabitRow[]): Habit[] {
 
 export type FoodTarget = { habit: string; startDate: string; amount: number | null; isStep: boolean };
 export type HabitWeek = { target: number | null; total: number; byDay: number[]; met: boolean };
-export type FoodWeek = { monday: string; loggedDays: number; results: Record<string, HabitWeek> };
+// weeks start on Monday, but a year starts on January 1. So the week around New Year is split in two short ones, which only show what was eaten and have no targets
+export type FoodWeek = { start: string; loggedDays: number; results: Record<string, HabitWeek> };
 // weeksMet is empty for a target that starts on its date in any case
 export type NextStep = { amount: number | null; startDate: string; weeksMet: number | null };
 
@@ -150,19 +151,28 @@ const isMet = (habit: Habit, total: number, target: number | null, loggedDays: n
 
 export const targetText = (habit: Pick<Habit, "rule" | "unit">, amount: number | null) => (amount === null ? "No target" : `${habit.rule} ${amount} ${amount === 1 ? habit.unit.slice(0, -1) : habit.unit}`);
 
-// the Monday of the first entry or target, but never later than the given Monday
-export function firstFoodMonday(entries: { date: string }[], targets: { startDate: string }[], latest: string) {
+export function weekStart(date: string) {
+  const [monday, newYear] = [periodStart(date, "week"), `${yearOf(date)}-01-01`];
+  return monday < newYear ? newYear : monday;
+}
+export const weekDays = (start: string) => Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((date) => weekStart(date) === start);
+export const isShortWeek = (start: string) => weekDays(start).length < 7;
+// the Monday from which a changed target counts: this week, or the first full week after a short one
+export const targetStart = (date: string) => addDays(periodStart(date, "week"), isShortWeek(weekStart(date)) ? 7 : 0);
+
+// the week of the first entry or target, but never later than the given week
+export function firstFoodWeek(entries: { date: string }[], targets: { startDate: string }[], latest: string) {
   const first = [...entries.map((e) => e.date), ...targets.map((t) => t.startDate)].reduce((a, b) => (a < b ? a : b), latest);
-  return periodStart(first, "week");
+  return weekStart(first);
 }
 
-// goes through all weeks from the first Monday to the last one. The next step of a target starts on its date, but only after the target before it was met in 3 of the last 4 weeks
+// goes through all weeks from the first one to the last one. The next step of a target starts on its date, but only after the target before it was met in 3 of the last 4 weeks
 export function foodWeeks(entries: Food[], targets: FoodTarget[], first: string, last: string, habits = readyHabits) {
   const days = Map.groupBy(entries, (e) => e.date);
   const weeks: FoodWeek[] = [];
-  for (let monday = first; monday <= last; monday = addDays(monday, 7)) {
-    const dates = Array.from({ length: 7 }, (_, i) => days.get(addDays(monday, i)) ?? []);
-    weeks.push({ monday, loggedDays: dates.filter((d) => d.length).length, results: {} });
+  for (let start = first; start <= last; start = addDays(weekDays(start).at(-1)!, 1)) {
+    const dates = weekDays(start).map((date) => days.get(date) ?? []);
+    weeks.push({ start, loggedDays: dates.filter((d) => d.length).length, results: {} });
     const dayMeals = dates.map((day) => mainMeals.map((name) => day.filter((e) => e.meal === name)).filter((meal) => meal.length));
     for (const habit of habits) {
       const byDay = dates.map((day, i) => habit.count(day, dayMeals[i]));
@@ -178,13 +188,13 @@ export function foodWeeks(entries: Food[], targets: FoodTarget[], first: string,
     // the weeks since the target changed, true when it was met
     let since: boolean[] = [];
     const weeksMet = () => since.slice(-4).filter(Boolean).length;
-    for (const { monday, loggedDays, results } of weeks) {
-      const chosen = own.findLastIndex((t) => !t.isStep && t.startDate <= monday);
+    for (const { start, loggedDays, results } of weeks.filter((w) => !isShortWeek(w.start))) {
+      const chosen = own.findLastIndex((t) => !t.isStep && t.startDate <= start);
       if (chosen > at) {
         if (own[chosen].amount !== amount) since = [];
         [at, amount] = [chosen, own[chosen].amount];
       }
-      while (own[at + 1]?.isStep && own[at + 1].startDate <= monday) {
+      while (own[at + 1]?.isStep && own[at + 1].startDate <= start) {
         const step = own[at + 1].amount!;
         const isHarder = amount === null || (habit.rule === "at least" ? step > amount : step < amount);
         if (isHarder && amount !== null && weeksMet() < 3) break;
@@ -218,19 +228,16 @@ export function nextMeal(isToday: boolean, hour: number, logged: string[]) {
   return mainMeals.find((meal) => !logged.includes(meal)) ?? "Snack";
 }
 
-// a week belongs to the month with most of its days, which is the month of its Thursday
-export const weekMonth = (monday: string) => addDays(monday, 3).slice(0, 7);
+// a week belongs to the month with most of its days, which is the month of its middle day
+export const weekMonth = (start: string) => weekDays(start)[Math.floor(weekDays(start).length / 2)].slice(0, 7);
 
-// the 4 or 5 Mondays of the weeks of a month
-export function monthMondays(month: string) {
-  const first = periodStart(`${month}-04`, "week");
-  return Array.from({ length: 5 }, (_, i) => addDays(first, i * 7)).filter((monday) => weekMonth(monday) === month);
-}
+// the first days of the 4 or 5 weeks of a month
+export const monthWeeks = (month: string) => [...new Set(Array.from({ length: 31 }, (_, i) => weekStart(addDays(`${month}-01`, i))))].filter((start) => weekMonth(start) === month);
 
-// one habit in the finished weeks of a month. The average leaves out weeks without entries, and the month is met with at least 3 weeks, the same rule as for the next step
-export function habitMonth(weeks: FoodWeek[], habit: string, month: string, thisMonday: string) {
-  const finished = weeks.filter((w) => w.monday < thisMonday && weekMonth(w.monday) === month);
-  const logged = finished.filter((w) => w.loggedDays);
+// one habit in the finished weeks of a month. The average leaves out short weeks and weeks without entries, and the month is met with at least 3 weeks, the same rule as for the next step
+export function habitMonth(weeks: FoodWeek[], habit: string, month: string, thisWeek: string) {
+  const finished = weeks.filter((w) => w.start < thisWeek && weekMonth(w.start) === month);
+  const logged = finished.filter((w) => w.loggedDays && !isShortWeek(w.start));
   const met = finished.filter((w) => w.results[habit].met).length;
   return { average: logged.length ? logged.reduce((sum, w) => sum + w.results[habit].total, 0) / logged.length : null, met, weeks: finished.filter((w) => w.results[habit].target !== null).length, isMet: met >= 3 };
 }
@@ -240,6 +247,7 @@ export function habitMonth(weeks: FoodWeek[], habit: string, month: string, this
 function fits(entry: Food & { dish: string }, { property, operator, value }: Filter, today: string): boolean {
   if (property === "date") {
     const { date } = entry;
+    if (operator === "in" && (value === "this-week" || value === "last-week")) return weekStart(date) === weekStart(value === "this-week" ? today : addDays(weekStart(today), -1));
     if (operator === "in" || operator === "between") {
       const { from, to } = operator === "in" ? periodDates(value, today)! : { from: value.split("~")[0], to: value.split("~")[1] };
       return date >= from && date <= to;
